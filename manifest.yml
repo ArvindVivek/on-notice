@@ -36,6 +36,10 @@ modules:
     - key: kit-reaper
       function: kit-reap
       interval: fiveMinute
+    # The only scheduled AI: screens requests the AI could not check, oldest first, within the daily cap.
+    - key: dz-recheck
+      function: dz-recheck
+      interval: hour
   jira:issuePanel:
     # Custom UI (static/panel), so no `render: native` (that key is for UI Kit).
     - key: dz-evidence
@@ -109,6 +113,8 @@ modules:
       handler: index.kitReaper
     - key: kit-install            # kit block
       handler: index.kitInstall
+    - key: dz-recheck
+      handler: index.recheckTrigger
     - key: panelResolver
       handler: index.panelResolver
     - key: homeResolver

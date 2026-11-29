@@ -4,13 +4,14 @@ import type { ExtractOutput, Segment } from '../../src/domain/types';
 import { EVAL_JOB } from '../../src/jobs/evalJob';
 import { EXTRACT_JOB } from '../../src/jobs/extractJob';
 import { registerJobs } from '../../src/jobs/register';
-import { SCREEN_JOB, aiUnavailableKey, enqueueScreen, screenKey, segmentsHash } from '../../src/jobs/screenJob';
+import { SCREEN_JOB, enqueueScreen, screenKey, segmentsHash } from '../../src/jobs/screenJob';
 import { SWEEP_JOB, enqueueSweep, getSweepRun, sweepFoundKey, sweepKey } from '../../src/jobs/sweepJob';
 import { SEED_JOB } from '../../src/jobs/seedJob';
 import { CASE_PROPERTY, CHECKED_AT_PROPERTY } from '../../src/jira/properties';
 import { listAudit } from '../../src/store/audit';
 import { getCase, upsertCase } from '../../src/store/cases';
 import { DZ_MIGRATIONS } from '../../src/store/migrations';
+import { getRecheckMark } from '../../src/store/recheck';
 import { defaultSettings, saveSettings } from '../../src/store/settings';
 import { onComment } from '../../src/triggers/onComment';
 import { onIssueCreated } from '../../src/triggers/onIssueCreated';
@@ -232,15 +233,22 @@ describe('dz.screen and dz.extract', () => {
     expect(issue.properties).toEqual({});
     expect(await listAudit('CF-1')).toEqual([]);
     expect(jobsOf(EXTRACT_JOB)).toHaveLength(0);
-    // The mark the panel reads to show its limit state.
-    expect(await f.kvs.get(aiUnavailableKey('CF-1'))).toEqual({ reason, at: expect.any(String) });
+    // The recheck line: the panel reads it to show its limit state, the hourly recheck works through it.
+    expect(await getRecheckMark('CF-1')).toEqual({
+      issueId: issue.id,
+      issueKey: 'CF-1',
+      reason,
+      markedAt: '2026-12-17T15:00:00.000Z',
+      lastAt: '2026-12-17T15:00:00.000Z',
+    });
 
-    // The next comment retries once the AI is back.
+    // The next comment retries once the AI is back, and the request leaves the line.
     f.kit.llm.on('dz.screen', flaggedScreen);
     const comment = f.jira.addComment('CF-1', { text: 'Any update?', created: '2026-12-04T15:00:00.000Z', role: 'customer' });
     await onComment(commentEvent(issue, comment));
     await f.kit.drain();
     expect((await getCase('CF-1'))!.status).toBe('possible');
+    expect(await getRecheckMark('CF-1')).toBeNull();
   });
 
   it('retries a timed-out screen step instead of giving up', async () => {

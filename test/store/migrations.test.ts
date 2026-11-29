@@ -12,9 +12,10 @@ beforeEach(() => {
 });
 
 describe('dz migrations', () => {
-  it('create the three dz_ tables with the summary column', async () => {
+  it('create the four dz_ tables with the summary column', async () => {
     await runMigrations(DZ_MIGRATIONS);
-    expect([...f.sql.tables.keys()].filter((t) => t.startsWith('dz_')).sort()).toEqual(['dz_audit', 'dz_case', 'dz_eval_run']);
+    expect([...f.sql.tables.keys()].filter((t) => t.startsWith('dz_')).sort()).toEqual(['dz_audit', 'dz_case', 'dz_eval_run', 'dz_recheck']);
+    expect(f.sql.tables.get('dz_recheck')!.columns).toEqual(['id', 'issue_key', 'reason', 'marked_at', 'last_at']);
     expect(f.sql.tables.get('dz_case')!.columns).toContain('summary');
     expect(f.sql.tables.get('dz_case')!.columns).not.toContain('PRIMARY');
   });

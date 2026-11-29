@@ -22,6 +22,8 @@ export type CaseStatus = 'possible' | 'needs-details' | 'valid' | 'confirmed' | 
 export interface PanelView {
   state: 'not-checked' | 'checking' | 'clear' | 'case' | 'limit' | 'error';
   checkedAt?: string;
+  /** `limit` only: why the AI could not check it, so the panel says what will happen next. */
+  limitReason?: 'ai-off' | 'daily-limit';
   caseRow?: CaseRow;
   body?: CaseBody;
   mode: Mode;

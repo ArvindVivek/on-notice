@@ -29,6 +29,26 @@ export const SWEEP_MAX_REQUESTS = 200;
 /** One sweep per hour per site, so a double click or a curious judge cannot drain the day's cap. */
 export const SWEEP_MIN_INTERVAL_MS = 60 * 60 * 1000;
 
+/**
+ * The hourly recheck (src/triggers/recheck.ts) screens at most this many waiting requests
+ * per run. 25 an hour clears a day's backlog of a small team in a few hours and keeps one
+ * run far inside the 300 s job budget.
+ */
+export const RECHECK_MAX_PER_RUN = 25;
+
+/**
+ * What the recheck counts per request before it starts one: a screen is about 1,200
+ * tokens (see SWEEP_MAX_REQUESTS), and a flagged one adds an extract. Rounded up so a run
+ * stops early, never past the cap.
+ */
+export const RECHECK_TOKENS_PER_REQUEST = 3_000;
+
+/**
+ * Tokens the recheck never spends: a quarter of the daily cap stays for new messages and
+ * Check now clicks that arrive after the reset, so a backlog cannot starve the panel.
+ */
+export const RECHECK_RESERVE_TOKENS = 100_000;
+
 /** Screen output budget: 3 short quotes plus a 200-character reason fit in about 250 tokens; 600 leaves headroom. */
 export const SCREEN_MAX_OUTPUT_TOKENS = 600;
 

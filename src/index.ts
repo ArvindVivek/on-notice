@@ -22,6 +22,8 @@ export const kitInstall = kit.installTrigger;
 // WP8: issue created and comment created (manifest triggers with ignoreSelf).
 export { onIssueCreated } from './triggers/onIssueCreated';
 export { onComment } from './triggers/onComment';
+// The hourly recheck (scheduled trigger dz-recheck): the only scheduled AI path.
+export { recheckTrigger } from './triggers/recheck';
 
 // WP10: Custom UI resolvers (keys are the PanelApi and HomeApi method names, plus the kit's own).
 export const panelResolver = createPanelResolver();

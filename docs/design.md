@@ -105,7 +105,7 @@ Other parts of the panel:
 - **Not flagged:** a single quiet line, "On Notice checked this request on Dec 3 at 10:15 am. No possible side effect found." plus a small "Check again" link.
 - **Not checked yet**, for example a request from before install: "Not checked yet. [Check now]".
 - **Checking:** a skeleton of the whole case in its final layout: the clock, the four cards, "Is it serious?", "Ask the customer" and the buttons, with the real headings and hints.
-- **AI off or cap reached:** one message, drawn by the panel: "On Notice has used today's checking limit. This request is saved and will be checked tomorrow, or when you run a sweep." No raw error. The kit `SampleLimitReached` is not shown with it (rc1 has its own fixed words, so the message appeared twice).
+- **AI off or cap reached:** one message, drawn by the panel. Cap reached (or a provider error, which is also what the Claude Console spend limit returns): "On Notice has used today's checking limit. This request is saved. On Notice will check it by itself after the limit resets, oldest requests first." AI off: "AI is turned off for On Notice. This request is saved. On Notice will check it by itself once an admin turns Use AI back on in Settings, oldest requests first." Both are true because of the hourly recheck (section 2.6, "The recheck"). No raw error. The kit `SampleLimitReached` is not shown with it (rc1 has its own fixed words, so the message appeared twice).
 - **Error:** drawn by the panel in the same left-aligned layout as the other quiet states (the kit `ErrorState` is centered): "On Notice could not check this request just now. It will try again in a few minutes. Nothing was lost." Details go to the console only.
 - **Demo timeline:** when the issue has the property `dayzero.demoTimeline`, an amber badge reads "Demo timeline: sample dates are shifted back so you can see a late case". It is shown next to day zero.
 
@@ -194,6 +194,7 @@ Sweep button ─> resolver home.sweep ──────┘          │
             Rovo action screen-request (GET) ────────┘ (sync fast screen within 55 s)
             Rovo action get-case-evidence (GET)
             scheduledTrigger kit-reaper (every 5 minutes) ─> kit reap()
+            scheduledTrigger dz-recheck (hourly) ─> dz.screen for dz_recheck rows, oldest first, within the cap
             trigger kit-install (installed, upgraded) ─> kit runMigrations()
 ```
 
@@ -219,6 +220,9 @@ modules:
     - key: kit-reaper
       function: kit-reap
       interval: fiveMinute
+    - key: dz-recheck            # the only scheduled AI: rechecks requests the AI could not check
+      function: dz-recheck
+      interval: hour
   jira:issuePanel:
     - key: dz-evidence
       title: On Notice
@@ -382,6 +386,16 @@ CREATE TABLE IF NOT EXISTS dz_eval_run (
   prompt_hash CHAR(64) NOT NULL,
   per_ticket_json JSON NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS dz_recheck (    -- requests the AI could not check (section 2.6, "The recheck")
+  id VARCHAR(64) PRIMARY KEY,              -- the issue id
+  issue_key VARCHAR(32) NOT NULL,
+  reason VARCHAR(24) NOT NULL,             -- cap_reached | ai_off | provider_error
+  marked_at DATETIME(3) NOT NULL,          -- first time: the place in line
+  last_at DATETIME(3) NOT NULL,            -- latest time: part of the job's idempotency key
+  INDEX dz_recheck_marked (marked_at),
+  INDEX dz_recheck_issue (issue_key)
+);
 ```
 
 Storing cases in SQL rather than Custom Entities (a change from the planning notes) means one store, sorting by due date, and the audit and case in one place.
@@ -495,7 +509,16 @@ function daysLeft(due: string, today: string, mode: Mode): { n: number; unit: 'b
 | `dz.eval` | Started only by a person clicking **Run it on this site** or **Run again** (gated by the kit `canRerun`). 1 for each of the 100 golden tickets, through the kit `runEval` (3 at a time, inside job steps): run the same `screen` → `extract` → `rules` path on in-memory segments (no Jira writes) → 2 the plain-prompt baseline call for each → 3 score → 4 insert two `dz_eval_run` rows (`dayzero`, `baseline`) | No up-front reservation: every call goes through `generateJSON`, which applies the kit caps itself. If the daily cap is reached part way, the run is saved as `stopped: daily limit` and the row says so. The careful-prompt row comes from the bundled reference only, to keep an on-site run near 220,000 tokens |
 | `dz.seed` | 1 `ensureRequest` × 40 with `seed_tag = 'dz-sample'`, comments in order (the kit `ensureComment`; see 4) → 2 write `dayzero.demoTimeline` properties (judge sites only; see 4). It does **not** start `dz.eval`: one eval is about 220,000 of the 400,000 daily tokens, so it waits for a click. It does **not** screen the sample requests either: the triggers skip any request with the `dz-sample` tag, so the sample set behaves like a backlog from before install, and the judge's Sweep click is what finds the cases | `removeAll('dz-sample')` also deletes `dz_case` rows with that `seed_tag`. A request the judge writes is not tagged, so the trigger screens it at once |
 
-**Reaper:** the kit's `kit-reaper` `scheduledTrigger` runs every five minutes (`interval: fiveMinute`, from the kit manifest block) and calls the kit `reap()`, which re-queues jobs whose heartbeat is stale. There are **no scheduled or looping AI calls.** AI runs only when a request or comment arrives, or when a person clicks.
+**Reaper:** the kit's `kit-reaper` `scheduledTrigger` runs every five minutes (`interval: fiveMinute`, from the kit manifest block) and calls the kit `reap()`, which re-queues jobs whose heartbeat is stale. It never calls AI. AI runs when a request or comment arrives, when a person clicks, or in the one recheck below.
+
+**The recheck (the only scheduled AI path):** when a screen finds the AI unavailable (`cap_reached`, `ai_off` or `provider_error`), the request goes into `dz_recheck` (migration `dz-004-recheck`; one row per request, keeping its first time as its place in line). The panel shows its limit state while the row exists. The `dz-recheck` `scheduledTrigger` (`interval: hour`, `src/triggers/recheck.ts`):
+
+1. Does nothing while `limits().aiOn` is false (the Use AI switch, or no provider).
+2. Takes at most 25 rows (`RECHECK_MAX_PER_RUN`), oldest first.
+3. Before each one, stops when the day's tokens left, after keeping 100,000 for new messages (`RECHECK_RESERVE_TOKENS`), do not cover 3,000 more (`RECHECK_TOKENS_PER_REQUEST`, a screen plus a possible extract). On a day that hit its cap nothing is left, so the line moves after the reset at UTC midnight.
+4. Enqueues the normal `dz.screen` job with no owner and the key `recheck:<issueId>:<latest mark time>`, so an hourly run never starts a second job for a mark still queued. A job that failed outright (the request can no longer be read) takes its row out instead of holding a place forever.
+
+Every finished screen of the request, from any path (trigger, Check now, sweep or recheck), takes its row out, except one that finds the AI unavailable again: that one keeps the place in line and updates the latest time.
 
 **If spike S1 fails** (triggers do not fire for portal requests or customer comments), the fallback is a 5-minute `scheduledTrigger` that runs JQL `updated >= -10m` on the chosen project and enqueues screens with the same idempotency keys. Same results, slower.
 
@@ -616,6 +639,7 @@ The schema has `patient`, `reporter` and `product` each as `{found: boolean, quo
 - **Daily cap per install:** set `LLM_DAILY_TOKENS_PER_INSTALL=400000` for On Notice, instead of the kit default of 150,000. The reason: a judge who clicks **Run it on this site** (about 220,000) and runs one 40-request sweep (about 60,000) and writes their own tickets must still fit in one day. Seeding never spends any of it. A comment in `src/config.ts` records this.
 - **Global monthly cap:** `LLM_MONTHLY_USD_GLOBAL=40` (kit default) covers about 160 full judge sessions at the smart-tier worst case. The Claude Console workspace spend limit is a second stop; at the limit it returns HTTP 400, which the adapter maps to `provider_error`, and the UI shows `SampleLimitReached`.
 - **Sweep:** at most 200 requests per sweep and one sweep per hour per site.
+- **Recheck:** at most 25 requests an hour, and never into the last 100,000 tokens of the day (section 2.6, "The recheck").
 - **Eval re-run:** at most one per site per day (`canRerun`).
 
 ## 3. The Rovo surface (bonus: Best Rovo Agent)

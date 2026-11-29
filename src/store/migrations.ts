@@ -85,6 +85,18 @@ export const DZ_MIGRATIONS: DzMigration[] = [
   INDEX dz_eval_run_variant (site_id, variant, started_at)
 )`,
   },
+  {
+    name: 'dz-004-recheck',
+    ddl: `CREATE TABLE IF NOT EXISTS dz_recheck (
+  id VARCHAR(64) PRIMARY KEY,
+  issue_key VARCHAR(32) NOT NULL,
+  reason VARCHAR(24) NOT NULL,
+  marked_at DATETIME(3) NOT NULL,
+  last_at DATETIME(3) NOT NULL,
+  INDEX dz_recheck_marked (marked_at),
+  INDEX dz_recheck_issue (issue_key)
+)`,
+  },
 ];
 
 /** Call once at module load in src/index.ts (the orchestrator wires it). */

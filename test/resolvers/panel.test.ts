@@ -97,17 +97,17 @@ describe('getPanel', () => {
     // A second click while it runs returns the same job.
     expect(await panelHandlers.checkNow({ issueKey }, ctx)).toEqual({ jobId });
     await s.f.kit.drain();
-    // Acceptance check 11: AI off shows the themed limit state, not "Not checked yet".
-    expect((await panelHandlers.getPanel({ issueKey }, ctx)).state).toBe('limit');
+    // Acceptance check 11: AI off shows the themed limit state, not "Not checked yet", and says why.
+    expect(await panelHandlers.getPanel({ issueKey }, ctx)).toMatchObject({ state: 'limit', limitReason: 'ai-off' });
     // Once finished, a manual check starts a fresh job (the trigger's key would not run again).
     s.f.setNow('2026-12-17T15:05:00.000Z');
     const again = await panelHandlers.checkNow({ issueKey }, ctx);
     expect(again.jobId).not.toBe(jobId);
     expect(s.f.kit.jobs.every((j) => j.type === 'dz.screen')).toBe(true);
     await s.f.kit.drain();
-    // The daily window has passed: the request is simply not checked yet.
+    // A day later it is still saved for the recheck, so the panel keeps saying so.
     s.f.setNow('2026-12-18T09:00:00.000Z');
-    expect((await panelHandlers.getPanel({ issueKey }, ctx)).state).toBe('not-checked');
+    expect((await panelHandlers.getPanel({ issueKey }, ctx)).state).toBe('limit');
   });
 
   it('returns the error state, never a raw error, when something breaks', async () => {

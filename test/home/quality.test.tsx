@@ -96,6 +96,37 @@ describe('Check quality: states', () => {
     expect(screen.queryByRole('status', { name: 'Loading' })).toBeNull();
   });
 
+  it('holds every part of the page in its skeleton: the proof, the table and everything under it', async () => {
+    // The parts whose place and size static/home/scripts/skeletons.mjs measures on the built page.
+    const parts = [
+      '.dz-page-head > div > *',
+      '.dz-proof-head > *',
+      '.dz-stat',
+      '.dz-stat > *',
+      '.dz-block',
+      '.dz-block > *',
+      '.dz-numbers thead th',
+      '.dz-numbers tbody tr',
+      '.dz-numbers td',
+      '.dz-evidence > *',
+    ];
+    const count = () => Object.fromEntries(parts.map((p) => [p, document.querySelectorAll(p).length]));
+    let release: (v: QualityView) => void = () => undefined;
+    mock({ getQuality: () => new Promise<QualityView>((r) => (release = r)) });
+    render(<Quality />);
+    const skeleton = screen.getByRole('status', { name: 'Loading' });
+    const whileLoading = count();
+    expect(whileLoading['.dz-stat']).toBe(5);
+    expect(whileLoading['.dz-stat > *']).toBe(20);
+    expect(whileLoading['.dz-block']).toBe(3);
+    // Its words are there for their size only: nothing to read, to find or to tab to.
+    expect(skeleton.textContent).toBe('');
+    expect(skeleton.querySelectorAll('button, a[href]')).toHaveLength(0);
+    release(view());
+    await screen.findByText('On Notice (measured when built)');
+    expect(count()).toEqual(whileLoading);
+  });
+
   it('shows a themed error, logs the raw error, and retries', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     let calls = 0;
@@ -155,11 +186,19 @@ describe('Check quality: the proof, in plain words', () => {
     expect(within(dated).getByText('18 of 20')).toBeInTheDocument();
     expect(within(dated).getByText('One-line prompt: no date')).toBeInTheDocument();
     expect(proof.querySelectorAll('[data-measure]')).toHaveLength(5);
-    // The two counts of mistakes say which way is good; the three counts of hits do not need to.
+    // Every tile says which way is good: the two counts of mistakes "Fewer", the three counts of hits "More".
     const traps = proof.querySelector('[data-measure="Traps wrongly cleared"]') as HTMLElement;
     expect(within(traps).getByText('Fewer is better.')).toBeInTheDocument();
     expect(within(proof).getAllByText('Fewer is better.')).toHaveLength(2);
     expect(within(found).queryByText('Fewer is better.')).toBeNull();
+    expect(within(found).getByText('More is better.')).toBeInTheDocument();
+    expect(within(proof).getAllByText('More is better.')).toHaveLength(3);
+    expect(within(traps).queryByText('More is better.')).toBeNull();
+    // So the five tiles are even: a label, our number, the one-line prompt's, and the direction. No tile has an empty line.
+    for (const tile of proof.querySelectorAll('[data-measure]')) {
+      expect(tile.children).toHaveLength(4);
+      for (const part of tile.children) expect(part.textContent).not.toBe('');
+    }
     // The proof comes before the evidence table in reading order.
     const table = screen.getAllByRole('table')[0] as HTMLElement;
     expect(proof.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

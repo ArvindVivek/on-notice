@@ -15,18 +15,38 @@ import type { EvalRow, QualityView } from '../../../../src/domain/api';
 import { api } from '../api';
 import { QualitySkeleton } from '../components/Skeletons';
 import { Failed } from '../components/States';
+import {
+  DROPPED_HINT,
+  FEWER_IS_BETTER,
+  HASH_SHOWN,
+  HASH_WORDS,
+  MEASURE_LABELS,
+  MORE_IS_BETTER,
+  NUMBERS_COLUMNS as COLUMNS,
+  NUMBERS_FIRST_COLUMN,
+  NUMBERS_HINT,
+  NUMBERS_TITLE,
+  PROOF_LABEL,
+  QUALITY_SUB,
+  QUALITY_TITLE,
+  ROW_BUILT,
+  ROW_CAREFUL,
+  ROW_CAREFUL_HINT,
+  ROW_PLAIN,
+  ROW_SITE,
+  RUN_HINT,
+  RUN_ON_SITE,
+  SHOW_PROMPT,
+  TRAPS_HINT,
+  TRAPS_TOGGLE,
+  WRITTEN_WITH_AI,
+  droppedText,
+  versusText,
+} from '../pageText';
 import { detailVars } from '../theme';
 
 /** Tickets in the locked set (design 1.3 D subtitle). */
 const TICKET_TOTAL = 100;
-
-const COLUMNS = [
-  'Gives a start date',
-  'Quotes checked against the text',
-  'Trap tickets wrongly cleared',
-  'Found',
-  'False alarms',
-] as const;
 
 const REFUSED_MESSAGES = {
   'already-today': 'Already run today. You can run it again tomorrow.',
@@ -130,32 +150,34 @@ export interface Measure {
   label: string;
   ours: string;
   plain: string;
-  /** A count of mistakes: the tile says so, since a big number in the accent color reads as good. */
+  /**
+   * A count of mistakes: a big number in the accent color reads as good, so the tile says
+   * "Fewer is better." The other tiles say "More is better.", and all five are the same height.
+   */
   fewerIsBetter?: true;
 }
-
-export const FEWER_IS_BETTER = 'Fewer is better.';
 
 /** The five numbers under the proof sentence: ours, and the plain prompt's for the same measure. */
 export function measures(ours: EvalRow, plain: EvalRow): Measure[] {
   const pair = (p: [number, number] | null, none: string): string => (p && p[1] > 0 ? `${p[0]} of ${p[1]}` : none);
   const flags = (r: EvalRow): string => (r.flagged > 0 ? `${r.falseAlarms} of ${r.flagged}` : 'no flags');
+  const [found, dated, quoted, traps, alarms] = MEASURE_LABELS;
   return [
-    { label: 'Real cases found', ours: pair(ours.found, 'None'), plain: pair(plain.found, 'none') },
-    { label: 'Right start date', ours: pair(ours.dayZeroRight, 'No date'), plain: pair(plain.dayZeroRight, 'no date') },
-    { label: 'Quotes checked', ours: pair(ours.quotesChecked, 'No quotes'), plain: pair(plain.quotesChecked, 'no quotes') },
+    { label: found, ours: pair(ours.found, 'None'), plain: pair(plain.found, 'none') },
+    { label: dated, ours: pair(ours.dayZeroRight, 'No date'), plain: pair(plain.dayZeroRight, 'no date') },
+    { label: quoted, ours: pair(ours.quotesChecked, 'No quotes'), plain: pair(plain.quotesChecked, 'no quotes') },
     {
-      label: 'Traps wrongly cleared',
+      label: traps,
       ours: pair(ours.trapsWronglyCleared, 'None'),
       plain: pair(plain.trapsWronglyCleared, 'none'),
       fewerIsBetter: true,
     },
-    { label: 'False alarms', ours: flags(ours), plain: flags(plain), fewerIsBetter: true },
+    { label: alarms, ours: flags(ours), plain: flags(plain), fewerIsBetter: true },
   ];
 }
 
 function shortHash(hash: string): string {
-  return hash.slice(0, 12);
+  return hash.slice(0, HASH_SHOWN);
 }
 
 function RowCells({ row }: { row: EvalRow }) {
@@ -284,16 +306,14 @@ export default function Quality(props: QualityProps = {}) {
     <div className="dz-stack" data-testid="dz-quality">
       <div className="dz-page-head">
         <div>
-          <h2 className="dz-page-title">How well does On Notice find side effects?</h2>
-          <p className="dz-page-sub">
-            100 made-up support tickets. The right answers were written and locked before On Notice&apos;s instructions were tuned.
-          </p>
+          <h2 className="dz-page-title">{QUALITY_TITLE}</h2>
+          <p className="dz-page-sub">{QUALITY_SUB}</p>
         </div>
       </div>
 
-      <section className="dz-card dz-proof" aria-label="On Notice against a one-line prompt" data-testid="dz-proof">
+      <section className="dz-card dz-proof" aria-label={PROOF_LABEL} data-testid="dz-proof">
         <div className="dz-proof-head">
-          <p className="dz-label">On Notice against a one-line prompt</p>
+          <p className="dz-label">{PROOF_LABEL}</p>
           <p className="dz-proof-line" data-testid="dz-proof-line">
             {proofText(reference, baseline)}
           </p>
@@ -307,21 +327,23 @@ export default function Quality(props: QualityProps = {}) {
               <dd className="dz-stat-value" data-tone="accent">
                 {m.ours}
               </dd>
-              <dd className="dz-hint dz-versus">{`One-line prompt: ${m.plain}`}</dd>
-              {m.fewerIsBetter ? <dd className="dz-hint">{FEWER_IS_BETTER}</dd> : null}
+              <dd className="dz-hint dz-versus">{versusText(m.plain)}</dd>
+              <dd className="dz-hint" data-direction={m.fewerIsBetter ? 'fewer' : 'more'}>
+                {m.fewerIsBetter ? FEWER_IS_BETTER : MORE_IS_BETTER}
+              </dd>
             </div>
           ))}
         </dl>
       </section>
 
       <div className="dz-block">
-        <h3 className="dz-section-title">Every number, side by side</h3>
-        <p className="dz-hint">Every row ran on the same AI model and the same tickets.</p>
+        <h3 className="dz-section-title">{NUMBERS_TITLE}</h3>
+        <p className="dz-hint">{NUMBERS_HINT}</p>
         <div className="dz-card dz-table-wrap">
-          <table className="dz-table" style={{ minWidth: 760 }}>
+          <table className="dz-table dz-numbers">
             <thead>
               <tr>
-                <th scope="col">Check</th>
+                <th scope="col">{NUMBERS_FIRST_COLUMN}</th>
                 {COLUMNS.map((c) => (
                   <th key={c} scope="col">
                     {c}
@@ -333,7 +355,7 @@ export default function Quality(props: QualityProps = {}) {
               <tr data-row="reference">
                 <th scope="row" data-ours="">
                   <span className="dz-rowhead">
-                    <span className="dz-rowhead-name">On Notice (measured when built)</span>
+                    <span className="dz-rowhead-name">{ROW_BUILT}</span>
                   </span>
                 </th>
                 <RowCells row={reference} />
@@ -354,14 +376,14 @@ export default function Quality(props: QualityProps = {}) {
                   <>
                     <th scope="row" data-ours="">
                       <span className="dz-rowhead">
-                        <span className="dz-rowhead-name">On Notice (measured on your site)</span>
+                        <span className="dz-rowhead-name">{ROW_SITE}</span>
                       </span>
                     </th>
                     <td colSpan={COLUMNS.length}>
                       {progress ?? (
                         <div className="dz-run">
                           <RunButton adminOnly={adminOnly} appearance="primary" isDisabled={starting || !view.canRerun} onClick={() => void startRun()}>
-                            Run it on this site
+                            {RUN_ON_SITE}
                           </RunButton>
                           {/* A button that is off says why in view; a tooltip alone is easy to miss. */}
                           {adminOnly ? (
@@ -369,7 +391,7 @@ export default function Quality(props: QualityProps = {}) {
                               {ADMIN_ONLY_RUN_MESSAGE}
                             </p>
                           ) : (
-                            <p className="dz-hint">Takes about 10 minutes and uses about half of today&apos;s AI limit.</p>
+                            <p className="dz-hint">{RUN_HINT}</p>
                           )}
                           {idleMessage && !notice ? <p className="dz-hint">{idleMessage}</p> : null}
                         </div>
@@ -382,7 +404,7 @@ export default function Quality(props: QualityProps = {}) {
               <tr data-row="baseline">
                 <th scope="row">
                   <span className="dz-rowhead">
-                    <span className="dz-rowhead-name">Plain prompt (one line)</span>
+                    <span className="dz-rowhead-name">{ROW_PLAIN}</span>
                     <span className="dz-hint">{plainPrompt}</span>
                   </span>
                 </th>
@@ -392,10 +414,10 @@ export default function Quality(props: QualityProps = {}) {
               <tr data-row="careful" data-open={showCareful ? '' : undefined}>
                 <th scope="row">
                   <span className="dz-rowhead">
-                    <span className="dz-rowhead-name">Careful prompt</span>
-                    <span className="dz-hint">A strong single prompt on the same model, so the comparison is not against a weak one.</span>
+                    <span className="dz-rowhead-name">{ROW_CAREFUL}</span>
+                    <span className="dz-hint">{ROW_CAREFUL_HINT}</span>
                     <Toggle open={showCareful} controls="dz-careful-prompt" onClick={() => setShowCareful((v) => !v)}>
-                      {showCareful ? 'Hide prompt' : 'Show prompt'}
+                      {showCareful ? 'Hide prompt' : SHOW_PROMPT}
                     </Toggle>
                   </span>
                 </th>
@@ -426,18 +448,16 @@ export default function Quality(props: QualityProps = {}) {
       {site && running ? progress : null}
 
       <div className="dz-block">
-        {reference.quotesDropped !== null ? <p>Quotes dropped because they were not in the text: {reference.quotesDropped}.</p> : null}
+        {reference.quotesDropped !== null ? <p>{droppedText(reference.quotesDropped)}</p> : null}
         {site && site.quotesDropped !== null ? <p>Quotes dropped because they were not in the text (this site): {site.quotesDropped}.</p> : null}
-        <p className="dz-hint">
-          A small number here shows the check runs: On Notice throws away any quote the model proposes that is not in the ticket.
-        </p>
+        <p className="dz-hint">{DROPPED_HINT}</p>
       </div>
 
       <div className="dz-block">
         <Toggle open={showTraps} onClick={() => setShowTraps((v) => !v)}>
-          Trap tickets
+          {TRAPS_TOGGLE}
         </Toggle>
-        <p className="dz-hint">A trap is a ticket built to catch a known mistake, such as &quot;the customer said it&apos;s unrelated&quot;.</p>
+        <p className="dz-hint">{TRAPS_HINT}</p>
         {showTraps ? (
           <div className="dz-card dz-table-wrap">
             <table className="dz-table" data-testid="trap-list">
@@ -474,10 +494,13 @@ export default function Quality(props: QualityProps = {}) {
 
       <footer className="dz-evidence" data-testid="quality-footer">
         <p className="dz-hint">
-          Labels hash: <code title={view.labelsHash}>{shortHash(view.labelsHash)}</code> (a fingerprint of the locked right answers).
-          Prompt hash: <code title={view.promptHash}>{shortHash(view.promptHash)}</code> (a fingerprint of On Notice&apos;s instructions).
+          {HASH_WORDS[0]}
+          <code title={view.labelsHash}>{shortHash(view.labelsHash)}</code>
+          {HASH_WORDS[1]}
+          <code title={view.promptHash}>{shortHash(view.promptHash)}</code>
+          {HASH_WORDS[2]}
         </p>
-        <p className="dz-hint">Sample tickets were written with AI help.</p>
+        <p className="dz-hint">{WRITTEN_WITH_AI}</p>
         {site ? (
           <div className="dz-run">
             <RunButton adminOnly={adminOnly} isDisabled={starting || running || !view.canRerun} onClick={() => void startRun()}>

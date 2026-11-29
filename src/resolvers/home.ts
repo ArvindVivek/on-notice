@@ -158,11 +158,8 @@ export const homeHandlers: { [K in keyof HomeApi]: (p: Parameters<HomeApi[K]>[0]
     return { jobId };
   },
 
-  async getJob(p) {
-    if (typeof p?.jobId !== 'string' || p.jobId === '') throw kitUserError('That job could not be found.');
-    const { status, step, total, message } = await getJob(p.jobId);
-    return { status, step, total, message };
-  },
+  // No app `getJob`: pages poll `kit.getJob`, which shows a job's state and messages only to
+  // its owner (or an admin, for eval and seed runs; see kitAccess.ts).
 
   async sweepResult(p) {
     const run = typeof p?.jobId === 'string' ? await getSweepRun(p.jobId) : null;

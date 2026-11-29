@@ -26,7 +26,6 @@ export async function call<T>(functionKey: string, payload?: object): Promise<Ap
 export const api: Wrapped = {
   listCases: (p) => call('listCases', p),
   startSweep: () => call('startSweep'),
-  getJob: (p) => call('getJob', p),
   sweepResult: (p) => call('sweepResult', p),
   getQuality: () => call('getQuality'),
   rerunEval: () => call('rerunEval'),

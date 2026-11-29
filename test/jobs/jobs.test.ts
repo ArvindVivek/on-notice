@@ -5,7 +5,7 @@ import { EVAL_JOB } from '../../src/jobs/evalJob';
 import { EXTRACT_JOB } from '../../src/jobs/extractJob';
 import { registerJobs } from '../../src/jobs/register';
 import { SCREEN_JOB, aiUnavailableKey, enqueueScreen, screenKey, segmentsHash } from '../../src/jobs/screenJob';
-import { SWEEP_JOB, enqueueSweep, getSweepRun, sweepKey } from '../../src/jobs/sweepJob';
+import { SWEEP_JOB, enqueueSweep, getSweepRun, sweepFoundKey, sweepKey } from '../../src/jobs/sweepJob';
 import { SEED_JOB } from '../../src/jobs/seedJob';
 import { CASE_PROPERTY, CHECKED_AT_PROPERTY } from '../../src/jira/properties';
 import { listAudit } from '../../src/store/audit';
@@ -344,6 +344,12 @@ describe('dz.sweep', () => {
     // The person who started it owns the sweep (only they see its saved state); its child
     // screens have no owner, as no one watches them one by one.
     expect(f.kit.jobs.find((j) => j.id === jobId)!.owner).toBe('agent-1');
+    // kit.getJob hands the saved state to the owner, and the search ran with app permissions:
+    // the state holds counts only, never an issue key.
+    const state = f.kit.jobs.find((j) => j.id === jobId)!.state;
+    expect(state).toEqual({ found: 200, capped: true, queued: 200 });
+    expect(JSON.stringify(state)).not.toMatch(/CF-|"id"/);
+    expect(await f.kvs.get(sweepFoundKey(jobId))).toBeUndefined();
     expect(jobsOf(SCREEN_JOB).every((j) => j.owner === null)).toBe(true);
     expect(jobsOf(SCREEN_JOB)).toHaveLength(200);
     expect(calls('dz.screen')).toBe(200);

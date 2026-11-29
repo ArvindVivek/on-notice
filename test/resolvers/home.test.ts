@@ -7,7 +7,7 @@ import type { HomeApi, Settings } from '../../src/domain/api';
 import type { EvalRunRecord } from '../../src/domain/types';
 import { DEMO_TIMELINE_PROPERTY } from '../../src/jira/properties';
 import { registerJobs } from '../../src/jobs/register';
-import { sweepRunKey } from '../../src/jobs/sweepJob';
+import { getSweepRun, sweepRunKey } from '../../src/jobs/sweepJob';
 import { setJiraClient } from '../../src/platform/jira';
 import {
   ADMIN_ONLY_MESSAGE,
@@ -92,10 +92,10 @@ describe('startSweep', () => {
     expect(await s.f.kvs.get('dz:lastSweep')).toMatchObject({ startedAt: '2026-12-17T16:00:00.000Z' });
   });
 
-  it('getJob maps the kit job, and sweepResult reports checked, cases and the earliest day zero', async () => {
+  it('sweepResult reports checked, cases and the earliest day zero', async () => {
     const started = (await homeHandlers.startSweep(undefined, ctx)) as { jobId: string };
-    expect(await homeHandlers.getJob({ jobId: started.jobId }, ctx)).toEqual({ status: 'queued', step: 0, total: 2, message: '' });
-    await expect(homeHandlers.getJob({ jobId: '' }, ctx)).rejects.toThrow('could not be found');
+    // No app getJob: progress comes only from kit.getJob, which checks the job's owner.
+    expect('getJob' in homeHandlers).toBe(false);
 
     // Nothing recorded yet for an unknown run.
     expect(await homeHandlers.sweepResult({ jobId: 'job-404' }, ctx)).toEqual({ checked: 0, cases: [] });
@@ -472,6 +472,23 @@ describe('createHomeResolver', () => {
     expect((await asOther(evalRun.jobId)).message).toBe('Working on it.');
   });
 
+  it('never shows a request the Sweep starter cannot browse, through kit.getJob or sweepResult', async () => {
+    const definitions = createHomeResolver();
+    s.f.jira.addIssue({ key: 'CF-2', created: DAY_ZERO });
+    s.f.jira.denyView(s.f.jira.actingAccountId, 'CF-2');
+    const started = (await homeHandlers.startSweep(undefined, ctx)) as { jobId: string };
+    await s.f.kit.drain();
+    // The search ran with app permissions and found both; the starter owns the job.
+    expect((await getSweepRun(started.jobId))?.issueKeys).toEqual(['CF-1', 'CF-2']);
+    const asOwner = (await invokeAs(definitions, 'kit.getJob', { jobId: started.jobId }, ACCOUNT)) as { status: string; state?: unknown };
+    expect(asOwner.status).toBe('done');
+    expect(asOwner.state).toEqual({ found: 2, capped: false, queued: 2 });
+    expect(JSON.stringify(asOwner)).not.toContain('CF-');
+    const result = await invokeAs(definitions, 'sweepResult', { jobId: started.jobId }, ACCOUNT);
+    expect(result).toMatchObject({ checked: 1 });
+    expect(JSON.stringify(result)).not.toContain('CF-2');
+  });
+
   it('defines every HomeApi key and the kit keys, and no kit.getAiEnabled', async () => {
     const keys: string[] = [];
     const proto = Resolver.prototype as unknown as { define: (k: string, cb: unknown) => unknown };
@@ -484,7 +501,6 @@ describe('createHomeResolver', () => {
     const api: (keyof HomeApi)[] = [
       'listCases',
       'startSweep',
-      'getJob',
       'sweepResult',
       'getQuality',
       'rerunEval',

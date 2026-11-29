@@ -462,7 +462,7 @@ const checks: Check[] = [
         const issue = f.jira.addIssue({ key: 'CF-1', summary: 'Hives after gummies', description: PORTAL_TEXT, created: NOW });
         const started = await panelHandlers.checkNow({ issueKey: issue.key }, ctx);
         await f.kit.drain();
-        const job = await homeHandlers.getJob({ jobId: started.jobId }, ctx);
+        const job = await f.kit.api.getJob(started.jobId);
         assert(job.status === 'done', `${reason}: the check job ended as ${job.status}`);
         const view = await panelHandlers.getPanel({ issueKey: issue.key }, ctx);
         assert(view.state === 'limit', `${reason}: the panel state is ${view.state}`);

@@ -278,7 +278,9 @@ export function createFakeKit(opts: { sql?: FakeSql; jira?: FakeJira; now?: () =
         const owns = caller !== undefined && j.owner !== null && caller === j.owner;
         const allowed = owns || (options.canViewJob ? (await options.canViewJob(req, { jobId, type: j.type, owner: j.owner })) === true : false);
         // The real kit's progress-only reply (JOB_STATUS_ONLY_MESSAGES) for anyone else.
-        return allowed ? status : { status: status.status, step: status.step, total: status.total, message: 'Working on it.' };
+        if (!allowed) return { status: status.status, step: status.step, total: status.total, message: 'Working on it.' };
+        // Like the real kit: the saved state goes to an allowed caller once the job is done.
+        return j.status === 'done' && j.state !== undefined ? { ...status, state: j.state } : status;
       });
       resolver.define('kit.limits', async () => ({ ...limitsInfo }));
       resolver.define('kit.setAiEnabled', async (req) => {

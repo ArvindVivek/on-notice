@@ -25,11 +25,17 @@ const SEARCH_PAGE_SIZE = 100;
 
 export type SweepJobInput = Record<string, never>;
 
+/**
+ * Counts only. `kit.getJob` hands a job's state to its owner (and to anyone `canViewJob`
+ * allows), but the search runs with app permissions, so it can find requests the owner
+ * cannot browse. The issue list goes to KVS instead (`sweepFoundKey`, then `sweepRunKey`),
+ * and `sweepResult` filters it by what the caller can browse.
+ */
 export interface SweepJobState {
-  issues: { id: string; key: string }[];
+  found: number;
   /** True when the project had more matching requests than the cap. */
   capped: boolean;
-  screenJobIds?: string[];
+  queued?: number;
 }
 
 /** What a resolver needs for progress (finished child jobs / total) and the result list. */
@@ -47,6 +53,11 @@ export function sweepKey(site: string, atIso: string): string {
 
 export function sweepRunKey(jobId: string): string {
   return `dz:sweep:${jobId}`;
+}
+
+/** Step 1's search result, read by step 2. Never part of the job state (see SweepJobState). */
+export function sweepFoundKey(jobId: string): string {
+  return `dz:sweepFound:${jobId}`;
 }
 
 /** `owner` is the person who started the Sweep; only they see its progress (the kit's default). */
@@ -103,28 +114,36 @@ export function registerSweepJob(): void {
             break;
           }
         } while (nextPageToken);
-        return { issues: issues.slice(0, SWEEP_MAX_REQUESTS), capped };
+        const kept = issues.slice(0, SWEEP_MAX_REQUESTS);
+        await kvs().set(sweepFoundKey(ctx.jobId), kept);
+        return { found: kept.length, capped };
       },
     },
     {
       name: 'start-screens',
       async run(ctx) {
         const s = ctx.state!;
+        const found = await kvs().get<{ id: string; key: string }[]>(sweepFoundKey(ctx.jobId));
+        // A retry after the list was already moved into the run record: nothing left to do.
+        const done = found === undefined ? await getSweepRun(ctx.jobId) : null;
+        if (done) return { ...s, queued: done.screenJobIds.length };
+        const issues = found ?? [];
         const screenJobIds: string[] = [];
-        for (const [n, issue] of s.issues.entries()) {
-          if (n % 20 === 0) await ctx.progress(`Queuing checks: ${n} of ${s.issues.length}`);
+        for (const [n, issue] of issues.entries()) {
+          if (n % 20 === 0) await ctx.progress(`Queuing checks: ${n} of ${issues.length}`);
           const segmentId = await latestTriggerSegmentId(issue.id);
           const { jobId } = await enqueueScreen(issue, segmentId, null);
           screenJobIds.push(jobId);
         }
         const run: SweepRun = {
           screenJobIds,
-          issueKeys: s.issues.map((i) => i.key),
+          issueKeys: issues.map((i) => i.key),
           capped: s.capped,
           startedAt: nowIso(),
         };
         await kvs().set(sweepRunKey(ctx.jobId), run);
-        return { ...s, screenJobIds };
+        await kvs().delete(sweepFoundKey(ctx.jobId));
+        return { ...s, queued: screenJobIds.length };
       },
     },
   ]);

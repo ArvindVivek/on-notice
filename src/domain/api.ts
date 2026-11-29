@@ -88,7 +88,6 @@ export interface Settings {
 export interface HomeApi {
   listCases(p: { filter: 'open' | 'confirmed' | 'not-a-case' | 'all' }): Promise<CaseRow[]>;
   startSweep(): Promise<{ jobId: string } | { refused: 'running' | 'hourly-limit' | 'no-project' }>;
-  getJob(p: { jobId: string }): Promise<{ status: string; step: number; total: number; message: string }>;
   sweepResult(p: { jobId: string }): Promise<{
     checked: number;
     cases: CaseRow[];

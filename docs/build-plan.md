@@ -250,7 +250,7 @@ export interface Settings { projectKey: string | null; mode: Mode; productType: 
 export interface HomeApi {
   listCases(p: { filter: 'open' | 'confirmed' | 'not-a-case' | 'all' }): Promise<CaseRow[]>;
   startSweep(): Promise<{ jobId: string } | { refused: 'running' | 'hourly-limit' | 'no-project' }>;
-  getJob(p: { jobId: string }): Promise<{ status: string; step: number; total: number; message: string }>;
+  // (getJob removed after rc1: pages poll kit.getJob, which checks the job's owner.)
   sweepResult(p: { jobId: string }): Promise<{ checked: number; cases: CaseRow[]; earliest?: { issueKey: string; dayZero: string; quote: string } }>;
   getQuality(): Promise<QualityView>;
   rerunEval(): Promise<{ jobId: string } | { refused: 'already-today' | 'no-project' }>;   // backs both "Run it on this site" and "Run again"

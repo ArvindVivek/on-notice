@@ -192,6 +192,22 @@ export async function runTicket(ticket: EvalTicket, ctx: RunContext): Promise<Ti
 
 // ---------------------------------------------------------------- the job
 
+/**
+ * The kit's `runEval<I, L>` wants the label and the run's answer to share one type L, but a
+ * golden label (what is right) and a TicketRun (what the models said) differ. L is the union;
+ * the scorer here reads only the runs, and the labels go in only to be hashed.
+ */
+type EvalPairValue = TicketRun | EvalTicket['label'];
+
+function isTicketRun(v: EvalPairValue): v is TicketRun {
+  return typeof (v as Partial<TicketRun>).ticketId === 'string';
+}
+
+/** The items handed to the kit `runEval`: each ticket with its frozen label, in file order. */
+export function evalItems(set: EvalSet): { input: EvalTicket; label: EvalPairValue }[] {
+  return set.tickets.map((t) => ({ input: t, label: t.label }));
+}
+
 interface EvalJobState {
   startedAt: string;
   runs: TicketRun[];
@@ -219,9 +235,11 @@ export function registerEvalJob(): void {
         let answered = 0;
         let runs: TicketRun[] = [];
         await ctx.progress(`Checking ${total} sample tickets`);
-        const result = await runEval<EvalTicket, TicketRun>(
+        const result = await runEval<EvalTicket, EvalPairValue>(
           EVAL_SET_ID,
-          set.tickets.map((t) => ({ input: t, label: emptyRun(t.id) })),
+          // The frozen labels themselves, so the kit's labelsHash fingerprints them (kit C12).
+          // An empty run per ticket here made it a hash of the ticket ids only.
+          evalItems(set),
           async (t) => {
             const r = await runTicket(t, rc);
             answered++;
@@ -229,7 +247,7 @@ export function registerEvalJob(): void {
             return r;
           },
           (pairs) => {
-            runs = pairs.flatMap((p) => (p.predicted ? [p.predicted] : []));
+            runs = pairs.flatMap((p) => (p.predicted && isTicketRun(p.predicted) ? [p.predicted] : []));
             return summaryMetrics(scoreRow({ variant: 'dayzero', tickets: set.tickets, runs, ranAt: startedAt, stopped: rc.stop.stopped }));
           },
         );

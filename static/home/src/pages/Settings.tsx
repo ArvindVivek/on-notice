@@ -1,17 +1,19 @@
 /**
- * The Settings tab (design 1.3 E): project, rules, product type, time zone, products and
- * nicknames, the Use AI switch with what is sent outside Atlassian, sample data, and an
- * Advanced section (collapsed) for the sample dates choice. A person who is not a Jira
- * admin or project admin (`canEdit` false) sees every control read-only.
+ * The Settings tab (design 1.3 E), in three cards: what On Notice checks (project, rules,
+ * product type, time zone, products and nicknames), your data (the Use AI switch with what is
+ * sent outside Atlassian) and sample data, then an Advanced section (collapsed) for the sample
+ * dates choice. A person who is not a Jira admin or project admin (`canEdit` false) sees every
+ * control read-only, with the values still easy to read.
  */
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import Button from '@atlaskit/button/new';
-import SectionMessage from '@atlaskit/section-message';
 import Toggle from '@atlaskit/toggle';
-import { ErrorState, JobProgress, LoadingState } from '@kit/ui';
-import { ChevronDownIcon, ChevronRightIcon } from '../../../shared/icons';
+import { JobProgress } from '@kit/ui';
+import { CheckCircleIcon, ChevronDownIcon, ChevronRightIcon, LockIcon } from '../../../shared/icons';
 import type { Settings as SettingsData } from '../../../../src/domain/api';
 import { api, call } from '../api';
+import { SettingsSkeleton } from '../components/Skeletons';
+import { Failed } from '../components/States';
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
 type Project = { key: string; name: string };
@@ -84,10 +86,10 @@ function timeZones(current: string): string[] {
 
 // ---------------------------------------------------------------- small layout pieces
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section style={{ margin: '24px 0' }}>
-      <h2 style={{ fontSize: 16, margin: '0 0 8px' }}>{title}</h2>
+    <section className="dz-card dz-form">
+      <h2 className="dz-section-title">{title}</h2>
       {children}
     </section>
   );
@@ -95,17 +97,15 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function Field({ id, label, help, children }: { id: string; label: string; help?: string; children: ReactNode }) {
   return (
-    <div style={{ margin: '12px 0' }}>
-      <label htmlFor={id} style={{ display: 'block', fontWeight: 600, marginBottom: 4 }}>
+    <div className="dz-field">
+      <label htmlFor={id} className="dz-field-label">
         {label}
       </label>
       {children}
-      {help ? <div style={{ marginTop: 4, color: 'var(--ds-text-subtle, #505258)' }}>{help}</div> : null}
+      {help ? <p className="dz-hint">{help}</p> : null}
     </div>
   );
 }
-
-const inputStyle = { maxWidth: 520, width: '100%', padding: 8, font: 'inherit' } as const;
 
 // ---------------------------------------------------------------- page
 
@@ -162,9 +162,9 @@ export default function Settings() {
   }, [fetchAll]);
 
   if (load.state === 'error') {
-    return <ErrorState title="On Notice could not load the settings." onRetry={() => void fetchAll()} />;
+    return <Failed title="On Notice could not load the settings." onRetry={() => void fetchAll()} />;
   }
-  if (load.state === 'loading' || !draft) return <LoadingState layout="detail" rows={4} />;
+  if (load.state === 'loading' || !draft) return <SettingsSkeleton />;
 
   const { saved, sampleCount, projects, aiEnabled, canEdit } = load.data;
   const readOnly = !canEdit;
@@ -242,23 +242,21 @@ export default function Settings() {
   };
 
   return (
-    <div>
+    <div className="dz-settings">
       {readOnly ? (
-        <div data-testid="dz-read-only" style={{ margin: '16px 0' }}>
-          <SectionMessage appearance="information">
-            <p>{READ_ONLY_MESSAGE}</p>
-          </SectionMessage>
+        <div className="dz-note" data-testid="dz-read-only">
+          <span aria-hidden="true">
+            <LockIcon label="" />
+          </span>
+          <p>{READ_ONLY_MESSAGE}</p>
         </div>
       ) : null}
-      <Section title="Service project">
-        <Field
-          id="dz-project"
-          label="Service project"
-          help="Nothing is checked and nothing is sent anywhere until you pick a project."
-        >
+
+      <Card title="What On Notice checks">
+        <Field id="dz-project" label="Service project" help="Nothing is checked and nothing is sent anywhere until you pick a project.">
           <select
             id="dz-project"
-            style={inputStyle}
+            className="dz-input"
             disabled={readOnly}
             value={draft.projectKey ?? ''}
             onChange={(e) => patch({ projectKey: e.target.value || null })}
@@ -271,11 +269,8 @@ export default function Settings() {
             ))}
           </select>
         </Field>
-      </Section>
-
-      <Section title="Rules">
         <Field id="dz-mode" label="Reporting rules">
-          <select id="dz-mode" style={inputStyle} disabled={readOnly} value={draft.mode} onChange={(e) => patch({ mode: e.target.value as SettingsData['mode'] })}>
+          <select id="dz-mode" className="dz-input" disabled={readOnly} value={draft.mode} onChange={(e) => patch({ mode: e.target.value as SettingsData['mode'] })}>
             {RULES.map((r) => (
               <option key={r.value} value={r.value}>
                 {r.label}
@@ -283,30 +278,32 @@ export default function Settings() {
             ))}
           </select>
         </Field>
-        <Field id="dz-product-type" label="Product type" help="Cosmetics use a different list of what counts as serious.">
-          <select
-            id="dz-product-type"
-            style={inputStyle}
-            disabled={readOnly}
-            value={draft.productType}
-            onChange={(e) => patch({ productType: e.target.value as SettingsData['productType'] })}
-          >
-            {PRODUCT_TYPES.map((t) => (
-              <option key={t.value} value={t.value}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field id="dz-time-zone" label="Time zone" help="Used to decide which day a message arrived on.">
-          <select id="dz-time-zone" style={inputStyle} disabled={readOnly} value={draft.timeZone} onChange={(e) => patch({ timeZone: e.target.value })}>
-            {timeZones(draft.timeZone).map((z) => (
-              <option key={z} value={z}>
-                {z}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <div className="dz-form-row">
+          <Field id="dz-product-type" label="Product type" help="Cosmetics use a different list of what counts as serious.">
+            <select
+              id="dz-product-type"
+              className="dz-input"
+              disabled={readOnly}
+              value={draft.productType}
+              onChange={(e) => patch({ productType: e.target.value as SettingsData['productType'] })}
+            >
+              {PRODUCT_TYPES.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field id="dz-time-zone" label="Time zone" help="Used to decide which day a message arrived on.">
+            <select id="dz-time-zone" className="dz-input" disabled={readOnly} value={draft.timeZone} onChange={(e) => patch({ timeZone: e.target.value })}>
+              {timeZones(draft.timeZone).map((z) => (
+                <option key={z} value={z}>
+                  {z}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
         <Field
           id="dz-products"
           label="Products and nicknames"
@@ -314,7 +311,7 @@ export default function Settings() {
         >
           <textarea
             id="dz-products"
-            style={inputStyle}
+            className="dz-input"
             rows={5}
             readOnly={readOnly}
             value={productsText}
@@ -324,57 +321,74 @@ export default function Settings() {
             }}
           />
         </Field>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div className="dz-save-row">
           <Button appearance="primary" isDisabled={readOnly || !dirty || save === 'saving'} onClick={() => void onSave()}>
             Save settings
           </Button>
-          {save === 'saved' ? <span role="status">Saved.</span> : null}
-          {save === 'failed' ? <span role="alert">On Notice could not save the settings. Try again.</span> : null}
+          {save === 'saved' ? (
+            <span role="status" className="dz-ok">
+              <CheckCircleIcon label="" />
+              Saved.
+            </span>
+          ) : null}
+          {save === 'failed' ? (
+            <span role="alert" className="dz-alert">
+              On Notice could not save the settings. Try again.
+            </span>
+          ) : null}
         </div>
-      </Section>
+      </Card>
 
-      <Section title="Your data">
+      <Card title="Your data">
         <YourData />
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '12px 0' }}>
-          {/* The kit's own switch (kit.setAiEnabled). The LLM_PROVIDER=off Forge variable still
-              turns AI off for good, whatever this says. */}
-          <Toggle
-            id={AI_SWITCH_ID}
-            isChecked={aiEnabled === true}
-            isDisabled={readOnly || aiEnabled === null || aiBusy}
-            onChange={() => void switchAi()}
-          />
-          <label htmlFor={AI_SWITCH_ID} style={{ fontWeight: 600 }}>
-            Use AI
-          </label>
-        </div>
-        <p style={{ margin: '0 0 12px' }}>
-          {aiEnabled === null
-            ? 'On Notice could not read this setting right now.'
-            : aiEnabled
-              ? 'On. Requests in the picked project are checked.'
-              : 'Off. Nothing is sent. New requests are saved and checked by themselves once AI is back on.'}
-          {aiEnabled !== null && readOnly ? ` ${AI_OWNER_NOTE}` : null}
-        </p>
-        {aiFailed ? (
-          <p role="alert" style={{ margin: '0 0 12px' }}>
-            {AI_SAVE_FAILED}
+        <div className="dz-field">
+          <div className="dz-switch">
+            {/* The kit's own switch (kit.setAiEnabled). The LLM_PROVIDER=off Forge variable still
+                turns AI off for good, whatever this says. */}
+            <Toggle
+              id={AI_SWITCH_ID}
+              isChecked={aiEnabled === true}
+              isDisabled={readOnly || aiEnabled === null || aiBusy}
+              onChange={() => void switchAi()}
+            />
+            <label htmlFor={AI_SWITCH_ID}>Use AI</label>
+            {readOnly ? (
+              <span className="dz-pill" data-tone="neutral" data-testid="dz-ai-view-only">
+                <LockIcon label="" size="small" />
+                View only
+              </span>
+            ) : null}
+          </div>
+          <p>
+            {aiEnabled === null
+              ? 'On Notice could not read this setting right now.'
+              : aiEnabled
+                ? 'On. Requests in the picked project are checked.'
+                : 'Off. Nothing is sent. New requests are saved and checked by themselves once AI is back on.'}
+            {aiEnabled !== null && readOnly ? ` ${AI_OWNER_NOTE}` : null}
           </p>
-        ) : null}
-        <h3 style={{ fontSize: 14, margin: '16px 0 4px' }}>What On Notice sends outside Atlassian</h3>
-        <p data-testid="dz-disclosure" style={{ margin: 0 }}>
-          The text of requests and comments in {projectName ?? 'the project you pick'} goes to Anthropic (api.anthropic.com) to
-          be checked. On Notice does not add names, emails or attachments. Anthropic does not train on API data by default.
-        </p>
-      </Section>
+          {aiFailed ? (
+            <p role="alert" className="dz-alert">
+              {AI_SAVE_FAILED}
+            </p>
+          ) : null}
+        </div>
+        <div className="dz-sent">
+          <h3 className="dz-sub-title">What On Notice sends outside Atlassian</h3>
+          <p data-testid="dz-disclosure">
+            The text of requests and comments in {projectName ?? 'the project you pick'} goes to Anthropic (api.anthropic.com) to
+            be checked. On Notice does not add names, emails or attachments. Anthropic does not train on API data by default.
+          </p>
+        </div>
+      </Card>
 
-      <Section title="Sample data">
-        <p style={{ margin: '0 0 8px' }}>
+      <Card title="Sample data">
+        <p>
           {sampleCount === 0
             ? 'No sample data on this site.'
             : `${sampleCount} sample ${sampleCount === 1 ? 'request' : 'requests'} on this site.`}
         </p>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div className="dz-buttons">
           <Button isDisabled={readOnly || !saved.projectKey || sampleBusy || addJob !== null} onClick={() => void onAddSample()}>
             Add sample data
           </Button>
@@ -382,13 +396,13 @@ export default function Settings() {
             Remove sample data
           </Button>
         </div>
-        {!saved.projectKey && !readOnly ? <p style={{ margin: '8px 0 0' }}>Pick and save a service project to add sample data.</p> : null}
+        {!saved.projectKey && !readOnly ? <p className="dz-hint">Pick and save a service project to add sample data.</p> : null}
         {confirmRemove ? (
-          <div role="alertdialog" aria-label="Remove sample data" style={{ margin: '12px 0' }}>
-            <p style={{ margin: '0 0 8px' }}>
+          <div role="alertdialog" aria-label="Remove sample data" className="dz-confirm">
+            <p>
               Remove the {sampleCount} sample {sampleCount === 1 ? 'request' : 'requests'} and any cases made from them?
             </p>
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div className="dz-buttons">
               <Button appearance="danger" onClick={() => void onRemoveSample()}>
                 Yes, remove them
               </Button>
@@ -397,43 +411,29 @@ export default function Settings() {
           </div>
         ) : null}
         {addJob ? (
-          <div style={{ margin: '12px 0' }}>
-            <JobProgress
-              jobId={addJob}
-              onDone={(job) => {
-                setAddJob(null);
-                setSampleMessage(
-                  job.status === 'done' ? 'Sample data added.' : 'On Notice could not finish adding the sample data. Try again.',
-                );
-                void refreshCount();
-              }}
-            />
-          </div>
+          <JobProgress
+            jobId={addJob}
+            onDone={(job) => {
+              setAddJob(null);
+              setSampleMessage(job.status === 'done' ? 'Sample data added.' : 'On Notice could not finish adding the sample data. Try again.');
+              void refreshCount();
+            }}
+          />
         ) : null}
-        {sampleMessage ? (
-          <p role="status" style={{ margin: '12px 0 0' }}>
-            {sampleMessage}
-          </p>
-        ) : null}
-      </Section>
+        {sampleMessage ? <p role="status">{sampleMessage}</p> : null}
+      </Card>
 
-      <section style={{ margin: '24px 0' }}>
-        <button
-          type="button"
-          aria-expanded={advancedOpen}
-          aria-controls="dz-advanced"
-          onClick={() => setAdvancedOpen(!advancedOpen)}
-          style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'none', border: 0, padding: 0, font: 'inherit', fontWeight: 600, cursor: 'pointer', color: 'inherit' }}
-        >
+      <section className="dz-block">
+        <button type="button" className="dz-toggle" aria-expanded={advancedOpen} aria-controls="dz-advanced" onClick={() => setAdvancedOpen(!advancedOpen)}>
           {advancedOpen ? <ChevronDownIcon label="" /> : <ChevronRightIcon label="" />}
           Advanced
         </button>
         {advancedOpen ? (
-          <div id="dz-advanced" style={{ margin: '12px 0' }}>
-            <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-              <legend style={{ fontWeight: 600, marginBottom: 4 }}>Sample dates</legend>
+          <div id="dz-advanced" className="dz-card dz-form">
+            <fieldset className="dz-field">
+              <legend className="dz-field-label">Sample dates</legend>
               {SAMPLE_DATES.map((o) => (
-                <label key={o.value} style={{ display: 'block', margin: '4px 0' }}>
+                <label key={o.value} className="dz-radio">
                   <input
                     type="radio"
                     name="dz-sample-dates"
@@ -441,12 +441,12 @@ export default function Settings() {
                     checked={draft.sampleDates === o.value}
                     disabled={readOnly}
                     onChange={() => patch({ sampleDates: o.value })}
-                  />{' '}
+                  />
                   {o.label}
                 </label>
               ))}
             </fieldset>
-            <p style={{ margin: '8px 0 0' }}>Applies the next time you add sample data. Save settings to keep the choice.</p>
+            <p className="dz-hint">Applies the next time you add sample data. Save settings to keep the choice.</p>
           </div>
         ) : null}
       </section>

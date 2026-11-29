@@ -234,6 +234,31 @@ describe('Settings page', () => {
     expect(fn.mock.calls.map(([key]) => key)).not.toContain('kit.setAiEnabled');
   });
 
+  it('marks the Use AI switch "View only" for a person who is not an admin, and never for an admin', async () => {
+    mock({ getSettings: () => ({ ...SAVED, sampleCount: 40, canEdit: false }) });
+    render(<Settings />);
+    await screen.findByRole('checkbox', { name: 'Use AI' });
+    expect(screen.getByTestId('dz-ai-view-only')).toHaveTextContent('View only');
+    cleanup();
+
+    mock();
+    render(<Settings />);
+    await screen.findByRole('checkbox', { name: 'Use AI' });
+    expect(screen.queryByTestId('dz-ai-view-only')).toBeNull();
+  });
+
+  it('puts the project, the rules and the products in one card, with one "Service project" on the page', async () => {
+    mock();
+    render(<Settings />);
+    await screen.findByLabelText('Service project');
+    expect(screen.getAllByText('Service project')).toHaveLength(1);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'What On Notice checks',
+      'Your data',
+      'Sample data',
+    ]);
+  });
+
   it('disables the Use AI switch with a plain note when its state cannot be read', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     mock({

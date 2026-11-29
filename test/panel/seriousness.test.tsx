@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import { KEEP_RECORD, NO_US_DEADLINE } from '../../static/panel/src/components/ClockBlock';
-import { NOT_SERIOUS_LABEL, SUGGESTIONS_NOTE } from '../../static/panel/src/components/Seriousness';
+import { COSMETIC_NOTE, NOT_SERIOUS_LABEL, SERIOUS_HINT, SUGGESTIONS_NOTE } from '../../static/panel/src/components/Seriousness';
 import { H1, H1_CONFIRMED, H1_DECIDED, H2, H2_CLOSED, LATE } from '../../static/panel/src/dev/fixtures';
 import { mountPanel, readPanelCss, resetPanel } from './helpers';
 
@@ -71,6 +71,24 @@ describe('seriousness suggestions', () => {
     expect(box('Infection').checked).toBe(false);
     expect(box('Significant disfigurement').checked).toBe(true);
     expect(criterion('disfigurement')).toHaveAttribute('data-suggested');
+  });
+
+  it('says in one line why a cosmetic has a longer list, and says nothing on any other product', async () => {
+    const supplement = await mount(H1);
+    expect(screen.queryByTestId('dz-cosmetic-note')).toBeNull();
+    expect(screen.getByTestId('dz-seriousness')).not.toHaveTextContent('cosmetic');
+    supplement.unmount();
+
+    const cosmetic = await mount(H2);
+    expect(COSMETIC_NOTE).toBe('The product type is cosmetic, so this list adds Infection and Significant disfigurement.');
+    expect(screen.getByTestId('dz-cosmetic-note')).toHaveTextContent(COSMETIC_NOTE);
+    // It sits with the section's own hint, above the list it explains.
+    expect(screen.getByTestId('dz-cosmetic-note').closest('.dz-section-hint')).toHaveTextContent(`${SERIOUS_HINT} ${COSMETIC_NOTE}`);
+    cosmetic.unmount();
+
+    // A closed case shows the decision as text, with no list to explain.
+    await mount(H2_CLOSED);
+    expect(screen.queryByTestId('dz-cosmetic-note')).toBeNull();
   });
 
   it('link to the message they came from', async () => {

@@ -12,12 +12,19 @@ import type { PanelView } from '../../../../src/domain/api';
 import type { CaseBody, Seriousness as Criterion } from '../../../../src/domain/types';
 import { COSMETIC_ONLY_SERIOUSNESS, SERIOUSNESS } from '../../../../src/domain/types';
 import { api } from '../api';
-import { SERIOUSNESS_LABEL, dateTime, quoted } from '../format';
+import { SERIOUSNESS_LABEL, dateTime, listWords, quoted } from '../format';
 import { CheckCircleIcon } from '../icons';
 import { MessageLink, SectionHead, Who } from './bits';
 
+export const SERIOUS_TITLE = 'Is it serious?';
+export const SERIOUS_HINT = 'A person decides. On Notice only suggests, and shows the words it read.';
 export const NOT_SERIOUS_LABEL = 'Not serious: none of these apply';
 export const SUGGESTIONS_NOTE = 'Ticks in a dashed box are suggestions until you save.';
+/**
+ * Why this list is longer on some requests: the cosmetics law (MoCRA) adds two ways a report
+ * can be serious, so they are offered only when the product type is cosmetic.
+ */
+export const COSMETIC_NOTE = `The product type is cosmetic, so this list adds ${listWords(COSMETIC_ONLY_SERIOUSNESS.map((c) => SERIOUSNESS_LABEL[c]))}.`;
 
 type Hint = CaseBody['seriousness']['suggested'][number];
 
@@ -103,7 +110,20 @@ export function Seriousness(props: {
 
   const hintsFor = (c: Criterion) => suggested.filter((s) => s.criterion === c);
   const isSuggested = (c: Criterion) => hintsFor(c).length > 0;
-  const head = <SectionHead id="dz-h-serious" title="Is it serious?" hint="A person decides. On Notice only suggests, and shows the words it read." />;
+  // The list of options differs by product type, so the editable form says so where it does.
+  const cosmetic = !readOnly && view.productType === 'cosmetic';
+  const head = (
+    <SectionHead
+      id="dz-h-serious"
+      title={SERIOUS_TITLE}
+      hint={
+        <>
+          {SERIOUS_HINT}
+          {cosmetic ? <span data-testid="dz-cosmetic-note"> {COSMETIC_NOTE}</span> : null}
+        </>
+      }
+    />
+  );
 
   if (readOnly) {
     // Suggestions a person never acted on are still only suggestions, and say so.

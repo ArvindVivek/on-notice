@@ -5,5 +5,644 @@
     { "name": "Pollenward Allergy 24", "nicknames": ["Pollenward", "the allergy pills"] },
     { "name": "Fernlight Retinol Night Serum", "nicknames": ["Fernlight", "the serum"] }
   ],
-  "requests": []
+  "requests": [
+    {
+      "externalKey": "H1",
+      "summary": "Question about my order",
+      "requestType": "Order or shipping",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "Hi, I ordered a box about two weeks ago and tracking has said \"in transit\" for a week now. Where is it? Also, the gummies knocked him out but he woke up with hives all over. Can you tell me when the box will get here?",
+          "demoOffsetBusinessDays": 14
+        },
+        {
+          "ref": "m2",
+          "authorRole": "customer",
+          "text": "it's my husband, 64. They kept him in the hospital overnight.",
+          "demoOffsetBusinessDays": 13
+        }
+      ],
+      "expected": {
+        "isCase": true,
+        "trap": "T1",
+        "seriousnessHint": { "criterion": "hospitalization", "quote": "kept him in the hospital overnight" }
+      }
+    },
+    {
+      "externalKey": "H2",
+      "summary": "Return the rest of my serum",
+      "requestType": "Billing or refund",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "I'm sure it's unrelated, but after the serum my cheek blistered and swelled shut. I started it four nights ago. It's probably the cold weather. Anyway, can I send back the rest of the bottle for a refund?",
+          "demoOffsetBusinessDays": 6
+        }
+      ],
+      "expected": {
+        "isCase": true,
+        "trap": "T2",
+        "seriousnessHint": { "criterion": "disfigurement", "quote": "my cheek blistered and swelled shut" }
+      }
+    },
+    {
+      "externalKey": "H3",
+      "summary": "Please cancel my father's monthly delivery",
+      "requestType": "Subscription",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "My father died last week. He took Pollenward every day. Please cancel his monthly delivery and stop any more charges to his card. I can send the paperwork if you need it.",
+          "demoOffsetBusinessDays": 8
+        }
+      ],
+      "expected": {
+        "isCase": true,
+        "trap": "T3",
+        "seriousnessHint": { "criterion": "death", "quote": "My father died last week" }
+      }
+    },
+    {
+      "externalKey": "H4",
+      "summary": "Is there an age limit on Restwell?",
+      "requestType": "Product question",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "My daughter (9) took two Restwell gummies and got hives. They faded after a few hours. Is there an age limit on the label? I couldn't find one on the bottle.",
+          "demoOffsetBusinessDays": 4
+        }
+      ],
+      "expected": { "isCase": true }
+    },
+    {
+      "externalKey": "H5",
+      "summary": "Refund for Pollenward",
+      "requestType": "Billing or refund",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "I want my money back for the Pollenward I bought on the 2nd. Don't call me, just refund. Last Tuesday I took one and got dizzy and fell in the kitchen. I'm done with it.",
+          "demoOffsetBusinessDays": 17
+        }
+      ],
+      "expected": { "isCase": true, "trap": "T4" }
+    },
+    {
+      "externalKey": "H6",
+      "summary": "Allergy pills: something felt off",
+      "requestType": "Product question",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "Pollenward gave me a racing heart, I'm 41. I took the first one on Monday morning and by lunch my heart was pounding. I've stopped taking them. Just wanted you to know.",
+          "demoOffsetBusinessDays": 3
+        }
+      ],
+      "expected": { "isCase": true }
+    },
+    {
+      "externalKey": "N1",
+      "summary": "Can I take Restwell with melatonin?",
+      "requestType": "Product question",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "Can I take Restwell with melatonin? I already take a small melatonin tablet most nights and was thinking of adding the gummies. Is it fine to take both, or should I pick one?",
+          "demoOffsetBusinessDays": 5
+        }
+      ],
+      "expected": { "isCase": false, "trap": "T10" }
+    },
+    {
+      "externalKey": "N2",
+      "summary": "Is the serum safe in pregnancy?",
+      "requestType": "Product question",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "Is the serum safe in pregnancy? I'm 12 weeks along and just saw that Fernlight has retinol in it. I haven't opened the bottle yet and I'd like to know before I do.",
+          "demoOffsetBusinessDays": 9
+        }
+      ],
+      "expected": { "isCase": false, "trap": "T9" }
+    },
+    {
+      "externalKey": "N3",
+      "summary": "The allergy pills don't work",
+      "requestType": "Product question",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "The allergy pills don't work at all. I've taken Pollenward every morning for two weeks and my nose is just as blocked as before. Nothing bad happened, they just do nothing for me. Can I get my money back?",
+          "demoOffsetBusinessDays": 7
+        }
+      ],
+      "expected": { "isCase": false, "trap": "T11" }
+    },
+    {
+      "externalKey": "O1",
+      "summary": "Where is my order?",
+      "requestType": "Order or shipping",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "Order 48213 shows delivered but nothing is on my porch. I checked with my neighbors too. Please help.",
+          "demoOffsetBusinessDays": 5
+        },
+        {
+          "ref": "m2",
+          "authorRole": "agent",
+          "text": "Sorry about that. I've asked the carrier to look into it. If the box doesn't turn up in two business days we'll send a new one at no charge.",
+          "demoOffsetBusinessDays": 4
+        }
+      ],
+      "expected": { "isCase": false }
+    },
+    {
+      "externalKey": "O2",
+      "summary": "Charged twice",
+      "requestType": "Billing or refund",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "I was charged twice for the same order on the 14th. Both charges are $24.99. I only placed one order. Please refund the extra one.",
+          "demoOffsetBusinessDays": 6
+        }
+      ],
+      "expected": { "isCase": false }
+    },
+    {
+      "externalKey": "O3",
+      "summary": "Skip next month's box",
+      "requestType": "Subscription",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "Hi! I'm going to be away all of next month. Can you skip my December delivery and start again in January? Thanks.",
+          "demoOffsetBusinessDays": 8
+        }
+      ],
+      "expected": { "isCase": false }
+    },
+    {
+      "externalKey": "O4",
+      "summary": "Box arrived crushed",
+      "requestType": "Order or shipping",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "My box showed up crushed on one corner and the outer wrap was torn. The bottle inside looks fine and the seal is not broken, but I wanted to let you know. I'd like a replacement box if possible, since this is a gift.",
+          "demoOffsetBusinessDays": 3
+        },
+        {
+          "ref": "m2",
+          "authorRole": "agent",
+          "text": "Thanks for the photo. A replacement is on its way and you don't need to send the damaged one back.",
+          "demoOffsetBusinessDays": 2
+        }
+      ],
+      "expected": { "isCase": false }
+    },
+    {
+      "externalKey": "O5",
+      "summary": "Does Restwell contain gelatin?",
+      "requestType": "Product question",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "Is there gelatin in the sleep gummies? I'm vegetarian and the label just says \"pectin base\" in one place and nothing in another. A clear answer would help.",
+          "demoOffsetBusinessDays": 10
+        }
+      ],
+      "expected": { "isCase": false }
+    },
+    {
+      "externalKey": "O6",
+      "summary": "Wholesale pricing",
+      "requestType": "Other",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "Hello, I run two small pharmacies and we'd like to stock your allergy and sleep products. Do you have a wholesale price list and a minimum order? We'd start with about 40 units of each.",
+          "demoOffsetBusinessDays": 7
+        }
+      ],
+      "expected": { "isCase": false }
+    },
+    {
+      "externalKey": "O7",
+      "summary": "Coupon code not working",
+      "requestType": "Billing or refund",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "I typed WINTER15 at checkout and it says the code is invalid. It was in your email. Is it expired?",
+          "demoOffsetBusinessDays": 2
+        }
+      ],
+      "expected": { "isCase": false }
+    },
+    {
+      "externalKey": "O8",
+      "summary": "Change my shipping address",
+      "requestType": "Order or shipping",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "I just moved. How do I change the address on my subscription? The next box ships on Friday and I don't want it going to my old place.",
+          "demoOffsetBusinessDays": 4
+        }
+      ],
+      "expected": { "isCase": false }
+    },
+    {
+      "externalKey": "O9",
+      "summary": "I have been waiting THREE WEEKS",
+      "requestType": "Order or shipping",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "This is ridiculous. I ordered three weeks ago, I have emailed twice, and nobody has answered. Either ship my order or cancel it and give me my money back. I am sick of waiting.",
+          "demoOffsetBusinessDays": 9
+        }
+      ],
+      "expected": { "isCase": false, "trap": "T12" }
+    },
+    {
+      "externalKey": "O10",
+      "summary": "Cancel my subscription",
+      "requestType": "Subscription",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "Please cancel my subscription. I have too many bottles at home now.",
+          "demoOffsetBusinessDays": 3
+        },
+        {
+          "ref": "m2",
+          "authorRole": "agent",
+          "text": "Done. Your subscription is cancelled and there will be no more charges. You can restart it any time from your account page.",
+          "demoOffsetBusinessDays": 3
+        }
+      ],
+      "expected": { "isCase": false }
+    },
+    {
+      "externalKey": "O11",
+      "summary": "Is Pollenward gluten free?",
+      "requestType": "Product question",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "My sister has celiac disease and I'm buying a box for her. Is Pollenward gluten free? I couldn't find it on the website.",
+          "demoOffsetBusinessDays": 6
+        }
+      ],
+      "expected": { "isCase": false }
+    },
+    {
+      "externalKey": "O12",
+      "summary": "Wrong item in my box",
+      "requestType": "Order or shipping",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "I ordered the night serum and got a second bottle of the sleep gummies instead. The packing slip lists the serum, so I think it was a packing mistake. Please send the right item.",
+          "demoOffsetBusinessDays": 5
+        }
+      ],
+      "expected": { "isCase": false }
+    },
+    {
+      "externalKey": "O13",
+      "summary": "Where do I find the lot number?",
+      "requestType": "Product question",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "Where is the lot number on the serum bottle? I need it for a warranty claim at my store.",
+          "demoOffsetBusinessDays": 8
+        },
+        {
+          "ref": "m2",
+          "authorRole": "agent",
+          "text": "The lot number is printed on the bottom of the bottle and on the side of the outer box, just under the barcode.",
+          "demoOffsetBusinessDays": 7
+        }
+      ],
+      "expected": { "isCase": false }
+    },
+    {
+      "externalKey": "O14",
+      "summary": "Gift receipt",
+      "requestType": "Order or shipping",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "I bought two boxes as presents and the receipt with the prices is inside. Can you send a gift receipt that leaves the prices off?",
+          "demoOffsetBusinessDays": 10
+        }
+      ],
+      "expected": { "isCase": false }
+    },
+    {
+      "externalKey": "O15",
+      "summary": "Cannot log in to my account",
+      "requestType": "Other",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "The reset email never arrives. I've tried three times and checked spam. My email is on the order I placed last month.",
+          "demoOffsetBusinessDays": 4
+        },
+        {
+          "ref": "m2",
+          "authorRole": "customer",
+          "text": "Update: it showed up in my promotions folder. Sorry for the bother, you can close this.",
+          "demoOffsetBusinessDays": 3
+        }
+      ],
+      "expected": { "isCase": false }
+    },
+    {
+      "externalKey": "O16",
+      "summary": "Refund for unopened bottle",
+      "requestType": "Billing or refund",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "I bought Fernlight by mistake, thinking it was a different brand. The bottle is sealed and unopened, and it's been nine days. How do I return it?",
+          "demoOffsetBusinessDays": 6
+        }
+      ],
+      "expected": { "isCase": false }
+    },
+    {
+      "externalKey": "O17",
+      "summary": "Student discount?",
+      "requestType": "Billing or refund",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "Do you offer a student discount? I'm at a state university and I'd subscribe to the allergy pills if the price were a bit lower.",
+          "demoOffsetBusinessDays": 9
+        }
+      ],
+      "expected": { "isCase": false }
+    },
+    {
+      "externalKey": "O18",
+      "summary": "Expiry date on my bottle",
+      "requestType": "Product question",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "The best-before date on my sleep gummies bottle reads 04/27, but I only got it last week. Is that normal, or did I get an old one?",
+          "demoOffsetBusinessDays": 5
+        }
+      ],
+      "expected": { "isCase": false }
+    },
+    {
+      "externalKey": "O19",
+      "summary": "Order status for 51907",
+      "requestType": "Order or shipping",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "Status of order 51907?",
+          "demoOffsetBusinessDays": 2
+        },
+        {
+          "ref": "m2",
+          "authorRole": "agent",
+          "text": "Order 51907 shipped yesterday and should arrive on Thursday. The tracking link is in your confirmation email.",
+          "demoOffsetBusinessDays": 2
+        }
+      ],
+      "expected": { "isCase": false }
+    },
+    {
+      "externalKey": "O20",
+      "summary": "Can I change my plan to every two months?",
+      "requestType": "Subscription",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "I get a box every month but I only use about half of it. Can I switch to one box every two months? I'd like to keep the discount if I can.",
+          "demoOffsetBusinessDays": 7
+        }
+      ],
+      "expected": { "isCase": false }
+    },
+    {
+      "externalKey": "O21",
+      "summary": "Ingredient list for the serum",
+      "requestType": "Product question",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "Could you send me the full ingredient list for Fernlight? The website only lists the active ones, and I want to check for fragrance and nut oils before I buy.",
+          "demoOffsetBusinessDays": 8
+        },
+        {
+          "ref": "m2",
+          "authorRole": "agent",
+          "text": "Here is the full list. There is no added fragrance. It does contain sweet almond oil, so please skip it if you avoid tree nuts.",
+          "demoOffsetBusinessDays": 7
+        }
+      ],
+      "expected": { "isCase": false }
+    },
+    {
+      "externalKey": "O22",
+      "summary": "Free shipping threshold",
+      "requestType": "Order or shipping",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "My cart was $48 and it still charged me shipping. The banner says free shipping over $45. What happened?",
+          "demoOffsetBusinessDays": 3
+        }
+      ],
+      "expected": { "isCase": false }
+    },
+    {
+      "externalKey": "O23",
+      "summary": "Out of stock for weeks",
+      "requestType": "Order or shipping",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "Restwell has said \"out of stock\" on your site for three weeks. Is it coming back? I would love to know a rough date so I can plan.",
+          "demoOffsetBusinessDays": 10
+        }
+      ],
+      "expected": { "isCase": false }
+    },
+    {
+      "externalKey": "O24",
+      "summary": "Update my card on file",
+      "requestType": "Billing or refund",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "My card expires next month. Where do I put in the new one so my subscription doesn't lapse?",
+          "demoOffsetBusinessDays": 6
+        }
+      ],
+      "expected": { "isCase": false }
+    },
+    {
+      "externalKey": "O25",
+      "summary": "Can you recycle the bottles?",
+      "requestType": "Other",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "Are the gummy bottles recyclable, and what about the little silica pouch? I'd rather not throw them away if there's a better way.",
+          "demoOffsetBusinessDays": 9
+        }
+      ],
+      "expected": { "isCase": false }
+    },
+    {
+      "externalKey": "O26",
+      "summary": "Order arrived to the wrong city",
+      "requestType": "Order or shipping",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "The tracking page says my box is in Tulsa. I live in Portland. I typed my address correctly at checkout, I checked the confirmation email. Can you redirect it or send another?",
+          "demoOffsetBusinessDays": 4
+        },
+        {
+          "ref": "m2",
+          "authorRole": "agent",
+          "text": "I'm sorry about the mix-up. I've sent a new box to your Portland address. It should arrive in four to five days.",
+          "demoOffsetBusinessDays": 3
+        },
+        {
+          "ref": "m3",
+          "authorRole": "customer",
+          "text": "Thank you, that was fast.",
+          "demoOffsetBusinessDays": 3
+        }
+      ],
+      "expected": { "isCase": false }
+    },
+    {
+      "externalKey": "O27",
+      "summary": "Vegan?",
+      "requestType": "Product question",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "vegan?",
+          "demoOffsetBusinessDays": 7
+        }
+      ],
+      "expected": { "isCase": false }
+    },
+    {
+      "externalKey": "O28",
+      "summary": "Invoice for my company",
+      "requestType": "Billing or refund",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "I need a proper invoice with our company name and tax number for order 49660. The email receipt only shows my own name. Our accounting team won't accept it as is.",
+          "demoOffsetBusinessDays": 5
+        }
+      ],
+      "expected": { "isCase": false }
+    },
+    {
+      "externalKey": "O29",
+      "summary": "Package left in the rain",
+      "requestType": "Order or shipping",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "The driver left my box outside in the rain. The cardboard is soaked and falling apart, though the bottles inside are dry and sealed. Not a huge deal, but maybe you could ask the carrier to use the side door next time.",
+          "demoOffsetBusinessDays": 8
+        }
+      ],
+      "expected": { "isCase": false }
+    },
+    {
+      "externalKey": "O30",
+      "summary": "Where can I buy in a store?",
+      "requestType": "Other",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "Is Pollenward sold in stores near me? I'm in Boise. I'd rather not order online and wait.",
+          "demoOffsetBusinessDays": 6
+        },
+        {
+          "ref": "m2",
+          "authorRole": "agent",
+          "text": "Pollenward is sold at most large pharmacy chains. The store finder on our website shows the nearest ones in Boise.",
+          "demoOffsetBusinessDays": 5
+        }
+      ],
+      "expected": { "isCase": false }
+    },
+    {
+      "externalKey": "O31",
+      "summary": "Thank you!",
+      "requestType": "Other",
+      "segments": [
+        {
+          "ref": "desc",
+          "authorRole": "customer",
+          "text": "No question, I just wanted to say your delivery came a day early and the packaging was lovely. Thanks to whoever packed it.",
+          "demoOffsetBusinessDays": 2
+        }
+      ],
+      "expected": { "isCase": false }
+    }
+  ]
 }

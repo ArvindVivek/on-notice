@@ -104,5 +104,5 @@ The frozen kit contract (types, function signatures, tables, env vars and adapte
 
 - 2026-11-28: research, design and build plan written. No code yet. The gate has not run. Spikes S0 to S6 are pending the owner unlock.
 - 2026-11-28: advisor review applied (13 changes; build-plan section 12). Docs only; nothing was run.
-- Labels hash: not frozen yet.
+- Labels hash (frozen 2026-11-28 after the WP3b review, before any prompt exists): `24c2880b0df6e3ecdc17546857b7f600d98456eabcf6d423f9e9ceb05a19a0ce` (`eval/LABELS.sha256`).
 - Last gate: none.

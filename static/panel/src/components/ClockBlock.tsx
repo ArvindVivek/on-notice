@@ -4,6 +4,7 @@
  * and every count is computed by the backend clock; nothing here guesses a deadline.
  */
 import type { ReactNode } from 'react';
+import { DAY_ZERO_LINE } from '../../../../src/brand';
 import type { CaseRow, PanelView } from '../../../../src/domain/api';
 import type { CaseBody } from '../../../../src/domain/types';
 import { DETAIL_KEYS } from '../../../../src/domain/types';
@@ -24,7 +25,6 @@ import { WarningIcon } from '../icons';
 import { InfoTip, MessageLink, Who } from './bits';
 
 export const POSSIBLE_HELP = 'This request may describe a side effect. A person needs to look.';
-export const DAY_ZERO_HELP = 'The day your company received the report. The legal clock starts here, even if nobody had read it yet.';
 export const DUE_HELP = 'The last day to report it, if it is serious.';
 export const URGENT_LINE = 'Treat as urgent: a death was reported. Ask for details now.';
 export const URGENT_ASKED_LINE = 'Treat as urgent: a death was reported. The customer has been asked for details.';
@@ -91,11 +91,10 @@ function ruleTip(view: PanelView): string {
 }
 
 function DayZeroStat({ view, body, timeZone, onShowMessage }: Props) {
-  const tip = { label: 'What day zero means', text: DAY_ZERO_HELP };
   if (!body.dayZero) {
     const open = DETAIL_KEYS.filter((k) => body.details[k].state === 'not-found-yet').map((k) => DETAIL_LABEL[k].toLowerCase());
     return (
-      <Stat label="Day zero" tip={tip} wide>
+      <Stat label="Day zero" wide>
         <dd className="dz-stat-value" data-tone="quiet">
           Not set yet
         </dd>
@@ -111,7 +110,7 @@ function DayZeroStat({ view, body, timeZone, onShowMessage }: Props) {
   const segment = view.segments.find((s) => s.id === segmentId);
   const time = clockTime(at, timeZone);
   return (
-    <Stat label="Day zero" tip={tip}>
+    <Stat label="Day zero">
       <dd className="dz-stat-value">{longDate(at, timeZone)}</dd>
       <dd className="dz-stat-sub">
         {segment ? (
@@ -210,7 +209,7 @@ function ClockStat({ view, row, body }: Props) {
 
   return (
     <Stat label="Legal clock">
-      <dd className="dz-stat-value" data-tone={danger ? 'danger' : 'accent'} data-testid="dz-days-left">
+      <dd className="dz-stat-value dz-stat-count" data-tone={danger ? 'danger' : 'accent'} data-testid="dz-days-left">
         {daysLeftText(left)}
       </dd>
       {span && used !== null && percent !== null ? (
@@ -256,6 +255,10 @@ export function ClockBlock(props: Props) {
         <DueStat {...props} />
         <ClockStat {...props} />
       </dl>
+      {/* The term explained in view, under the dates, not behind a hover: a newcomer never finds a tooltip. */}
+      <p className="dz-clock-note" data-testid="dz-day-zero-note">
+        {DAY_ZERO_LINE}
+      </p>
       {row.demoTimeline ? (
         <p className="dz-demo" data-testid="dz-demo-timeline">
           <WarningIcon label="" size="small" />

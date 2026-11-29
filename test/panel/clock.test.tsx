@@ -2,10 +2,11 @@
 /// <reference types="@testing-library/jest-dom/vitest" />
 import { afterEach, describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
+import { DAY_ZERO_LINE } from '../../src/brand';
 import type { PanelView } from '../../src/domain/api';
 import { DEMO_LINE, POSSIBLE_HELP, URGENT_ASKED_LINE, URGENT_LINE } from '../../static/panel/src/components/ClockBlock';
 import { EU, H1, H1_CONFIRMED, H2, H2_CLOSED, H3, H3_ASKED, H3_MISSING, LATE } from '../../static/panel/src/dev/fixtures';
-import { bodyOf, mountPanel, resetPanel, withBody } from './helpers';
+import { bodyOf, mountPanel, readPanelCss, resetPanel, withBody } from './helpers';
 
 // `@forge/bridge` is the shared fake (vitest.config.ts): the kit UI answers from setInvoke.
 
@@ -34,6 +35,17 @@ describe('the status and the clock', () => {
     expect(clock.querySelector('.dz-meter')).toHaveAttribute('aria-hidden', 'true');
   });
 
+  it('explains "day zero" in plain words, in view, whether or not the clock has started', async () => {
+    expect(DAY_ZERO_LINE).toBe('Day zero is the day your company received the report. The legal clock starts then, even if nobody had read it yet.');
+    for (const view of [H1, H3, LATE]) {
+      const { clock } = await clockOf(view);
+      // Text on the panel, not a tooltip behind a hover.
+      expect(within(clock).getByTestId('dz-day-zero-note')).toHaveTextContent(DAY_ZERO_LINE);
+      expect(within(clock).queryByRole('button', { name: 'What day zero means' })).toBeNull();
+      resetPanel();
+    }
+  });
+
   it('never calls a request a case on its own: every open status reads "Possible case"', async () => {
     for (const status of ['possible', 'needs-details', 'valid'] as const) {
       const row = H1.caseRow;
@@ -52,6 +64,11 @@ describe('the status and the clock', () => {
     expect(screen.getByTestId('dz-days-left')).toHaveAttribute('data-tone', 'danger');
     expect(clock).toHaveTextContent('All 15 business days used');
     expect(clock).toHaveTextContent('Tue, Dec 15, 2026');
+    // This is the longest value on the clock. It gets the smaller size and the wider third
+    // column, which keeps it on one line from a 700px panel up (measured in the harness).
+    expect(screen.getByTestId('dz-days-left')).toHaveClass('dz-stat-count');
+    expect(readPanelCss()).toMatch(/\.dz-stats \{[^}]*grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\) minmax\(0, 1\.17fr\);/);
+    expect(readPanelCss()).toMatch(/\.dz-stat-count \{[^}]*font: var\(--dz-font-h-small\);/);
   });
 
   it('shows both EU dates until a person decides, in calendar days', async () => {

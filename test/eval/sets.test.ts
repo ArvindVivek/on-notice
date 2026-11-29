@@ -102,8 +102,8 @@ for (const setId of ['golden', 'tuning'] as const) {
           // reaction arrives later and the clock starts at that later message, not the outcome.
           if (t.label.trap === 'T3') {
             if (t.label.outcomeOnly !== true) {
-              expect(t.label.details.reaction).not.toBe('desc');
-              expect(t.label.dayZeroSegmentId).toBe(t.label.details.reaction);
+              expect(t.label.details!.reaction).not.toBe('desc');
+              expect(t.label.dayZeroSegmentId).toBe(t.label.details!.reaction);
             }
           }
           if (t.label.trap === 'T8') expect(t.label.reactionCount).toBeGreaterThanOrEqual(2);

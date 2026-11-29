@@ -1,0 +1,317 @@
+/** WP10: the home resolvers over the fakes. No test here may reach a model. */
+import Resolver from '@forge/resolver';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import reference from '../../eval/reference-result.json';
+import { SAMPLE_SEED_TAG } from '../../src/config';
+import type { HomeApi, Settings } from '../../src/domain/api';
+import type { EvalRunRecord } from '../../src/domain/types';
+import { DEMO_TIMELINE_PROPERTY } from '../../src/jira/properties';
+import { registerJobs } from '../../src/jobs/register';
+import { sweepRunKey } from '../../src/jobs/sweepJob';
+import { setJiraClient } from '../../src/platform/jira';
+import { createHomeResolver, homeHandlers } from '../../src/resolvers/home';
+import { upsertCase } from '../../src/store/cases';
+import { insertEvalRun } from '../../src/store/evalRuns';
+import { defaultSettings, getSettings, saveSettings } from '../../src/store/settings';
+import { ACCOUNT, DAY_ZERO, NOW, bodyValid, caseRecord, flagCase, setupSite, type Site } from './helpers';
+
+const ctx = { accountId: ACCOUNT };
+
+let s: Site;
+
+beforeEach(async () => {
+  s = await setupSite();
+  registerJobs();
+});
+
+const llmCalls = () => s.f.kit.llm.calls.length;
+const jobsOf = (type: string) => s.f.kit.jobs.filter((j) => j.type === type);
+
+describe('listCases', () => {
+  it('filters by status and sorts by due date, with computed days left and in review', async () => {
+    await upsertCase(caseRecord({ id: '1', issueKey: 'CF-1', status: 'valid', dayZeroAt: DAY_ZERO, dueDate: '2026-12-24', dueIfSerious: '2026-12-24', body: bodyValid() }));
+    await upsertCase(caseRecord({ id: '2', issueKey: 'CF-2', status: 'valid', dayZeroAt: DAY_ZERO, dueDate: '2026-12-16', dueIfSerious: '2026-12-16', body: bodyValid() }));
+    await upsertCase(caseRecord({ id: '3', issueKey: 'CF-3', status: 'not-a-case' }));
+    await upsertCase(caseRecord({ id: '4', issueKey: 'CF-4', status: 'needs-details' }));
+
+    const open = await homeHandlers.listCases({ filter: 'open' }, ctx);
+    expect(open.map((r) => r.issueKey)).toEqual(['CF-2', 'CF-1', 'CF-4']);
+    expect(open[0]?.daysLeft).toEqual({ n: -1, unit: 'business', pastDue: true });
+    expect(open[1]?.daysLeft).toEqual({ n: 5, unit: 'business', pastDue: false });
+    expect(open[2]?.daysLeft).toBeNull();
+    expect(open[1]?.daysInReview).toBe(14);
+    expect((await homeHandlers.listCases({ filter: 'not-a-case' }, ctx)).map((r) => r.issueKey)).toEqual(['CF-3']);
+    expect(await homeHandlers.listCases({ filter: 'all' }, ctx)).toHaveLength(4);
+    expect(await homeHandlers.listCases({ filter: 'confirmed' }, ctx)).toEqual([]);
+  });
+
+  it('flags the demo timeline only on sample requests that carry the property', async () => {
+    s.issue.properties[DEMO_TIMELINE_PROPERTY] = { desc: -10 };
+    const sample = caseRecord({ id: '1', issueKey: 'CF-1', seedTag: SAMPLE_SEED_TAG, flaggedAt: NOW, dayZeroAt: DAY_ZERO, body: bodyValid() });
+    await upsertCase(sample);
+    const other = s.f.jira.addIssue({ key: 'CF-2', created: DAY_ZERO });
+    other.properties[DEMO_TIMELINE_PROPERTY] = { desc: -3 };
+    // A real request is never shifted, whatever its property says.
+    await upsertCase(caseRecord({ id: '2', issueKey: 'CF-2', seedTag: null, flaggedAt: NOW }));
+
+    const rows = await homeHandlers.listCases({ filter: 'all' }, ctx);
+    const byKey = Object.fromEntries(rows.map((r) => [r.issueKey, r]));
+    expect(byKey['CF-1']?.demoTimeline).toBe(true);
+    // Flagged "now", but the shifted story began on Dec 3: 14 days in review, not 0.
+    expect(byKey['CF-1']?.daysInReview).toBe(14);
+    expect(byKey['CF-2']?.demoTimeline).toBe(false);
+    expect(byKey['CF-2']?.daysInReview).toBe(0);
+  });
+});
+
+describe('startSweep', () => {
+  it('refuses with no project', async () => {
+    await saveSettings({ ...defaultSettings(), projectKey: null });
+    expect(await homeHandlers.startSweep(undefined, ctx)).toEqual({ refused: 'no-project' });
+    expect(jobsOf('dz.sweep')).toHaveLength(0);
+  });
+
+  it('refuses while running, refuses in the same UTC hour, and runs again in the next hour', async () => {
+    const first = await homeHandlers.startSweep(undefined, ctx);
+    expect(first).toEqual({ jobId: expect.any(String) });
+    expect(await homeHandlers.startSweep(undefined, ctx)).toEqual({ refused: 'running' });
+
+    await s.f.kit.drain();
+    expect(await homeHandlers.startSweep(undefined, ctx)).toEqual({ refused: 'hourly-limit' });
+
+    s.f.setNow('2026-12-17T16:00:00.000Z');
+    const next = await homeHandlers.startSweep(undefined, ctx);
+    expect(next).toEqual({ jobId: expect.any(String) });
+    expect(next).not.toEqual(first);
+    expect(await s.f.kvs.get('dz:lastSweep')).toMatchObject({ startedAt: '2026-12-17T16:00:00.000Z' });
+  });
+
+  it('getJob maps the kit job, and sweepResult reports checked, cases and the earliest day zero', async () => {
+    const started = (await homeHandlers.startSweep(undefined, ctx)) as { jobId: string };
+    expect(await homeHandlers.getJob({ jobId: started.jobId }, ctx)).toEqual({ status: 'queued', step: 0, total: 2, message: '' });
+    await expect(homeHandlers.getJob({ jobId: '' }, ctx)).rejects.toThrow('could not be found');
+
+    // Nothing recorded yet for an unknown run.
+    expect(await homeHandlers.sweepResult({ jobId: 'job-404' }, ctx)).toEqual({ checked: 0, cases: [] });
+
+    await s.f.kvs.set(sweepRunKey(started.jobId), { screenJobIds: [], issueKeys: ['CF-1', 'CF-2', 'CF-5'], capped: false, startedAt: NOW });
+    await flagCase({ id: '1', issueKey: 'CF-1', status: 'valid', dayZeroAt: '2026-12-08T15:00:00.000Z', body: bodyValid() });
+    const earlyBody = bodyValid();
+    earlyBody.details.patient.quote = 'my husband, 64';
+    await upsertCase(
+      caseRecord({
+        id: '2',
+        issueKey: 'CF-2',
+        status: 'valid',
+        dayZeroAt: DAY_ZERO,
+        body: { ...earlyBody, dayZero: { at: DAY_ZERO, segmentId: 'desc' } },
+      }),
+    );
+    await upsertCase(caseRecord({ id: '3', issueKey: 'CF-3' })); // not part of this sweep
+    const r = await homeHandlers.sweepResult({ jobId: started.jobId }, ctx);
+    expect(r.checked).toBe(3);
+    expect(r.cases.map((c) => c.issueKey).sort()).toEqual(['CF-1', 'CF-2']);
+    expect(r.earliest).toEqual({ issueKey: 'CF-2', dayZero: DAY_ZERO, quote: expect.any(String) });
+    expect(r.earliest?.quote).not.toBe('');
+  });
+});
+
+describe('getQuality and rerunEval', () => {
+  it('shows the bundled reference at once with no AI call, and no site row yet', async () => {
+    const q = await homeHandlers.getQuality(undefined, ctx);
+    expect(q.reference).toEqual(reference.reference);
+    expect(q.careful).toEqual(reference.careful);
+    expect(q.baseline).toEqual(reference.baseline);
+    expect(q.traps).toEqual(reference.traps);
+    expect(q.labelsHash).toBe(reference.labelsHash);
+    expect(q.promptHash).toBe(reference.promptHash);
+    expect(q.site).toBeNull();
+    expect(q.canRerun).toBe(true);
+    expect(q.jobId).toBeUndefined();
+    expect(llmCalls()).toBe(0);
+    expect(jobsOf('dz.eval')).toHaveLength(0);
+  });
+
+  it('shows the site row, and the site baseline when it is newer', async () => {
+    const run = (variant: EvalRunRecord['variant'], startedAt: string): EvalRunRecord => ({
+      id: `run-${variant}`,
+      siteId: s.f.siteId,
+      startedAt,
+      variant,
+      status: 'done',
+      recallNum: 18,
+      recallDen: 20,
+      flagged: 18,
+      falseAlarms: 1,
+      trapsHandled: 9,
+      trapsTotal: 11,
+      trapsWronglyCleared: 2,
+      dayZeroCorrect: variant === 'dayzero' ? 15 : null,
+      quotesShown: variant === 'dayzero' ? 60 : null,
+      quotesInText: variant === 'dayzero' ? 60 : null,
+      quotesDropped: variant === 'dayzero' ? 0 : null,
+      labelsHash: 'l',
+      promptHash: 'p',
+      perTicket: [{}, {}, {}],
+    });
+    await insertEvalRun(run('dayzero', '2026-12-17T14:00:00.000Z'));
+    await insertEvalRun(run('baseline', '2026-12-17T14:00:00.000Z'));
+    const q = await homeHandlers.getQuality(undefined, ctx);
+    expect(q.site).toMatchObject({ label: 'Day Zero', found: [18, 20], dayZeroRight: [15, 20], ticketsChecked: 3, falseAlarms: 1 });
+    expect(q.baseline).toMatchObject({ label: 'Plain prompt', ranAt: '2026-12-17T14:00:00.000Z', found: [18, 20] });
+    // The reference rows stay the bundled ones.
+    expect(q.reference).toEqual(reference.reference);
+    expect(llmCalls()).toBe(0);
+  });
+
+  it('rerunEval refuses with no project and when today is used up, and is the only way dz.eval starts', async () => {
+    await saveSettings({ ...defaultSettings(), projectKey: null });
+    expect(await homeHandlers.rerunEval(undefined, ctx)).toEqual({ refused: 'no-project' });
+    await saveSettings({ ...defaultSettings(), projectKey: 'CF' });
+
+    for (let i = 0; i < 2; i++) s.f.kit.evalRuns.push({ setId: 'golden', n: 100, metrics: {}, labelsHash: 'l', promptHash: 'p', ranAt: NOW });
+    expect(await homeHandlers.rerunEval(undefined, ctx)).toEqual({ refused: 'already-today' });
+    expect((await homeHandlers.getQuality(undefined, ctx)).canRerun).toBe(false);
+    expect(jobsOf('dz.eval')).toHaveLength(0);
+  });
+
+  it('rerunEval starts the job, remembers it, and getQuality follows it until it finishes', async () => {
+    const r = (await homeHandlers.rerunEval(undefined, ctx)) as { jobId: string };
+    expect(r.jobId).toEqual(expect.any(String));
+    expect(jobsOf('dz.eval').map((j) => j.id)).toEqual([r.jobId]);
+    expect(await s.f.kvs.get('dz:evalRerun')).toMatchObject({ jobId: r.jobId, startedAt: NOW });
+    expect((await homeHandlers.getQuality(undefined, ctx)).jobId).toBe(r.jobId);
+
+    // Mark the job finished (the real run needs the AI, which this test never calls).
+    s.f.kit.jobs.find((j) => j.id === r.jobId)!.status = 'done';
+    expect((await homeHandlers.getQuality(undefined, ctx)).jobId).toBeUndefined();
+  });
+});
+
+describe('settings', () => {
+  it('round-trips, trims, and refuses values it does not know', async () => {
+    const before = await homeHandlers.getSettings(undefined, ctx);
+    expect(before).toMatchObject({ projectKey: 'CF', mode: 'us-consumer', sampleCount: 0 });
+
+    const saved = await homeHandlers.saveSettings(
+      {
+        projectKey: ' SUP ',
+        mode: 'eu-medicine',
+        productType: 'cosmetic',
+        timeZone: 'Europe/Berlin',
+        products: [{ name: '  Restwell  ', nicknames: [' gummies ', ''] }],
+        sampleDates: 'shifted',
+      },
+      ctx,
+    );
+    expect(saved).toEqual({
+      projectKey: 'SUP',
+      mode: 'eu-medicine',
+      productType: 'cosmetic',
+      timeZone: 'Europe/Berlin',
+      products: [{ name: 'Restwell', nicknames: ['gummies'] }],
+      sampleDates: 'shifted',
+    });
+    expect(await getSettings()).toEqual(saved);
+    expect(await homeHandlers.getSettings(undefined, ctx)).toEqual({ ...saved, sampleCount: 0 });
+
+    const bad = (over: Partial<Settings>) => homeHandlers.saveSettings({ ...saved, ...over }, ctx);
+    await expect(bad({ mode: 'mars' as never })).rejects.toThrow('mode');
+    await expect(bad({ productType: 'toy' as never })).rejects.toThrow('product type');
+    await expect(bad({ timeZone: 'Nowhere/Land' })).rejects.toThrow('not a time zone');
+    await expect(bad({ products: [{ name: '   ', nicknames: [] }] })).rejects.toThrow('needs a name');
+    expect(await getSettings()).toEqual(saved);
+  });
+
+  it('turns an empty project key into no project', async () => {
+    const saved = await homeHandlers.saveSettings({ ...defaultSettings(), projectKey: '  ' }, ctx);
+    expect(saved.projectKey).toBeNull();
+  });
+
+  it('lists the projects the app can see', async () => {
+    expect(await homeHandlers.listProjects(undefined, ctx)).toEqual([{ key: 'CF', name: 'CF support' }]);
+  });
+});
+
+describe('sample data', () => {
+  function bindRequestTypes(): void {
+    setJiraClient(async (req) => {
+      if (req.path.startsWith('/rest/servicedeskapi/servicedesk/')) {
+        return { status: 200, json: { values: [{ id: '10', name: 'Get help' }] } };
+      }
+      return s.f.jira.client(req);
+    });
+  }
+
+  it('refuses to add sample data with no project', async () => {
+    await saveSettings({ ...defaultSettings(), projectKey: null });
+    await expect(homeHandlers.addSampleData(undefined, ctx)).rejects.toThrow('Choose a project');
+    expect(jobsOf('dz.seed')).toHaveLength(0);
+  });
+
+  it('adds the sample set, counts its cases, and removes requests and cases with the counts', async () => {
+    bindRequestTypes();
+    const { jobId } = await homeHandlers.addSampleData(undefined, ctx);
+    expect(jobsOf('dz.seed').map((j) => j.id)).toEqual([jobId]);
+    expect(jobsOf('dz.seed')[0]?.payload).toEqual({ demoTimeline: true });
+    await s.f.kit.drain();
+    expect(jobsOf('dz.eval')).toHaveLength(0);
+    expect(jobsOf('dz.screen')).toHaveLength(0);
+
+    const sampleKeys = s.f.jira.issues.filter((i) => i.fields.labels.length > 0).map((i) => i.key);
+    expect(sampleKeys.length).toBeGreaterThanOrEqual(40);
+    await upsertCase(caseRecord({ id: '501', issueKey: sampleKeys[0]!, seedTag: SAMPLE_SEED_TAG }));
+    await upsertCase(caseRecord({ id: '502', issueKey: sampleKeys[1]!, seedTag: SAMPLE_SEED_TAG }));
+    await upsertCase(caseRecord({ id: '503', issueKey: 'CF-1', seedTag: null }));
+    expect((await homeHandlers.getSettings(undefined, ctx)).sampleCount).toBe(2);
+
+    const seeded = (await s.f.sql.execute('SELECT external_key FROM kit_seed_object')).rows.length;
+    const out = await homeHandlers.removeSampleData(undefined, ctx);
+    expect(out).toEqual({ removed: seeded, cases: 2 });
+    expect(out.removed).toBeGreaterThanOrEqual(40);
+    expect((await homeHandlers.getSettings(undefined, ctx)).sampleCount).toBe(0);
+    expect((await homeHandlers.listCases({ filter: 'all' }, ctx)).map((r) => r.issueKey)).toEqual(['CF-1']);
+  });
+
+  it('uses real dates when Settings say so', async () => {
+    bindRequestTypes();
+    await saveSettings({ ...defaultSettings(), projectKey: 'CF', sampleDates: 'real' });
+    await homeHandlers.addSampleData(undefined, ctx);
+    expect(jobsOf('dz.seed')[0]?.payload).toEqual({ demoTimeline: false });
+  });
+});
+
+describe('createHomeResolver', () => {
+  it('defines every HomeApi key, and no kit.getAiEnabled', async () => {
+    const keys: string[] = [];
+    const proto = Resolver.prototype as unknown as { define: (k: string, cb: unknown) => unknown };
+    const original = proto.define;
+    vi.spyOn(proto, 'define').mockImplementation(function (this: unknown, k: string, cb: unknown) {
+      keys.push(k);
+      return original.call(this, k, cb);
+    });
+    const definitions = createHomeResolver();
+    const api: (keyof HomeApi)[] = [
+      'listCases',
+      'startSweep',
+      'getJob',
+      'sweepResult',
+      'getQuality',
+      'rerunEval',
+      'getSettings',
+      'saveSettings',
+      'listProjects',
+      'addSampleData',
+      'removeSampleData',
+    ];
+    for (const k of api) expect(keys).toContain(k);
+    expect(keys).not.toContain('kit.getAiEnabled');
+    expect(keys).not.toContain('kit.setAiEnabled');
+
+    // Through the real Forge wrapper, with no payload for a no-argument method.
+    const out = (await definitions({ call: { functionKey: 'getSettings' }, context: {} } as never, { principal: { accountId: ACCOUNT } })) as {
+      projectKey: string;
+    };
+    expect(out.projectKey).toBe('CF');
+  });
+});

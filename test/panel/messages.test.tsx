@@ -9,7 +9,7 @@ import { EU, H1, H2, H3, LATE } from '../../static/panel/src/dev/fixtures';
 import { highlight, marksFor, quoteRange, type Mark } from '../../static/panel/src/highlight';
 import { bodyOf, mountPanel, resetPanel, withDisfigurementSuggestion } from './helpers';
 
-// `@forge/bridge` is the shared fake (vitest.config.ts): the kit UI answers from setInvoke.
+// `@forge/bridge` is the shared fake (vitest.config.ts): the kit UI answers from fakeBridge.setInvoke.
 
 afterEach(resetPanel);
 

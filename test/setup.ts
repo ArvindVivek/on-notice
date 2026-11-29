@@ -1,4 +1,9 @@
 import '@testing-library/jest-dom/vitest';
+import { afterEach } from 'vitest';
+import { fakeBridge } from '../src/kit/testing/bridge';
+
+// The bridge fake keeps one resolver mock and a call log across a file; start each test clean.
+afterEach(() => fakeBridge.reset());
 
 // Atlaskit tokens call window.matchMedia when their modules load, and jsdom has none, so
 // any test that renders an Atlaskit page (the home shell renders every tab) needs this.

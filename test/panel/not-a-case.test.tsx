@@ -6,7 +6,7 @@ import { MIN_NOTE } from '../../static/panel/src/components/Actions';
 import { H2 } from '../../static/panel/src/dev/fixtures';
 import { bodyOf, mountPanel, resetPanel } from './helpers';
 
-// `@forge/bridge` is the shared fake (vitest.config.ts): the kit UI answers from setInvoke.
+// `@forge/bridge` is the shared fake (vitest.config.ts): the kit UI answers from fakeBridge.setInvoke.
 
 afterEach(resetPanel);
 

@@ -12,7 +12,7 @@ import { App } from '../../static/panel/src/App';
 import type { PanelContext } from '../../static/panel/src/context';
 import { createFakePanelApi, fakeInvoke, type FakeOptions } from '../../static/panel/src/dev/fakeApi';
 import { FAKE_PEOPLE, FAKE_TIME_ZONE, ME } from '../../static/panel/src/dev/fixtures';
-import { setInvoke } from '../../static/shared/invoke';
+import { fakeBridge, type FakeInvoke } from '../../src/kit/testing';
 
 /**
  * `view` with a suggested "Significant disfigurement" on its reaction quote. The real extract
@@ -47,7 +47,7 @@ export interface MountOptions extends FakeOptions {
 export function mountPanel(view: PanelView, options: MountOptions = {}) {
   const { limits, issueKey, ...fake } = options;
   const api = createFakePanelApi(view, fake);
-  setInvoke(fakeInvoke(api, limits ? { 'kit.limits': limits } : {}));
+  fakeBridge.setInvoke(fakeInvoke(api, limits ? { 'kit.limits': limits } : {}) as FakeInvoke);
   const context: PanelContext = {
     issueKey: issueKey === undefined ? (view.caseRow?.issueKey ?? 'SUP-139') : issueKey,
     accountId: ME,

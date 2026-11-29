@@ -11,7 +11,7 @@ import userEvent from '@testing-library/user-event';
 import * as Kit from '@kit/ui';
 import { CLEAR } from '../../static/panel/src/dev/fixtures';
 import * as PanelKit from '../../static/panel/src/kit';
-import { setInvoke } from '../../static/shared/invoke';
+import { fakeBridge } from '../../src/kit/testing';
 import { mountPanel, resetPanel } from './helpers';
 
 const bridge = vi.hoisted(() => ({ enable: vi.fn(() => Promise.resolve()) }));
@@ -138,27 +138,27 @@ describe('LimitsLine', () => {
   it('shows today’s AI use as a share of the limit and the local reset time', async () => {
     const resetsAt = '2026-12-01T00:00:00.000Z';
     const local = new Date(resetsAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-    setInvoke(async (key) => (key === 'kit.limits' ? { aiOn: true, usedTokens: 12400, dailyLimit: 400000, resetsAt } : undefined));
+    fakeBridge.setInvoke(async (key) => (key === 'kit.limits' ? { aiOn: true, usedTokens: 12400, dailyLimit: 400000, resetsAt } : undefined));
     render(<Kit.LimitsLine />);
     // 12,400 of 400,000 is 3.1%, rounded down.
     expect(await screen.findByTestId('kit-limits-line')).toHaveTextContent(`AI used today: 3% of today's limit. Resets at ${local}.`);
   });
 
   it('says AI is off in plain words when a site admin turned it off', async () => {
-    setInvoke(async () => ({ aiOn: false, usedTokens: 0, dailyLimit: 400000, resetsAt: '2026-12-01T00:00:00.000Z' }));
+    fakeBridge.setInvoke(async () => ({ aiOn: false, usedTokens: 0, dailyLimit: 400000, resetsAt: '2026-12-01T00:00:00.000Z' }));
     render(<Kit.LimitsLine />);
     expect(await screen.findByTestId('kit-limits-line')).toHaveTextContent('AI is turned off for this site.');
   });
 
   it('gives its place to the limit message once the limit is used up', async () => {
-    setInvoke(async () => ({ aiOn: true, usedTokens: 400000, dailyLimit: 400000, resetsAt: '2026-12-01T00:00:00.000Z' }));
+    fakeBridge.setInvoke(async () => ({ aiOn: true, usedTokens: 400000, dailyLimit: 400000, resetsAt: '2026-12-01T00:00:00.000Z' }));
     render(<Kit.LimitsLine />);
     expect(await screen.findByTestId('kit-sample-limit')).toBeInTheDocument();
     expect(screen.queryByTestId('kit-limits-line')).toBeNull();
   });
 
   it('holds its height while loading, so the line does not push the page when it lands', () => {
-    setInvoke(() => new Promise(() => undefined));
+    fakeBridge.setInvoke(() => new Promise(() => undefined));
     const { container } = render(<Kit.LimitsLine />);
     expect(screen.queryByTestId('kit-limits-line')).toBeNull();
     expect((container.firstElementChild as HTMLElement).style.minHeight).toBe('16px');
@@ -169,7 +169,7 @@ describe('LimitsLine', () => {
     ['there is no answer', null],
   ])('shows nothing, and logs, when %s', async (_what, answer) => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    setInvoke(async () => answer);
+    fakeBridge.setInvoke(async () => answer);
     const { container } = render(<Kit.LimitsLine />);
     await waitFor(() => expect(container).toBeEmptyDOMElement());
     expect(logged).toHaveBeenCalled();

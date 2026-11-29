@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Settings, { AI_SAVE_FAILED, READ_ONLY_MESSAGE, productsToText, textToProducts } from '../../static/home/src/pages/Settings';
-import { setInvoke } from '../../static/shared/invoke';
+import { fakeBridge, type FakeInvoke } from '../../src/kit/testing';
 
 const SAVED = {
   projectKey: 'SUP',
@@ -35,13 +35,13 @@ function mock(handlers: Handlers = {}) {
     if (!handler) throw new Error(`unexpected call ${key}`);
     return handler(payload);
   });
-  setInvoke(fn);
+  fakeBridge.setInvoke(fn as FakeInvoke);
   return fn;
 }
 
 afterEach(() => {
   cleanup();
-  setInvoke(async () => {
+  fakeBridge.setInvoke(async () => {
     throw new Error('invoke not mocked');
   });
 });

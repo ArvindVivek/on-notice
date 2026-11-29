@@ -8,7 +8,7 @@ import { DEMO_LINE, POSSIBLE_HELP, URGENT_ASKED_LINE, URGENT_LINE } from '../../
 import { EU, H1, H1_CONFIRMED, H2, H2_CLOSED, H3, H3_ASKED, H3_MISSING, LATE } from '../../static/panel/src/dev/fixtures';
 import { bodyOf, mountPanel, readPanelCss, resetPanel, withBody } from './helpers';
 
-// `@forge/bridge` is the shared fake (vitest.config.ts): the kit UI answers from setInvoke.
+// `@forge/bridge` is the shared fake (vitest.config.ts): the kit UI answers from fakeBridge.setInvoke.
 
 afterEach(resetPanel);
 

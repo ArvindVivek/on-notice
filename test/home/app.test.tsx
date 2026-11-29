@@ -5,7 +5,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App, TAB_STORAGE_KEY } from '../../static/home/src/App';
 import { api } from '../../static/home/src/api';
-import { setInvoke } from '../../static/shared/invoke';
+import { fakeBridge } from '../../src/kit/testing';
 import { LIMITS_LINE } from '../../src/brand';
 
 const TAB_NAMES = ['Cases', 'Sweep', 'Check quality', 'Settings'];
@@ -79,7 +79,7 @@ describe('home page shell', () => {
   });
 
   it('shows today’s AI use under it in plain words: a share and a local time, no "tokens" and no "UTC"', async () => {
-    setInvoke(async (key) => (key === 'kit.limits' ? { aiOn: true, usedTokens: 12_400, dailyLimit: 400_000, resetsAt: '2026-12-18T00:00:00.000Z' } : []));
+    fakeBridge.setInvoke(async (key) => (key === 'kit.limits' ? { aiOn: true, usedTokens: 12_400, dailyLimit: 400_000, resetsAt: '2026-12-18T00:00:00.000Z' } : []));
     render(<App />);
     // The time is on the viewer's clock, so the hour depends on where the test runs.
     expect(await screen.findByTestId('dz-usage-line')).toHaveTextContent(/^AI used today: 3% of today's limit\. Resets at \d{1,2}:\d{2} [ap]m\.$/);
@@ -90,14 +90,14 @@ describe('home page shell', () => {
 
 describe('api wrappers', () => {
   afterEach(() => {
-    setInvoke(async () => {
+    fakeBridge.setInvoke(async () => {
       throw new Error('invoke not mocked');
     });
   });
 
   it('returns the data when the resolver answers', async () => {
     const invokeMock = vi.fn(async () => [{ key: 'SUP', name: 'Support' }]);
-    setInvoke(invokeMock);
+    fakeBridge.setInvoke(invokeMock);
     const result = await api.listProjects();
     expect(result).toEqual({ ok: true, data: [{ key: 'SUP', name: 'Support' }] });
     expect(invokeMock).toHaveBeenCalledWith('listProjects', undefined);
@@ -105,7 +105,7 @@ describe('api wrappers', () => {
 
   it('passes the payload through', async () => {
     const invokeMock = vi.fn(async () => []);
-    setInvoke(invokeMock);
+    fakeBridge.setInvoke(invokeMock);
     await api.listCases({ filter: 'open' });
     expect(invokeMock).toHaveBeenCalledWith('listCases', { filter: 'open' });
   });
@@ -113,7 +113,7 @@ describe('api wrappers', () => {
   it('logs the raw error and returns an error result instead of throwing', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const boom = new Error('resolver exploded');
-    setInvoke(async () => {
+    fakeBridge.setInvoke(async () => {
       throw boom;
     });
     const result = await api.getQuality();

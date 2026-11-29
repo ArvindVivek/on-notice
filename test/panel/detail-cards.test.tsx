@@ -7,7 +7,7 @@ import { ASK_FIRST, REQUESTER_TEXT, writerIsPatient } from '../../static/panel/s
 import { H1, H2, H3, H3_ASKED, SAM } from '../../static/panel/src/dev/fixtures';
 import { mountPanel, readPanelCss, resetPanel, withBody } from './helpers';
 
-// `@forge/bridge` is the shared fake (vitest.config.ts): the kit UI answers from setInvoke.
+// `@forge/bridge` is the shared fake (vitest.config.ts): the kit UI answers from fakeBridge.setInvoke.
 
 afterEach(resetPanel);
 

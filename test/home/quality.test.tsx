@@ -5,7 +5,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import Quality, { ADMIN_ONLY_RUN_MESSAGE, measures, proofText } from '../../static/home/src/pages/Quality';
 import { CAREFUL_PROMPT_TEXT, PLAIN_PROMPT_TEXT } from '../../src/ai/promptText';
-import { setInvoke } from '../../static/shared/invoke';
+import { fakeBridge, type FakeInvoke } from '../../src/kit/testing';
 import type { EvalRow, QualityView } from '../../src/domain/api';
 
 const LABELS_HASH = '24c2880b0df6e3ecdc17546857b7f600d98456eabcf6d423f9e9ceb05a19a0ce';
@@ -73,13 +73,13 @@ function mock(handlers: Record<string, Handler>) {
     if (!h) throw new Error(`unmocked ${key}`);
     return h(payload);
   });
-  setInvoke(fn);
+  fakeBridge.setInvoke(fn as FakeInvoke);
   return fn;
 }
 
 afterEach(() => {
   cleanup();
-  setInvoke(async () => {
+  fakeBridge.setInvoke(async () => {
     throw new Error('invoke not mocked');
   });
 });

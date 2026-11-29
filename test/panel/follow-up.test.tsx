@@ -7,7 +7,7 @@ import { URGENT_ASKED_LINE } from '../../static/panel/src/components/ClockBlock'
 import { H1, H1_CONFIRMED, H3, H3_ASKED, H3_MISSING } from '../../static/panel/src/dev/fixtures';
 import { bodyOf, mountPanel, resetPanel } from './helpers';
 
-// `@forge/bridge` is the shared fake (vitest.config.ts): the kit UI answers from setInvoke.
+// `@forge/bridge` is the shared fake (vitest.config.ts): the kit UI answers from fakeBridge.setInvoke.
 
 afterEach(resetPanel);
 

@@ -6,7 +6,7 @@ import { VIEW_RECORDED } from '../../static/panel/src/components/CasePanel';
 import { H1, H2, H2_CLOSED } from '../../static/panel/src/dev/fixtures';
 import { mountPanel, resetPanel, withDisfigurementSuggestion } from './helpers';
 
-// `@forge/bridge` is the shared fake (vitest.config.ts): the kit UI answers from setInvoke.
+// `@forge/bridge` is the shared fake (vitest.config.ts): the kit UI answers from fakeBridge.setInvoke.
 
 afterEach(resetPanel);
 

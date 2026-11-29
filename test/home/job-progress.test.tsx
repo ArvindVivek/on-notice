@@ -7,20 +7,20 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { JobProgress } from '@kit/ui';
-import { setInvoke } from '../../static/shared/invoke';
+import { fakeBridge } from '../../src/kit/testing';
 
 afterEach(cleanup);
 
 describe('JobProgress on the home pages', () => {
   it('says nothing yet before the first answer, and shows no step', () => {
-    setInvoke(() => new Promise(() => undefined));
+    fakeBridge.setInvoke(() => new Promise(() => undefined));
     render(<JobProgress jobId="job-1" onDone={() => undefined} />);
     expect(screen.getByRole('status')).toHaveTextContent(/^$/);
     expect(screen.getByTestId('kit-job-progress')).not.toHaveTextContent('Step');
   });
 
   it("shows the job's own message and the step it is on", async () => {
-    setInvoke(async () => ({ status: 'running', step: 1, total: 3, message: 'Checking 40 requests' }));
+    fakeBridge.setInvoke(async () => ({ status: 'running', step: 1, total: 3, message: 'Checking 40 requests' }));
     render(<JobProgress jobId="job-2" onDone={() => undefined} />);
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Checking 40 requests'));
     expect(screen.getByTestId('kit-job-progress')).toHaveTextContent('Step 1 of 3');
@@ -28,7 +28,7 @@ describe('JobProgress on the home pages', () => {
 
   it('reports the end once, with the outcome', async () => {
     const onDone = vi.fn();
-    setInvoke(async () => ({ status: 'done', step: 3, total: 3, message: 'Done' }));
+    fakeBridge.setInvoke(async () => ({ status: 'done', step: 3, total: 3, message: 'Done' }));
     render(<JobProgress jobId="job-3" onDone={onDone} />);
     await waitFor(() => expect(onDone).toHaveBeenCalledWith({ status: 'done', step: 3, total: 3, message: 'Done' }));
     expect(onDone).toHaveBeenCalledTimes(1);

@@ -7,7 +7,7 @@ import { DAY_ZERO_LINE } from '../../src/brand';
 import type { CaseRow } from '../../src/domain/api';
 import Cases, { DueSummary, daysInReviewText, daysLeftText, dueSoonest, dueText, longDate, sortByDue } from '../../static/home/src/pages/Cases';
 import { NavContext } from '../../static/home/src/nav';
-import { setInvoke } from '../../static/shared/invoke';
+import { fakeBridge } from '../../src/kit/testing';
 
 function row(over: Partial<CaseRow> = {}): CaseRow {
   return {
@@ -27,7 +27,7 @@ function row(over: Partial<CaseRow> = {}): CaseRow {
 
 afterEach(() => {
   cleanup();
-  setInvoke(async () => {
+  fakeBridge.setInvoke(async () => {
     throw new Error('invoke not mocked');
   });
 });
@@ -138,7 +138,7 @@ describe('What is due soonest', () => {
 describe('Cases page', () => {
   it('shows the loading skeleton in the table layout until the cases arrive', async () => {
     let release: (rows: CaseRow[]) => void = () => undefined;
-    setInvoke(() => new Promise((resolve) => (release = resolve as typeof release)));
+    fakeBridge.setInvoke(() => new Promise((resolve) => (release = resolve as typeof release)));
     render(<Cases />);
     expect(document.querySelector('[data-layout="table"]')).not.toBeNull();
     expect(screen.queryByTestId('dz-cases-table')).toBeNull();
@@ -158,7 +158,7 @@ describe('Cases page', () => {
         daysInReview: 7,
       }),
     ]);
-    setInvoke(invokeMock);
+    fakeBridge.setInvoke(invokeMock);
     render(<Cases />);
     const table = await screen.findByTestId('dz-cases-table');
     expect(invokeMock).toHaveBeenCalledWith('listCases', { filter: 'open' });
@@ -180,7 +180,7 @@ describe('Cases page', () => {
 
   it('asks for the picked filter', async () => {
     const invokeMock = vi.fn(async () => [row()]);
-    setInvoke(invokeMock);
+    fakeBridge.setInvoke(invokeMock);
     const user = userEvent.setup();
     render(<Cases />);
     await screen.findByTestId('dz-cases-table');
@@ -193,7 +193,7 @@ describe('Cases page', () => {
   });
 
   it('shows the themed empty state', async () => {
-    setInvoke(async () => []);
+    fakeBridge.setInvoke(async () => []);
     render(<Cases />);
     expect(await screen.findByText('No possible cases yet')).toBeInTheDocument();
     expect(
@@ -204,7 +204,7 @@ describe('Cases page', () => {
   });
 
   it('offers the Sweep tab from the empty Open list', async () => {
-    setInvoke(async () => []);
+    fakeBridge.setInvoke(async () => []);
     const openTab = vi.fn();
     const user = userEvent.setup();
     render(
@@ -221,7 +221,7 @@ describe('Cases page', () => {
   });
 
   it('shows what is due soonest above the Open list only', async () => {
-    setInvoke(async () => [row()]);
+    fakeBridge.setInvoke(async () => [row()]);
     const user = userEvent.setup();
     render(<Cases />);
     await screen.findByTestId('dz-cases-table');
@@ -236,7 +236,7 @@ describe('Cases page', () => {
   it('shows a themed error, logs the raw one, and retries', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     let fail = true;
-    setInvoke(async () => {
+    fakeBridge.setInvoke(async () => {
       if (fail) throw new Error('boom: raw resolver text');
       return [row()];
     });

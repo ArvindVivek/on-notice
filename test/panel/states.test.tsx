@@ -12,7 +12,7 @@ import { FAKE_LIMITS } from '../../static/panel/src/dev/fakeApi';
 import { CHECKING, CLEAR, ERROR, H1, H3, LIMIT, NOT_CHECKED } from '../../static/panel/src/dev/fixtures';
 import { mountPanel, readPanelCss, resetPanel } from './helpers';
 
-// `@forge/bridge` is the shared fake (vitest.config.ts): the kit UI answers from setInvoke.
+// `@forge/bridge` is the shared fake (vitest.config.ts): the kit UI answers from fakeBridge.setInvoke.
 
 afterEach(resetPanel);
 

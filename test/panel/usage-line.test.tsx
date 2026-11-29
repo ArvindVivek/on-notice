@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { UsageLine, resetTime, usageText, usedShare } from '../../static/shared/UsageLine';
-import { setInvoke } from '../../static/shared/invoke';
+import { fakeBridge } from '../../src/kit/testing';
 
 afterEach(cleanup);
 
@@ -61,7 +61,7 @@ describe('usageText', () => {
 describe('UsageLine', () => {
   it('reads kit.limits and shows the sentence', async () => {
     const asked: string[] = [];
-    setInvoke(async (key) => {
+    fakeBridge.setInvoke(async (key) => {
       asked.push(key);
       return answer(12_400);
     });
@@ -71,13 +71,13 @@ describe('UsageLine', () => {
   });
 
   it('says 100% at the limit', async () => {
-    setInvoke(async () => answer(LIMIT));
+    fakeBridge.setInvoke(async () => answer(LIMIT));
     render(<UsageLine timeZone="America/New_York" />);
     expect(await screen.findByTestId('dz-usage-line')).toHaveTextContent("AI used today: 100% of today's limit. Resets at 7:00 pm.");
   });
 
   it('holds its height while loading, so the footer does not move when the text lands', () => {
-    setInvoke(() => new Promise(() => undefined));
+    fakeBridge.setInvoke(() => new Promise(() => undefined));
     const { container } = render(<UsageLine />);
     expect(screen.queryByTestId('dz-usage-line')).toBeNull();
     expect((container.firstElementChild as HTMLElement).style.minHeight).toBe('16px');
@@ -86,7 +86,7 @@ describe('UsageLine', () => {
 
   it('says AI is off in plain words, with no console line, when a site admin turned it off', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    setInvoke(async () => ({ aiOn: false, usedTokens: 0, dailyLimit: LIMIT }));
+    fakeBridge.setInvoke(async () => ({ aiOn: false, usedTokens: 0, dailyLimit: LIMIT }));
     render(<UsageLine />);
     expect(await screen.findByTestId('dz-usage-line')).toHaveTextContent(/^AI is turned off for this site\.$/);
     expect(logged).not.toHaveBeenCalled();
@@ -98,7 +98,7 @@ describe('UsageLine', () => {
     ['the daily limit is zero', { aiOn: true, usedTokens: 5, dailyLimit: 0 }],
   ])('shows nothing, and logs, when %s', async (_what, reply) => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    setInvoke(async () => reply);
+    fakeBridge.setInvoke(async () => reply);
     const { container } = render(<UsageLine />);
     await waitFor(() => expect(container).toBeEmptyDOMElement());
     // A wrong shape is a bug worth a console line.
@@ -107,7 +107,7 @@ describe('UsageLine', () => {
 
   it('shows nothing, and keeps the raw error off the screen, when the lookup fails', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    setInvoke(async () => {
+    fakeBridge.setInvoke(async () => {
       throw new Error('this text must never reach the screen');
     });
     const { container } = render(<UsageLine />);

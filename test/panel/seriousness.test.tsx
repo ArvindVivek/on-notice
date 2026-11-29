@@ -7,7 +7,7 @@ import { COSMETIC_NOTE, NOT_SERIOUS_LABEL, SERIOUS_HINT, SUGGESTIONS_NOTE, crite
 import { H1, H1_CONFIRMED, H1_DECIDED, H2, H2_CLOSED, LATE } from '../../static/panel/src/dev/fixtures';
 import { mountPanel, readPanelCss, resetPanel, withDisfigurementSuggestion } from './helpers';
 
-// `@forge/bridge` is the shared fake (vitest.config.ts): the kit UI answers from setInvoke.
+// `@forge/bridge` is the shared fake (vitest.config.ts): the kit UI answers from fakeBridge.setInvoke.
 
 afterEach(resetPanel);
 

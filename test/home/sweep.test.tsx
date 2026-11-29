@@ -15,7 +15,7 @@ import Sweep, {
   type SweepResult,
 } from '../../static/home/src/pages/Sweep';
 import { NavContext } from '../../static/home/src/nav';
-import { setInvoke } from '../../static/shared/invoke';
+import { fakeBridge, type FakeInvoke } from '../../src/kit/testing';
 
 const SETTINGS = {
   projectKey: 'SUP',
@@ -51,7 +51,7 @@ function mock(handlers: Handlers) {
     if (!handler) throw new Error(`unexpected call ${key}`);
     return handler(payload);
   });
-  setInvoke(fn);
+  fakeBridge.setInvoke(fn as FakeInvoke);
   return fn;
 }
 
@@ -71,7 +71,7 @@ afterEach(() => {
   cleanup();
   // The page remembers the last sweep this browser started; one test must not hand it to the next.
   window.localStorage.clear();
-  setInvoke(async () => {
+  fakeBridge.setInvoke(async () => {
     throw new Error('invoke not mocked');
   });
 });

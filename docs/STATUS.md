@@ -5,22 +5,22 @@ shared kit runtime nor a live Atlassian site. The repo is local only (no remote,
 
 ## Gate
 
-`npm run gate:offline` (sync-kit check, test, smoke, typecheck, lint, build) after the rename to
-On Notice and the panel polish pass, on `/opt/homebrew/bin/node` v23.6.1 (Sat, Nov 28, 2026).
+`npm run gate:offline` (sync-kit check, test, smoke, typecheck, lint, build) after the kit v0.1.0
+sync, the recheck trigger and the H2 data fix, on `/opt/homebrew/bin/node` (Sat, Nov 28, 2026).
 Exit code 0.
 
-- Kit: "The vendored kit ... is clean" (`src/kit/KIT_VERSION` is `v0.1.0-rc1`, kit commit 8fc8a7f)
-- Tests: 806 passed, 3 skipped (809); files 58 passed, 1 skipped (59), and 59 test files are on
+- Kit: "The vendored kit ... is clean" (`src/kit/KIT_VERSION` is `v0.1.0`)
+- Tests: 826 passed, 8 skipped (834); files 60 passed, 1 skipped (61), and 61 test files are on
   disk. The skipped file is the live check (`test/live/kitLive.test.ts`, needs `DZ_LIVE_CHECK=1`).
 - Smoke: "smoke: 10/10 checks ok" (acceptance checks 1 to 6 and 8 to 11)
 - Typecheck: backend and both UIs clean. Lint: 0 warnings. Build: panel and home bundles built.
-- Screens: `node static/panel/scripts/screens.mjs` retook all 37 `docs/screens/panel-*.png`
-  (760px wide, 2x, light and dark) after the rename and the polish.
-- Contrast: `node static/panel/scripts/contrast.mjs`, exit 0. Lowest text contrast on the
-  rendered panel is 5.01:1 in light and 5.44:1 in dark (bar 4.5:1), over every scene. Disabled
-  Atlaskit buttons are not judged (WCAG 1.4.3 leaves them out; the lowest is 1.93:1).
+- Screens: `node static/panel/scripts/screens.mjs` retook every `docs/screens/panel-*.png`
+  (760px wide, 2x, light and dark), now with the AI-off limit state; the home harness retook
+  `home-*.png` with exit 0.
+- Contrast: `node static/panel/scripts/contrast.mjs`: lowest text contrast 5.01:1 (bar 4.5:1),
+  PASS. Disabled Atlaskit buttons are not judged (WCAG 1.4.3 leaves them out).
 
-The gate ran on the final tree. The commits of the polish pass were not gated one by one.
+The gate ran after the recheck commit, the H2 commit and on the final tree.
 The full `npm run gate` still waits on its last step, `forge lint`, which needs the Forge CLI login.
 
 ## Rename and panel polish (Sat, Nov 28, 2026)
@@ -58,27 +58,36 @@ are unchanged. No prompt text held the product name, so `PROMPT_HASH` is still `
 
 **Still weak, judged from the screenshots:**
 
-- `panel-h3-*`: the clock block is dense (status, urgent line, two stats, the day zero line, the
-  demo line), and two lines in it say when the clock starts.
-- `panel-more-eu-light`: "Or Wed, Mar 3, 2027 if it is not serious" wraps to two lines.
-- `panel-h2-*`: an odd number of options leaves "Infection" alone in the last row.
+- Fixed since: the H3 clock now names the open detail ("Still open: reaction.") and says once
+  when the clock starts, each column on one line; the EU date reads "If not serious: Wed, Mar 3,
+  2027" on one line; H2 now shows eight options in four rows (the mock-only option is gone).
+- `panel-h3-*`: "Other important medical event" is alone in its row (Death sits in the
+  suggested box). Not changed.
 - Under 700px the clock values wrap to two lines; under 620px the clock stacks. No real Jira
   panel width has been measured (nothing has run in Jira).
 
 **Found on the way, not changed (for Main):**
 
-- The limit message says the request "will be checked tomorrow". Nothing checks it by itself:
-  the screen job only stores a mark (`src/jobs/screenJob.ts`, the `not-checked` branch), and the
-  next comment, a sweep or the panel's "Check now" tries again. The footer now also shows the
-  reset in local time ("Resets at 7:00 pm"), which can be today. The sentence is in design 1.3.
-- The real extract gave no seriousness hint for H2 in 2 of 2 runs. The panel and smoke fixtures
-  show a suggested "Significant disfigurement" for it.
+- Fixed: the limit message no longer says "will be checked tomorrow". The hourly `dz-recheck`
+  trigger (`src/triggers/recheck.ts`, design 2.6 "The recheck") checks marked requests by
+  itself, oldest first: never while AI is off, 25 a run, and it stops before the last 100,000
+  tokens of the day. The panel says so, with a separate AI-off message.
+- Fixed: the real extract gives no seriousness hint for H2 (now 3 of 3 runs, last in the live
+  check below), so the panel and smoke fixtures no longer suggest "Significant disfigurement".
+  Tests that need a suggestion use `withDisfigurementSuggestion` (`test/panel/helpers.tsx`).
 - The fixtures say `MODELS.extract` is `claude-sonnet-5-5`; the live extract ran on `claude-haiku-5-5`.
 - The video site uses product type supplement, so H2's two cosmetic options will not show there.
 - The demo line ("sample dates are shifted back so you can see a late case") is on every sample
   request with shifted dates, including ones that are not late (H2, H3).
 
 ## Live kit check (Sat, Nov 28, 2026)
+
+Latest, on kit v0.1.0: `DZ_LIVE_CHECK=1 npm test -- test/live`, 8/8 on claude-haiku-5-5. Screen:
+H1, H2 and H5 flagged, O1 clear. Extract: H1 has a hospital stay hint; H2 (reaction "blistered
+cheek") and H5 (reaction "dizziness") have none. 15,032 tokens, about $0.02; the key was in no
+log line.
+
+The first run, on rc1:
 
 `DZ_LIVE_CHECK=1 npx vitest run test/live`: 3/3, through `src/runtime.ts` (the real kit bound), the
 caps and the kit's `claude.ts` adapter on `api.anthropic.com`. Only Forge KVS, SQL and fetch are faked.
@@ -338,8 +347,8 @@ so the next sync shows what changed in them.
 
 ## Next
 
-1. Main: decide the items under "Found on the way, not changed" (the "checked tomorrow" sentence
-   first), and pass the four kit findings to the kit before `v0.1.0`.
+1. Main: decide the open items under "Found on the way, not changed" (the "checked tomorrow"
+   sentence and the H2 mock option are fixed).
 2. WP16: judge guide draft.
-3. Kit synced (rc1). Re-sync at `v0.1.0`, then the full `npm run gate` (needs `forge lint`) and the owner unlock list.
+3. Kit synced at `v0.1.0`. Next: the full `npm run gate` (needs `forge lint`) and the owner unlock list.
 4. WP17 (Fable): final polish, then WP19 screenshots once a site exists.

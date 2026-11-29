@@ -117,13 +117,15 @@ const H2_DESC = seg(
   'desc',
   1,
   '2026-12-09T14:27:00.000Z',
-  "I'm sure it's unrelated, but after the serum my cheek blistered and swelled shut. I started it four nights ago. It's probably the cold weather. Anyway, can I send back the rest of the bottle for a refund?",
+  "I'm sure it's unrelated, but after the serum my cheek blistered and swelled shut. I started it four nights ago. I'm 29 and my skin is never like this. It's probably the cold weather. Anyway, can I send back the rest of the bottle for a refund?",
 );
 const H2_SEARCHED = [H2_DESC.id];
 
 const H2_BODY: CaseBody = {
   details: {
-    patient: found('my cheek', H2_DESC, H2_SEARCHED),
+    // The words the real extract quotes for this text (live check, Nov 28). A patient quote
+    // must identify a person: an age here, never a body part.
+    patient: found("I'm 29", H2_DESC, H2_SEARCHED),
     reporter: requester(H2_DESC, H2_SEARCHED),
     reaction: found('my cheek blistered and swelled shut', H2_DESC, H2_SEARCHED),
     product: found('the serum', H2_DESC, H2_SEARCHED),
@@ -253,7 +255,7 @@ const H5_DESC = seg(
   'desc',
   1,
   '2026-11-23T16:48:00.000Z',
-  "I want my money back for the Pollenward I bought on the 2nd. Don't call me, just refund. Last Tuesday I took one and got dizzy and fell in the kitchen. I'm done with it.",
+  "I want my money back for the Pollenward I bought on the 2nd. Don't call me, just refund. Last Tuesday I took one and got dizzy and fell in the kitchen. I'm 67 and I can't have that. I'm done with it.",
 );
 
 /** H5: day zero Mon, Nov 23, 2026, so the if-serious date (Tue, Dec 15) has passed by two business days. */
@@ -273,7 +275,7 @@ export const LATE: PanelView = {
   },
   body: {
     details: {
-      patient: found('I took one', H5_DESC, ['desc']),
+      patient: found("I'm 67", H5_DESC, ['desc']),
       reporter: requester(H5_DESC, ['desc']),
       reaction: found('got dizzy and fell in the kitchen', H5_DESC, ['desc']),
       product: found('Pollenward', H5_DESC, ['desc']),

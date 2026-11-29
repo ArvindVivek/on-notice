@@ -69,7 +69,7 @@
       "dz.extract": {
         "patient": {
           "found": true,
-          "quote": "my cheek",
+          "quote": "I'm 29",
           "segmentId": "desc"
         },
         "reporter": {
@@ -216,7 +216,7 @@
       "dz.extract": {
         "patient": {
           "found": true,
-          "quote": "I took one",
+          "quote": "I'm 67",
           "segmentId": "desc"
         },
         "reporter": {

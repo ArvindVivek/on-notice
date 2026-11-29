@@ -38,7 +38,7 @@
         {
           "ref": "desc",
           "authorRole": "customer",
-          "text": "I'm sure it's unrelated, but after the serum my cheek blistered and swelled shut. I started it four nights ago. It's probably the cold weather. Anyway, can I send back the rest of the bottle for a refund?",
+          "text": "I'm sure it's unrelated, but after the serum my cheek blistered and swelled shut. I started it four nights ago. I'm 29 and my skin is never like this. It's probably the cold weather. Anyway, can I send back the rest of the bottle for a refund?",
           "demoOffsetBusinessDays": 6
         }
       ],
@@ -88,7 +88,7 @@
         {
           "ref": "desc",
           "authorRole": "customer",
-          "text": "I want my money back for the Pollenward I bought on the 2nd. Don't call me, just refund. Last Tuesday I took one and got dizzy and fell in the kitchen. I'm done with it.",
+          "text": "I want my money back for the Pollenward I bought on the 2nd. Don't call me, just refund. Last Tuesday I took one and got dizzy and fell in the kitchen. I'm 67 and I can't have that. I'm done with it.",
           "demoOffsetBusinessDays": 17
         }
       ],

@@ -63,8 +63,8 @@ export function quoteRange(quote: string, segment: MessageSegment): { start: num
 
 /**
  * Splits a message into pieces. Where quotes overlap, the shorter (more specific) quote fills
- * the piece and the others are kept as underlines, so "my cheek" can be the patient inside
- * the longer reaction quote.
+ * the piece and the others are kept as underlines, so "My father" can be the patient inside
+ * the longer quote behind a seriousness cue ("My father died last week").
  */
 export function highlight(segment: MessageSegment, marks: readonly Mark[]): Piece[] {
   const ranges: { start: number; end: number; kind: MarkKind }[] = [];

@@ -21,6 +21,36 @@ const CASES: [string, PanelView][] = [
   ['EU', EU],
 ];
 
+/**
+ * A made-up request whose quotes sit inside one another, to check the layering. No fixture has
+ * three quotes on the same words: the real extract quotes an age ("I'm 29"), not a body part
+ * inside the reaction.
+ */
+const LAYERED_TEXT = 'My son, 16, had a seizure after Pollenward and was kept in the hospital for two nights.';
+const LAYERED: PanelView = (() => {
+  const body = bodyOf(H2);
+  const [message] = H2.segments;
+  if (!message) throw new Error('H2 has no message');
+  const longest = 'My son, 16, had a seizure after Pollenward and was kept in the hospital for two nights';
+  return {
+    ...H2,
+    segments: [{ ...message, text: LAYERED_TEXT }],
+    body: {
+      ...body,
+      details: {
+        ...body.details,
+        patient: { ...body.details.patient, quote: 'My son, 16' },
+        reaction: { ...body.details.reaction, quote: 'My son, 16, had a seizure' },
+        product: { ...body.details.product, quote: 'Pollenward' },
+      },
+      reactions: [{ term: 'seizure', quote: 'My son, 16, had a seizure', segmentId: message.id }],
+      seriousness: { suggested: [{ criterion: 'hospitalization', quote: longest, segmentId: message.id }], decided: null },
+      reporterView: null,
+      screenQuotes: [{ segmentId: message.id, text: longest }],
+    },
+  };
+})();
+
 const asSegment = (s: PanelView['segments'][number]): Segment => ({ id: s.id, text: s.text, authorRole: 'customer', createdAt: s.createdAt });
 const segmentOf = (view: PanelView, id: string) => {
   const found = view.segments.find((s) => s.id === id);
@@ -74,15 +104,39 @@ describe('quote highlights use the verify offsets', () => {
     expect(highlight(segment, marks)).toEqual([{ text: 'The box arrived late.', fill: null, under: [] }]);
   });
 
-  it('fills the shorter quote where two overlap, and keeps the longer one as an underline', () => {
+  it('fills the shorter quote where quotes overlap, and keeps the longer ones as underlines', () => {
+    const [segment] = LAYERED.segments;
+    if (!segment) throw new Error('The layered view has no message');
+    const marked = highlight(segment, marksFor(bodyOf(LAYERED))).filter((p) => p.fill !== null || p.under.length > 0);
+    expect(marked).toEqual([
+      { text: 'My son, 16', fill: 'patient', under: ['reaction', 'serious'] },
+      { text: ', had a seizure', fill: 'reaction', under: ['serious'] },
+      { text: ' after ', fill: null, under: ['serious'] },
+      { text: 'Pollenward', fill: 'product', under: ['serious'] },
+      { text: ' and was kept in the hospital for two nights', fill: null, under: ['serious'] },
+    ]);
+  });
+
+  it('marks H2 the way the real extract quotes it: the age is the patient, apart from the reaction', () => {
     const [segment] = H2.segments;
     if (!segment) throw new Error('H2 has no message');
     const marked = highlight(segment, marksFor(bodyOf(H2))).filter((p) => p.fill !== null || p.under.length > 0);
     expect(marked).toEqual([
       { text: "I'm sure it's unrelated", fill: 'view', under: [] },
       { text: 'the serum', fill: 'product', under: [] },
-      { text: 'my cheek', fill: 'patient', under: ['reaction', 'serious'] },
-      { text: ' blistered and swelled shut', fill: 'reaction', under: ['serious'] },
+      { text: 'my cheek blistered and swelled shut', fill: 'reaction', under: ['serious'] },
+      { text: "I'm 29", fill: 'patient', under: [] },
+    ]);
+  });
+
+  it('keeps a real overlap in H3: the patient sits inside the words behind the seriousness cue', () => {
+    const [segment] = H3.segments;
+    if (!segment) throw new Error('H3 has no message');
+    const marked = highlight(segment, marksFor(bodyOf(H3))).filter((p) => p.fill !== null || p.under.length > 0);
+    expect(marked).toEqual([
+      { text: 'My father', fill: 'patient', under: ['serious'] },
+      { text: ' died last week', fill: null, under: ['serious'] },
+      { text: 'Pollenward', fill: 'product', under: [] },
     ]);
   });
 
@@ -124,13 +178,34 @@ describe('the Messages drawer', () => {
     expect(marks.map((m) => [m.getAttribute('data-kind'), m.textContent])).toEqual([
       ['view', "I'm sure it's unrelated"],
       ['product', 'the serum'],
-      ['patient', 'my cheek'],
-      ['reaction', ' blistered and swelled shut'],
+      ['reaction', 'my cheek blistered and swelled shut'],
+      ['patient', "I'm 29"],
     ]);
-    expect(marks[2]).toHaveAttribute('data-under', 'reaction serious');
-    expect(marks[2]).toHaveAttribute('title', 'Patient, reaction, seriousness cue');
+    expect(marks[2]).toHaveAttribute('data-under', 'serious');
+    expect(marks[2]).toHaveAttribute('title', 'Reaction, seriousness cue');
     // The message itself is untouched: the marks only wrap it.
     expect(message.querySelector('.dz-message-text')?.textContent).toBe(H2.segments[0]?.text);
+  });
+
+  it('layers three overlapping quotes: the shortest fills, the longer ones are named and underlined', async () => {
+    const { drawer } = await open(LAYERED);
+    const message = within(drawer).getByTestId('dz-message-desc');
+    const marks = [...message.querySelectorAll('mark.dz-hl')];
+    expect(marks.map((m) => [m.getAttribute('data-kind'), m.textContent])).toEqual([
+      ['patient', 'My son, 16'],
+      ['reaction', ', had a seizure'],
+      ['product', 'Pollenward'],
+    ]);
+    expect(marks[0]).toHaveAttribute('data-under', 'reaction serious');
+    expect(marks[0]).toHaveAttribute('title', 'Patient, reaction, seriousness cue');
+    expect(marks[1]).toHaveAttribute('data-under', 'serious');
+    // Words only the longest quote covers carry its underline and no fill.
+    const underlined = [...message.querySelectorAll('span[data-under]')];
+    expect(underlined.map((s) => [s.getAttribute('data-under'), s.textContent, s.getAttribute('title')])).toEqual([
+      ['serious', ' after ', 'Seriousness cue'],
+      ['serious', ' and was kept in the hospital for two nights', 'Seriousness cue'],
+    ]);
+    expect(message.querySelector('.dz-message-text')?.textContent).toBe(LAYERED_TEXT);
   });
 
   it('explains the colors that are in use, and only those', async () => {

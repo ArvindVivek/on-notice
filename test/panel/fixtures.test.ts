@@ -15,13 +15,16 @@ import {
   CHECKING,
   CLEAR,
   ERROR,
+  EU,
   FAKE_NOW,
   FAKE_PEOPLE,
   FAKE_TIME_ZONE,
   H1,
   H1_DECIDED,
+  H2,
   H3,
   H3_ASKED,
+  LATE,
   LIMIT,
   ME,
   NOT_CHECKED,
@@ -29,6 +32,8 @@ import {
   SCENARIOS,
   scenarioById,
 } from '../../static/panel/src/dev/fixtures';
+import seedFile from '../../seed/requests.json';
+import smokeFile from '../fixtures/smoke-llm.json';
 
 // No DOM here: this file runs in plain Node, so it does not use the helpers that mount the panel.
 function bodyOf(view: PanelView) {
@@ -170,6 +175,72 @@ describe.each(CASES)('fixture %s', (_id, view) => {
     }
     expect(row.status === 'not-a-case').toBe(body.notACase !== undefined);
     if (body.seriousness.decided !== null) expect(body.seriousness.decidedBy).toBeTruthy();
+  });
+});
+
+/**
+ * Two hand-written mocks stand in for the model: these panel views and the canned answers of
+ * the offline smoke test. Both once named a patient the real extract never returns for a
+ * customer who writes about themself ("my cheek", "I took one"; live check, Nov 28), so the
+ * sample requests looked complete in the mocks and had no patient and no clock on a real site.
+ * The sample texts now give an age, and these checks tie both mocks to the sample texts.
+ */
+describe('the mocks follow the sample requests', () => {
+  const seedMessages = (key: string) => {
+    const request = seedFile.requests.find((r) => r.externalKey === key);
+    if (!request) throw new Error(`No sample request ${key}`);
+    return request.segments;
+  };
+  const smokePatient = (key: string) => {
+    const tickets = smokeFile.tickets as Record<string, { 'dz.extract'?: { patient: { found: boolean; quote: string; segmentId: string } } }>;
+    const patient = tickets[key]?.['dz.extract']?.patient;
+    if (!patient) throw new Error(`The smoke fixture has no extract answer for ${key}`);
+    return patient;
+  };
+  /** What the extract prompt asks of a patient quote, as far as the sample set needs: an age or a relative. */
+  const NAMES_A_PERSON = /\d|\b(?:husband|wife|father|mother|dad|mom|son|daughter|brother|sister|partner|child|baby)\b/i;
+
+  const PANEL: [string, PanelView][] = [
+    ['H1', H1],
+    ['H2', H2],
+    ['H3', H3],
+    ['H5', LATE],
+    ['H6', EU],
+  ];
+
+  it.each(PANEL)('%s: the panel fixture shows the sample request, word for word', (key, view) => {
+    expect(view.segments.map((s) => s.text)).toEqual(seedMessages(key).map((s) => s.text));
+  });
+
+  it.each(PANEL)('%s: both mocks quote the same patient, in the sample text, and the words name a person', (key, view) => {
+    const panel = bodyOf(view).details.patient;
+    const smoke = smokePatient(key);
+    expect(panel.source).toBe('quote');
+    expect(smoke.found).toBe(true);
+    expect(smoke.quote).toBe(panel.quote);
+    // The quote is a substring of the message each mock says it is in.
+    const messages = seedMessages(key);
+    const panelIndex = view.segments.findIndex((s) => s.id === panel.segmentId);
+    expect(messages[panelIndex]?.text).toContain(panel.quote);
+    expect(messages.find((s) => s.ref === smoke.segmentId)?.text).toContain(smoke.quote);
+    expect(panel.quote).toMatch(NAMES_A_PERSON);
+  });
+
+  it('gives the customers who write about themselves an age to quote (H2, H5)', () => {
+    expect(bodyOf(H2).details.patient.quote).toBe("I'm 29");
+    expect(bodyOf(LATE).details.patient.quote).toBe("I'm 67");
+    for (const key of ['H2', 'H5']) expect(seedMessages(key)[0]?.text).toContain(smokePatient(key).quote);
+  });
+
+  it('names a person in every patient quote of the smoke fixture, and only words from the sample text', () => {
+    const keys = seedFile.requests.filter((r) => r.expected.isCase).map((r) => r.externalKey);
+    expect(keys).toEqual(['H1', 'H2', 'H3', 'H4', 'H5', 'H6']);
+    for (const key of keys) {
+      const patient = smokePatient(key);
+      expect(patient.found, key).toBe(true);
+      expect(seedMessages(key).find((s) => s.ref === patient.segmentId)?.text, key).toContain(patient.quote);
+      expect(patient.quote, key).toMatch(NAMES_A_PERSON);
+    }
   });
 });
 

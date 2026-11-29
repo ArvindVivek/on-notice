@@ -17,6 +17,16 @@ describe('toCaseRow', () => {
     expect(toCaseRow(caseRecord({ dueDate: '2028-03-01' }), { ...base, now: '2028-03-10T12:00:00.000Z' }).daysLeft).toBeNull();
   });
 
+  it('counts from the "if serious" date while seriousness is undecided, and not once decided not serious', () => {
+    const undecided = bodyValid();
+    undecided.seriousness = { ...undecided.seriousness, decided: null };
+    // H5 on Thu, Dec 17: due if serious Tue, Dec 15 is 2 business days past.
+    const row = toCaseRow(caseRecord({ dueDate: null, dueIfSerious: '2026-12-15', body: undecided }), base);
+    expect(row.daysLeft).toEqual({ n: -2, unit: 'business', pastDue: true });
+    const notSerious = { ...undecided, seriousness: { ...undecided.seriousness, decided: 'not-serious' as const } };
+    expect(toCaseRow(caseRecord({ dueDate: null, dueIfSerious: '2026-12-15', body: notSerious }), base).daysLeft).toBeNull();
+  });
+
   it('stops counting days in review when a person confirms or closes the case', () => {
     const body = { ...bodyValid(), confirmedBy: 'a', confirmedAt: '2026-12-08T15:00:00.000Z' };
     expect(toCaseRow(caseRecord({ status: 'confirmed', body }), base).daysInReview).toBe(5);

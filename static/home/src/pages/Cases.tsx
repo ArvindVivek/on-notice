@@ -77,11 +77,27 @@ export function daysInReviewText(row: CaseRow): string {
 }
 
 /** Past due first, then the soonest due date. Rows with no due date go last, by request key. */
+/**
+ * The date a row is worked against. The backend counts days left from the "if serious"
+ * date while seriousness is undecided, so a row with a count and no due date uses it.
+ */
+function deadlineOf(row: CaseRow): string | null {
+  return row.due ?? (row.daysLeft ? row.dueIfSerious : null);
+}
+
+/** "Thu, Dec 24, 2026", or "Thu, Dec 24, 2026 if serious" before seriousness is decided. */
+export function dueText(row: CaseRow): string {
+  if (!row.due && row.daysLeft && row.dueIfSerious) return `${longDate(row.dueIfSerious)} if serious`;
+  return longDate(row.due);
+}
+
 export function sortByDue(rows: readonly CaseRow[]): CaseRow[] {
   return [...rows].sort((a, b) => {
-    if (a.due && b.due && a.due !== b.due) return a.due < b.due ? -1 : 1;
-    if (a.due && !b.due) return -1;
-    if (!a.due && b.due) return 1;
+    const da = deadlineOf(a);
+    const db = deadlineOf(b);
+    if (da && db && da !== db) return da < db ? -1 : 1;
+    if (da && !db) return -1;
+    if (!da && db) return 1;
     return a.issueKey < b.issueKey ? -1 : a.issueKey > b.issueKey ? 1 : 0;
   });
 }
@@ -125,7 +141,7 @@ export function CaseTable({ rows }: { rows: readonly CaseRow[] }) {
               <Lozenge appearance={STATUS_APPEARANCE[row.status]}>{STATUS_LABEL[row.status]}</Lozenge>
             </td>
             <td style={cell}>{longDate(row.dayZero)}</td>
-            <td style={cell}>{longDate(row.due)}</td>
+            <td style={cell}>{dueText(row)}</td>
             <td
               style={{ ...cell, color: row.daysLeft?.pastDue && row.status !== 'not-a-case' ? DANGER : undefined, fontWeight: 600 }}
             >

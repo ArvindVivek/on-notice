@@ -10,6 +10,7 @@ import { DETAIL_KEYS } from '../domain/types';
 import { SAMPLE_SEED_TAG } from '../config';
 import { getDemoTimeline } from '../jira/properties';
 import { nowIso } from '../platform/time';
+import { workingDeadline } from '../store/cases';
 import { getSettings } from '../store/settings';
 
 /** What the resolver wrapper takes from the invocation context. Never read from the payload. */
@@ -44,9 +45,10 @@ function daysInReview(c: CaseRecord, now: string, timeZone: string, demoTimeline
 
 export function toCaseRow(c: CaseRecord, o: { now: string; timeZone: string; demoTimeline: boolean }): CaseRow {
   let left: CaseRow['daysLeft'] = null;
-  if (c.dueDate) {
+  const deadline = workingDeadline(c);
+  if (deadline) {
     try {
-      left = daysLeft(c.dueDate, localDate(o.now, o.timeZone), c.mode);
+      left = daysLeft(deadline, localDate(o.now, o.timeZone), c.mode);
     } catch (err) {
       // Outside the holiday table the clock refuses to guess; the row shows no count.
       if (!(err instanceof HolidayTableExpired)) throw err;

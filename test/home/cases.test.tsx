@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { CaseRow } from '../../src/domain/api';
-import Cases, { daysInReviewText, daysLeftText, longDate, sortByDue } from '../../static/home/src/pages/Cases';
+import Cases, { daysInReviewText, daysLeftText, dueText, longDate, sortByDue } from '../../static/home/src/pages/Cases';
 import { setInvoke } from '../../static/shared/invoke';
 
 function row(over: Partial<CaseRow> = {}): CaseRow {
@@ -63,11 +63,20 @@ describe('Cases computed text', () => {
 
   it('sorts by due date with undated rows last', () => {
     const rows = [
-      row({ issueKey: 'SUP-3', due: null }),
+      row({ issueKey: 'SUP-3', due: null, daysLeft: null }),
       row({ issueKey: 'SUP-2', due: '2026-12-30' }),
       row({ issueKey: 'SUP-1', due: '2026-12-01' }),
     ];
     expect(sortByDue(rows).map((r) => r.issueKey)).toEqual(['SUP-1', 'SUP-2', 'SUP-3']);
+  });
+
+  it('sorts and shows an undecided row by its "if serious" date', () => {
+    const undecided = row({ issueKey: 'SUP-4', due: null, dueIfSerious: '2026-12-15', daysLeft: { n: 2, unit: 'business', pastDue: true } });
+    const rows = [row({ issueKey: 'SUP-2', due: '2026-12-30' }), undecided];
+    expect(sortByDue(rows).map((r) => r.issueKey)).toEqual(['SUP-4', 'SUP-2']);
+    expect(dueText(undecided)).toBe('Tue, Dec 15, 2026 if serious');
+    expect(daysLeftText(undecided)).toBe('Past due by 2 business days');
+    expect(dueText(row())).toBe('Thu, Dec 24, 2026');
   });
 });
 

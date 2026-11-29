@@ -98,8 +98,20 @@ export async function getCase(issueKey: string): Promise<CaseRecord | null> {
 }
 
 /**
- * Past due first, then fewest days left. Both are the same order: due date ascending
- * (a past due date is simply an earlier one), cases with no due date last, ties by
+ * The deadline a case is worked against: its due date once seriousness is decided, and
+ * the "if serious" date while it is undecided (fail toward flagging: a person sees the
+ * tighter clock until they decide). A US case decided not serious has none.
+ */
+export function workingDeadline(c: Pick<CaseRecord, 'dueDate' | 'dueIfSerious' | 'body'>): string | null {
+  if (c.dueDate) return c.dueDate;
+  const decided = c.body.seriousness.decided;
+  // An empty list is undecided, as in clock.ts computeDue.
+  return decided === null || (Array.isArray(decided) && decided.length === 0) ? c.dueIfSerious : null;
+}
+
+/**
+ * Past due first, then fewest days left. Both are the same order: working deadline
+ * ascending (a past due date is simply an earlier one), cases with none last, ties by
  * flagged_at so the list does not shuffle between loads. Sorted here because the
  * dialect has one ORDER BY column and no NULLS LAST.
  */
@@ -110,10 +122,12 @@ export async function listCases(filter: CaseFilter): Promise<CaseRecord[]> {
       : await execute('SELECT * FROM dz_case');
   const cases = res.rows.map(rowToCase).filter((c) => filter !== 'open' || OPEN_STATUSES.has(c.status));
   return cases.sort((a, b) => {
-    if (a.dueDate !== b.dueDate) {
-      if (a.dueDate === null) return 1;
-      if (b.dueDate === null) return -1;
-      return a.dueDate < b.dueDate ? -1 : 1;
+    const da = workingDeadline(a);
+    const db = workingDeadline(b);
+    if (da !== db) {
+      if (da === null) return 1;
+      if (db === null) return -1;
+      return da < db ? -1 : 1;
     }
     if (a.flaggedAt === b.flaggedAt) return 0;
     return a.flaggedAt < b.flaggedAt ? -1 : 1;

@@ -371,9 +371,25 @@ describe('summarizeDayZero (real rules on unsaved messages)', () => {
     expect(o).toMatchObject({ flagged: false, quotesShown: 0, quotesDropped: 1, failed: null });
   });
 
-  it('records a failed extract as not flagged with the reason', () => {
+  it('keeps a flagged ticket flagged when its extract fails, with the reason (the app keeps it possible)', () => {
     const o = summarizeDayZero(input({ ok: false, reason: 'timeout' }));
-    expect(o).toMatchObject({ flagged: false, failed: 'extract timeout' });
+    expect(o).toMatchObject({ flagged: true, failed: 'extract timeout', quotesShown: 0, dayZeroSegmentId: null });
+    expect(summarizeDayZero(input(null))).toMatchObject({ flagged: true, failed: 'extract not run' });
+  });
+
+  it('flags an outcome-only ticket with a verified seriousness quote and no reaction (T3)', () => {
+    const died: Segment[] = [{ id: 'desc', authorRole: 'customer', createdAt: AT, text: 'My dad took Pollenward for a week and then passed away. He was 80.' }];
+    const outcome = (over: Partial<ExtractOutput>) =>
+      summarizeDayZero({
+        ...input(extractData({ reactions: [], product: { found: true, quote: 'Pollenward', segmentId: 'desc' }, patient: { found: true, quote: 'He was 80', segmentId: 'desc' }, ...over })),
+        segments: died,
+        screen: screen({ quotes: [{ segmentId: 'desc', text: 'passed away' }] }),
+      });
+    const hint = [{ criterion: 'death' as const, quote: 'passed away', segmentId: 'desc' }];
+    expect(outcome({ outcomeOnly: true, seriousnessHints: hint })).toMatchObject({ flagged: true, outcomeOnly: true });
+    // Not outcome only, or the seriousness quote is not in the text: still not flagged without a reaction.
+    expect(outcome({ outcomeOnly: false, seriousnessHints: hint }).flagged).toBe(false);
+    expect(outcome({ outcomeOnly: true, seriousnessHints: [{ criterion: 'death', quote: 'he died', segmentId: 'desc' }] }).flagged).toBe(false);
   });
 
   it('keeps the outcome-only and hearsay flags from the rules', () => {

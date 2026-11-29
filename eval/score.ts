@@ -63,7 +63,10 @@ export interface DayZeroOutcome {
   quotesInText: number;
   /** Quotes the model proposed (screen and extract) that code threw away. */
   quotesDropped: number;
-  /** A call failed for a reason other than the daily cap (the ticket then counts as not flagged). */
+  /**
+   * A call failed for a reason other than the daily cap. A failed screen counts as not flagged; a
+   * failed extract after a flag stays flagged (the app keeps such a case `possible`).
+   */
   failed: string | null;
 }
 
@@ -154,8 +157,10 @@ export function summarizeDayZero(input: DayZeroInput): DayZeroOutcome {
     failed: null,
   };
   if (!screen.flagged) return none;
-  if (!extract) return { ...none, failed: 'extract not run' };
-  if (!extract.ok) return { ...none, failed: `extract ${extract.reason}` };
+  // Fail toward flagging, as the app does: a failed extract leaves the case `possible` (still
+  // flagged, so a person looks), so it stays flagged here too.
+  if (!extract) return { ...none, flagged: true, failed: 'extract not run' };
+  if (!extract.ok) return { ...none, flagged: true, failed: `extract ${extract.reason}` };
 
   const { body } = evaluate({
     segments,
@@ -165,8 +170,11 @@ export function summarizeDayZero(input: DayZeroInput): DayZeroOutcome {
     flaggedAt: input.flaggedAt,
   });
   const dropped = screen.quotesDropped + droppedInExtract(extract.data, segments);
-  // No verified reaction: nothing is flagged, so no quote is shown to anyone.
-  if (body.reactions.length === 0) return { ...none, quotesDropped: dropped };
+  // No verified reaction and no verified serious outcome: nothing is flagged, so no quote is
+  // shown to anyone. An outcome-only request (T3: "she died", "he was admitted") has no reaction
+  // by definition, so a verified seriousness quote with outcomeOnly stands in for it.
+  const outcomeShown = body.flags.outcomeOnly && body.seriousness.suggested.length > 0;
+  if (body.reactions.length === 0 && !outcomeShown) return { ...none, quotesDropped: dropped };
 
   const shown = new Map<string, Quote>();
   const add = (segmentId: string | null, text: string | null): void => {
@@ -182,7 +190,8 @@ export function summarizeDayZero(input: DayZeroInput): DayZeroOutcome {
 
   const product = body.details.product;
   return {
-    // The flag rule (design 5.3): screen true AND at least one verified reaction quote (checked above).
+    // The flag rule (design 5.3): screen true AND at least one verified reaction quote, or an
+    // outcome-only request with a verified seriousness quote (checked above).
     flagged: true,
     dayZeroSegmentId: body.dayZero?.segmentId ?? null,
     outcomeOnly: body.flags.outcomeOnly,

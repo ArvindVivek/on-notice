@@ -16,7 +16,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
-import { scoreRow, scoreTraps, type TicketRun, type Variant } from '../eval/score';
+import { scoreRow, scoreTraps, trapPasses, type TicketRun, type Variant } from '../eval/score';
 import { PROMPT_HASH } from '../src/ai/prompts';
 import type { EvalRow, QualityView } from '../src/domain/api';
 import type { EvalSet, EvalTicket } from '../src/domain/types';
@@ -36,7 +36,7 @@ const CONCURRENCY = 3;
 /**
  * Token caps for one local run, so a loop or a bad prompt cannot spend freely. A golden run with
  * the careful prompt is about 320,000 tokens in and 70,000 out (the on-site run is about 220,000
- * in total); the caps leave room for retries. Tuning is 30 tickets.
+ * in total); the caps leave room for retries. Tuning is 44 tickets, about 120,000 tokens in.
  */
 const DEFAULT_CAPS = {
   golden: { maxIn: 600_000, maxOut: 120_000 },
@@ -235,6 +235,12 @@ async function main(): Promise<void> {
       const t = byId.get(r.ticketId)!;
       if (r.dayzero && (r.dayzero.flagged !== t.label.isCase || r.dayzero.failed)) {
         console.log(`  miss ${t.id} ${t.kind} ${t.label.trap ?? ''} want ${t.label.isCase ? 'flag' : 'clear'} got ${r.dayzero.flagged ? 'flag' : 'clear'} ${r.dayzero.failed ?? ''}`.trimEnd());
+      } else if (r.dayzero?.flagged && t.label.isCase) {
+        const trap = t.label.trap;
+        if (trap && trapPasses(trap, 'dayzero', t.label, r) === false) console.log(`  trap ${t.id} ${trap} missed`);
+        if (r.dayzero.dayZeroSegmentId !== t.label.dayZeroSegmentId) {
+          console.log(`  start ${t.id} want ${t.label.dayZeroSegmentId ?? 'none'} got ${r.dayzero.dayZeroSegmentId ?? 'none'}`);
+        }
       }
     }
   }
@@ -242,7 +248,7 @@ async function main(): Promise<void> {
   const failures = countFailures(runs);
   const tot = llm.totals;
   console.log(`tokens  in ${tot.tokensIn}  out ${tot.tokensOut}  calls ${tot.calls}  cost $${tot.costUsd.toFixed(4)}`);
-  if (failures > 0) console.log(`failed calls (counted as not flagged): ${failures}`);
+  if (failures > 0) console.log(`failed calls (a failed screen or baseline counts as not flagged; a failed extract stays flagged): ${failures}`);
   if (tot.errors.length) console.log(`errors  ${tot.errors.slice(0, 3).join(' | ')}`);
 
   if (args.writeReference) {

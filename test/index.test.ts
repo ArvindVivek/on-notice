@@ -1,0 +1,71 @@
+// src/index.ts is what Forge loads. This test loads it for real, with the synced kit bound by
+// src/runtime.ts and only the Forge services faked (the kit's own fakes in test/fakes/kit/),
+// then checks that every function in manifest.yml points at an export that is a function.
+import { readFileSync } from 'node:fs';
+import { afterAll, describe, expect, it, vi } from 'vitest';
+import { applyKitEnvDefaults } from '../src/config';
+import { KIT_MIGRATIONS } from '../src/kit/sql/migrations';
+import { KIT_SEED_OBJECT_DDL } from './fakes';
+
+vi.mock('@forge/kvs', async () => (await import('./fakes/kit/kvs')).kvsModule());
+vi.mock('@forge/sql', async () => (await import('./fakes/kit/sql')).sqlModule());
+vi.mock('@forge/api', async () => (await import('./fakes/kit/api')).apiModule());
+vi.mock('@forge/events', async () => (await import('./fakes/kit/events')).eventsModule());
+
+const manifest = readFileSync(new URL('../manifest.yml', import.meta.url), 'utf8');
+
+/** `function:` list entries: key and `index.<export>` handler. */
+function manifestFunctions(): { key: string; handler: string }[] {
+  const out: { key: string; handler: string }[] = [];
+  const re = /-\s*key:\s*([\w-]+)[^\S\n]*(?:#.*)?\n\s+handler:\s*index\.(\w+)/g;
+  for (const m of manifest.matchAll(re)) out.push({ key: m[1]!, handler: m[2]! });
+  return out;
+}
+
+const savedTokens = process.env.LLM_DAILY_TOKENS_PER_INSTALL;
+afterAll(() => {
+  if (savedTokens === undefined) delete process.env.LLM_DAILY_TOKENS_PER_INSTALL;
+  else process.env.LLM_DAILY_TOKENS_PER_INSTALL = savedTokens;
+});
+
+describe('src/index.ts', () => {
+  it('loads with the real kit, and every manifest handler is an exported function', async () => {
+    delete process.env.LLM_DAILY_TOKENS_PER_INSTALL;
+    const index = (await import('../src/index')) as Record<string, unknown>;
+    const functions = manifestFunctions();
+    // onIssueCreated, onComment, the three kit block functions, two resolvers, two Rovo actions.
+    expect(functions.map((f) => f.key).sort()).toEqual([
+      'getCaseEvidence',
+      'homeResolver',
+      'kit-install',
+      'kit-job',
+      'kit-reap',
+      'onComment',
+      'onIssueCreated',
+      'panelResolver',
+      'screenRequest',
+    ]);
+    for (const { key, handler } of functions) {
+      expect(typeof index[handler], `${key} -> index.${handler}`).toBe('function');
+    }
+    // Every module that names a function uses a key from the function list.
+    const keys = new Set(functions.map((f) => f.key));
+    for (const m of manifest.matchAll(/^\s+function:\s*([\w-]+)\s*$/gm)) expect(keys, m[1]).toContain(m[1]);
+    // The kit reads its daily cap from this variable; runtime.ts gives Day Zero's 400,000 when unset.
+    expect(process.env.LLM_DAILY_TOKENS_PER_INSTALL).toBe('400000');
+  });
+
+  it('never overrides a daily cap the owner set as a Forge variable', () => {
+    const env: Record<string, string | undefined> = { LLM_DAILY_TOKENS_PER_INSTALL: '250000' };
+    applyKitEnvDefaults(env);
+    expect(env.LLM_DAILY_TOKENS_PER_INSTALL).toBe('250000');
+    const blank: Record<string, string | undefined> = { LLM_DAILY_TOKENS_PER_INSTALL: ' ' };
+    applyKitEnvDefaults(blank);
+    expect(blank.LLM_DAILY_TOKENS_PER_INSTALL).toBe('400000');
+  });
+
+  it('keeps the test fakes on the real kit_seed_object table', () => {
+    const real = KIT_MIGRATIONS.find((m) => m.name === 'kit_v1_seed_object');
+    expect(real?.ddl).toBe(KIT_SEED_OBJECT_DDL);
+  });
+});

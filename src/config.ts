@@ -8,10 +8,19 @@
  * a Forge variable `LLM_DAILY_TOKENS_PER_INSTALL=400000` instead of the kit default of
  * 150,000, because a judge who clicks "Run it on this site" (about 220,000 tokens), runs
  * one 40-request sweep (about 60,000) and writes a few tickets of their own must still
- * fit in one day (design 2.8). Seeding spends none of it. The app never reads or
- * enforces this itself; it is recorded here so the number has one home.
+ * fit in one day (design 2.8). Seeding spends none of it. The app never enforces this
+ * itself: `applyKitEnvDefaults` (called by src/runtime.ts) puts it into the variable the
+ * kit reads, so a missed `forge variables set` still gives 400,000. A Forge variable set
+ * by the owner always wins.
  */
 export const LLM_DAILY_TOKENS_PER_INSTALL = 400_000;
+
+/** Fills in the kit variables Day Zero sets differently from the kit, only where unset. */
+export function applyKitEnvDefaults(env: Record<string, string | undefined> = process.env): void {
+  if ((env.LLM_DAILY_TOKENS_PER_INSTALL ?? '').trim() === '') {
+    env.LLM_DAILY_TOKENS_PER_INSTALL = String(LLM_DAILY_TOKENS_PER_INSTALL);
+  }
+}
 
 /**
  * Global monthly spend cap (kit default). About 160 full judge sessions at the

@@ -1,14 +1,18 @@
 /**
- * Handler exports only (manifest `function` keys). Every handler is wired; the module
- * cannot load until src/kit/ is synced (see src/runtime.ts).
+ * Handler exports only (manifest `function` keys). Every handler is wired to the synced
+ * kit through ./runtime; test/index.test.ts loads this module under fakes and checks
+ * every manifest handler against it.
  */
 import { kit } from './runtime';
 import { registerJobs } from './jobs/register';
 import { createHomeResolver } from './resolvers/home';
 import { createPanelResolver } from './resolvers/panel';
+import { registerDzMigrations } from './store/migrations';
 
 // After ./runtime has bound the kit; defineJob only records the step list.
 registerJobs();
+// Once at module load (kit C11): the install trigger and the reaper run this list.
+registerDzMigrations();
 
 // Kit block (kit design section 10): Day Zero adds no consumer, reaper or install handler of its own.
 export const kitJobConsumer = kit.jobConsumer;

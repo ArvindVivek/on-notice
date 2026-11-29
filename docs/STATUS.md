@@ -5,19 +5,29 @@ shared kit runtime nor a live Atlassian site. The repo is local only (no remote,
 
 ## Gate
 
-`npm run gate:offline` (test, smoke, typecheck, lint, build) after the recall fix, on the working
-tree (Sat, Nov 28, 2026):
+`npm run gate:offline` (sync-kit check, test, smoke, typecheck, lint, build) after the kit rc1
+integration, on `/opt/homebrew/bin/node` v23.6.1 (Sat, Nov 28, 2026). Exit code 0.
 
-- Tests: 540/540 passed (43 files)
+- Kit: "The vendored kit ... is clean" (`src/kit/KIT_VERSION` is `v0.1.0-rc1`, kit commit 8fc8a7f)
+- Tests: 744 passed, 3 skipped (747); files 57 passed, 1 skipped (58), and 58 test files are on
+  disk. The skipped file is the live check (`test/live/kitLive.test.ts`, needs `DZ_LIVE_CHECK=1`).
 - Smoke: "smoke: 10/10 checks ok" (acceptance checks 1 to 6 and 8 to 11)
-- Typecheck: backend clean. The UI step fails in `static/panel/src/dev/fakeApi.ts` (line 98), an
-  uncommitted file of the WP11 panel pass still in progress, not part of the recall fix.
-- Lint: 1 error, in `static/panel/src/format.ts` (irregular whitespace), the same in-progress pass.
-- Build: panel and home bundles built
-- Limits line: `node scripts/check-limits-line.mjs` prints "limits line: all 9 screens"
+- Typecheck: backend and both UIs clean. Lint: 0 warnings. Build: panel and home bundles built.
+- Screens: `node static/panel/scripts/screens.mjs` recaptured `docs/screens/`; the kit's limits
+  line now ends "Resets at midnight UTC."
 
-The full `npm run gate` cannot pass yet: its first step, `node scripts/sync-kit.mjs --check`, and its
-last, `forge lint`, both need the kit and the Forge CLI login.
+The full `npm run gate` still waits on its last step, `forge lint`, which needs the Forge CLI login.
+
+## Live kit check (Sat, Nov 28, 2026)
+
+`DZ_LIVE_CHECK=1 npx vitest run test/live`: 3/3, through `src/runtime.ts` (the real kit bound), the
+caps and the kit's `claude.ts` adapter on `api.anthropic.com`. Only Forge KVS, SQL and fetch are faked.
+
+- screen H1 (hospital stay): flagged, not fail-safe, 2 verified quotes, 0 dropped (claude-haiku-5-5).
+- screen O1 (order question): not flagged.
+- extract H1: patient "it's my husband, 64", product "the gummies", reaction "woke up with hives
+  all over"; reporter not found by the model (the app fills it as "the customer who sent this request").
+- The kit counted 6,188 tokens against `dailyLimit` 400,000; the key was in no log line. Cost about $0.01.
 
 ## Work packages done
 
@@ -121,18 +131,44 @@ What changed:
 Spend: about $0.10 in total for this fix (seven tuning runs at about $0.013 to $0.015 each, plus two per-ticket
 runs).
 
-## Waiting on the kit (`src/kit/` not synced yet)
+## Kit rc1 findings (every way the real kit differed from contract.md or from our stand-ins)
 
-- `src/runtime.ts` binds `./kit`, which resolves to the type-only `src/kit.d.ts`, so the app cannot run.
-- `node scripts/sync-kit.mjs --check` (first gate step) and `registerKitResolvers` (C14) need the kit.
-- The Use AI switch on Settings calls `kit.getAiEnabled` and `kit.setAiEnabled`. The kit has no
-  such API; no resolver defines them, so the switch shows its unavailable state.
-- `ensureComment` takes `{ visibility: 'public' }` in our adapter, not `public: true`; confirm against the kit.
-- The `kit_seed_object` columns are assumed by our fake only.
-- The kit's own LimitsLine component has different text from Day Zero's limits line.
-- JobProgress copy depends on the real kit component.
-- On-site eval rows store the kit's `labelsHash` and `promptHash`; the reference file uses the
-  sha256 of `golden.json` and `PROMPT_HASH`. Check that they agree once the kit runs.
+The kit `v0.1.0-rc1` is synced into `src/kit/` and bound in `src/runtime.ts`; every "Waiting on
+the kit" item is resolved below. Nothing in the kit was edited.
+
+1. **Daily cap default is 150,000** (contract), not Day Zero's 400,000. Fix: `applyKitEnvDefaults()`
+   (`src/config.ts`) sets `LLM_DAILY_TOKENS_PER_INSTALL=400000` at load when the Forge variable is
+   unset or blank, and never overrides a value the owner set. Test: `test/index.test.ts`.
+2. **No Use AI setter.** rc1 has no `getAiEnabled`/`setAiEnabled`; AI is off only through the
+   `LLM_PROVIDER=off` Forge variable and a redeploy. Settings now shows the switch read-only from
+   `kit.limits` (`aiOn`) with "Only the person who installed Day Zero can change this."
+3. **No backend `limits()` export.** Only the `kit.limits` resolver (and internal `readLimits`).
+4. **`strictSchemaProblems` refuses `maxItems`, `schemaMismatches` enforces `maxLength`/`maxItems`.**
+   Day Zero's four schemas use neither; a test runs the kit's own check and `toClaudeSchema` on each
+   (no change, so the schema sent is the one `PROMPT_HASH` covers). No stripped copies needed.
+5. **`@forge/llm` is imported by the barrel** and cannot load outside Forge: vitest aliases it to
+   `test/fakes/kit/forgeLlmModule.ts`. sync-kit does not vendor the kit's test fakes; they are
+   copied into `test/fakes/kit/`.
+6. **The kit UI calls `@forge/bridge` directly**, not our `invoke`. Tests alias `@forge/bridge` to
+   `test/fakes/forgeBridge.ts`, which answers through `setInvoke`. Per-file bridge mocks without
+   `invoke` crashed the kit LimitsLine (80 React errors) and were removed.
+7. **`ensureComment` options** are `{ visibility?: 'public' | 'internal'; as?: 'app' | 'user' }`.
+   Our `{ visibility: 'public' }` matches; tsc checks it against the real kit types.
+8. **`kit_seed_object`** has `id, seed_tag, product, type, external_key, object_id, parent_key, seq,
+   created_at`. Our queries use only columns that exist; the fakes now use the kit's exact DDL,
+   and a test fails if it drifts.
+9. **LimitsLine copy** is "AI used today: X of Y sample tokens. Resets at midnight UTC." The panel
+   uses the kit component; Day Zero's own "Triage aid ..." line stays above it.
+10. **LoadingState** uses `@atlaskit/skeleton` (no `.kit-skeleton-bar`); **JobProgress** shows the
+    job's own `ctx.progress` message, "Getting started" before the first poll, and "Step N of M"
+    only from step 1. Pinned in `test/home/job-progress.test.tsx`.
+11. **Eval hashes use different formulas from the reference file.** Kit `labelsHash` = sha256 of
+    the labels as canonical JSON; reference = sha256 of the `golden.json` bytes (`eval/LABELS.sha256`).
+    Kit `promptHash` = sha256 of the sorted set of per-call `sha256(model + system + schema)`;
+    reference = `PROMPT_HASH`. They never match as strings; both fingerprint the same frozen files.
+    The Quality page shows only the reference hashes. **Defect fixed:** the eval job passed an empty
+    run per ticket as the kit "label", so on-site `labelsHash` hashed only the ticket ids; it now
+    passes the real labels (`evalItems`, `src/jobs/evalJob.ts`), pinned in `test/eval/kitHashes.test.ts`.
 
 ## Waiting on a site or account
 
@@ -188,5 +224,5 @@ runs).
 1. WP11 (Fable): the issue panel, against `PanelApi` and `panelHandlers`, including the
    `limit` state and the "Due ... if serious" line.
 2. WP16: judge guide draft.
-3. After the kit sync: run the full `npm run gate`, then the owner unlock list.
+3. Kit synced (rc1). Re-sync at `v0.1.0`, then the full `npm run gate` (needs `forge lint`) and the owner unlock list.
 4. WP17 (Fable): final polish, then WP19 screenshots once a site exists.

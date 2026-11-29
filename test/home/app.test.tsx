@@ -24,7 +24,7 @@ describe('home page shell', () => {
     const tabs = screen.getAllByRole('tab');
     expect(tabs.map((t) => t.textContent)).toEqual(TAB_NAMES);
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
-    // The lazy Cases slot resolves to the kit loading state in its final layout.
+    // The lazy Cases slot shows its skeleton in the final layout.
     await waitFor(() => expect(document.querySelector('[data-page="cases"] [data-layout="table"]')).not.toBeNull());
   });
 

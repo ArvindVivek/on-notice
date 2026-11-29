@@ -30,7 +30,38 @@
   --dz-font-h-small: var(--ds-font-heading-small, normal 653 16px/20px var(--dz-font-stack));
   --dz-font-h-xsmall: var(--ds-font-heading-xsmall, normal 653 14px/20px var(--dz-font-stack));
   --dz-radius: var(--ds-radius-large, 8px);
+  /* Kit components inside the panel (the skeleton rows) tint with the app accent. */
+  --app-accent: var(--dz-accent);
+  box-sizing: border-box;
+  /* Small on purpose: Jira draws its own frame and title around an issue panel. */
+  padding: 12px;
+  background: var(--dz-surface);
   color: var(--dz-text);
+  font: var(--dz-font-body);
+}
+
+/* The app's name: one small row. The request's own title and Jira's panel title are right above it. */
+.dz-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.dz-brand-mark {
+  width: 4px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--dz-accent);
+}
+
+.dz-panel .dz-brand-name {
+  margin: 0;
+  font: var(--dz-font-small);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dz-subtle);
 }
 
 /* Clears the browser and css-reset spacing. `:where` keeps this as weak as one class, so any rule below can set its own. */
@@ -223,9 +254,15 @@
   font-weight: 600;
 }
 
+/*
+ * The third column holds the longest value, "Past due by 2 business days": 215px wide at 16px,
+ * against 179px for the widest line under a date (measured in the harness). Its column is wider
+ * by that ratio, (215 + 32) / (179 + 32) = 1.17, so all three run out of room at the same panel
+ * width (about 700px) and not the count first.
+ */
 .dz-stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.17fr);
 }
 
 .dz-stat {
@@ -246,8 +283,19 @@
 .dz-stat-value {
   font: var(--dz-font-h-medium);
   color: var(--dz-text);
-  /* "Past due by 2 business days" takes two lines; this keeps them about the same length. */
+  /* If a value does take two lines in a narrow panel, this keeps them about the same length. */
   text-wrap: balance;
+}
+
+/*
+ * The count is the longest value. At the 20px of the dates it would be about 270px and wrap in
+ * any panel under 900px. One size down (16px) it fits its column on one line from about 700px
+ * up, and it still reads first: it is the only value in color.
+ */
+.dz-stat-count {
+  font: var(--dz-font-h-small);
+  /* The same 24px line as the dates beside it, so the three values sit on one baseline. */
+  line-height: 24px;
 }
 
 .dz-stat-value[data-tone='accent'] {
@@ -284,6 +332,14 @@
 
 .dz-meter[data-tone='danger'] > span {
   background: var(--ds-icon-danger, #c9372c);
+}
+
+/* What "day zero" means, in view the first time the words are used, not behind a hover. */
+.dz-clock-note {
+  padding: 8px 16px;
+  border-top: 1px solid var(--dz-line);
+  font: var(--dz-font-small);
+  color: var(--dz-subtle);
 }
 
 .dz-demo {
@@ -421,7 +477,7 @@
 .dz-quote {
   font: var(--dz-font-body);
   font-size: 15px;
-  line-height: 26px;
+  line-height: 22px;
   font-weight: 600;
 }
 
@@ -432,6 +488,30 @@
   color: var(--d-fg);
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
+}
+
+/*
+ * On a card the quote is one tinted block, however many lines it takes. As an inline highlight
+ * a two-line quote was painted as two separate chips ("woke up with" / "hives all over"), which
+ * read as two quotes. `fit-content` keeps a short quote ("the gummies") a small chip.
+ */
+.dz-quote .dz-hl {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 5px 8px;
+  border-radius: 6px;
+  /* Two lines of about the same length, never one word alone on the last line. */
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+/* The customer named in plain words, with their own words under it as the evidence. */
+.dz-detail-text + .dz-quote {
+  margin-top: -4px;
+  font-size: 13px;
+  line-height: 18px;
 }
 
 .dz-detail-text {
@@ -918,6 +998,23 @@
   color: var(--dz-subtle);
 }
 
+/* An error keeps the same place and shape as every other quiet state; only the badge turns red. */
+.dz-quiet-badge[data-tone='danger'] {
+  background: var(--dz-danger-bg);
+  color: var(--dz-danger);
+}
+
+/* One message in two parts: the headline, then the small print, like the two lines of the other states. */
+.dz-quiet-lines > span {
+  display: block;
+}
+
+.dz-quiet-lines > span + span {
+  margin-top: 6px;
+  font: var(--dz-font-small);
+  color: var(--dz-subtle);
+}
+
 .dz-checking-line {
   display: flex;
   align-items: center;
@@ -957,6 +1054,16 @@
   display: block;
   border-radius: 4px;
   background: var(--ds-skeleton, #0515240f);
+}
+
+/* One checkbox row of the seriousness list, as a skeleton: the box, then its label. */
+.dz-skel-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* As tall as a real row: a 24px Atlaskit checkbox line inside 4px of padding. */
+  height: 34px;
+  padding: 0 8px;
 }
 
 @media (prefers-reduced-motion: reduce) {

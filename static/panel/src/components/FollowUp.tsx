@@ -14,6 +14,9 @@ import { DETAIL_LABEL, dateTime, listWords } from '../format';
 import { CheckCircleIcon } from '../icons';
 import { SectionHead, Who } from './bits';
 
+export const ASK_TITLE = 'Ask the customer';
+export const ASK_HINT = 'A fixed template that asks only for what is still missing. Not written by AI.';
+
 const theWords = (keys: readonly DetailKey[]): string => listWords(keys.map((k) => `the ${DETAIL_LABEL[k].toLowerCase()}`));
 
 type Phase = 'idle' | 'drafting' | 'editing' | 'sending';
@@ -96,11 +99,7 @@ export function FollowUp(props: {
 
   return (
     <section className="dz-rule" aria-labelledby="dz-h-ask" ref={root} data-testid="dz-follow-up">
-      <SectionHead
-        id="dz-h-ask"
-        title="Ask the customer"
-        hint={props.readOnly ? undefined : 'A fixed template that asks only for what is still missing. Not written by AI.'}
-      />
+      <SectionHead id="dz-h-ask" title={ASK_TITLE} hint={props.readOnly ? undefined : ASK_HINT} />
 
       {props.readOnly ? null : open ? (
         <div className="dz-draft">

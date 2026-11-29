@@ -44,6 +44,19 @@ export async function readContext(): Promise<PanelContext> {
   }
 }
 
+/**
+ * Turns the Atlaskit theme on, so every `--ds-*` token follows the person's light or dark
+ * setting in Jira. A failure is logged and leaves the light fallbacks in place.
+ */
+export async function enableTheme(): Promise<void> {
+  try {
+    const bridge = await import('@forge/bridge');
+    await bridge.view.theme.enable();
+  } catch (err) {
+    console.error('On Notice: could not turn the theme on', err);
+  }
+}
+
 /** Asks Jira for a display name, as the person looking (scope read:jira-user). */
 export async function jiraDisplayName(accountId: string): Promise<string | null> {
   try {

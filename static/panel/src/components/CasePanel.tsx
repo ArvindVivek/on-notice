@@ -20,6 +20,7 @@ import { FollowUp } from './FollowUp';
 import { Messages } from './Messages';
 import { Seriousness } from './Seriousness';
 
+export const FOUR_DETAILS_TITLE = 'The four details';
 export const FOUR_DETAILS_HELP = 'A report counts once it names a patient, a reporter, a reaction and a product.';
 export const VIEW_RECORDED = 'Recorded. That does not change whether this is a case.';
 
@@ -70,7 +71,7 @@ export function CasePanel(props: {
       <section aria-labelledby="dz-h-details">
         <SectionHead
           id="dz-h-details"
-          title="The four details"
+          title={FOUR_DETAILS_TITLE}
           hint={FOUR_DETAILS_HELP}
           action={
             <Button

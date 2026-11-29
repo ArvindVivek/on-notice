@@ -8,12 +8,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BRAND, LIMITS_LINE } from '../../../src/brand';
 import type { PanelView } from '../../../src/domain/api';
-import { ACCENT_VAR, themeCss } from '../../home/src/theme';
+import { themeCss } from '../../home/src/theme';
+import { UsageLine } from '../../shared/UsageLine';
 import { api } from './api';
 import { CasePanel } from './components/CasePanel';
 import { CaseSkeleton, Clear, Failed, LimitReached, NotChecked, QuietSkeleton } from './components/QuietStates';
-import { readContext, type PanelContext } from './context';
-import { AppShell, LimitsLine } from './kit';
+import { enableTheme, readContext, type PanelContext } from './context';
 import './panel.css';
 
 export interface PanelProps {
@@ -58,6 +58,10 @@ export function App(props: PanelProps) {
   const [startFailed, setStartFailed] = useState(false);
   const latest = useRef(0);
   const pollMs = props.pollMs ?? POLL_MS;
+
+  useEffect(() => {
+    void enableTheme();
+  }, []);
 
   useEffect(() => {
     if (props.context) {
@@ -184,16 +188,21 @@ export function App(props: PanelProps) {
     }
   }
 
+  // The panel's own frame, not the kit's AppShell: Jira already titles an issue panel, so the
+  // name is one small row. The kit shell (v0.1.0-rc1) draws a 24px title under an accent bar
+  // inside 24px of padding, about 90px before any content, and has no compact option.
   return (
     <div className="dz-panel" data-testid="dz-panel" data-state={state}>
       <style>{themeCss()}</style>
-      <AppShell accent={ACCENT_VAR} title={BRAND.name}>
-        {content}
-        <footer className="dz-footer" data-testid="dz-footer">
-          <p data-testid="dz-limits-line">{LIMITS_LINE}</p>
-          <LimitsLine />
-        </footer>
-      </AppShell>
+      <header className="dz-brand">
+        <span className="dz-brand-mark" aria-hidden="true" />
+        <h1 className="dz-brand-name">{BRAND.name}</h1>
+      </header>
+      <main>{content}</main>
+      <footer className="dz-footer" data-testid="dz-footer">
+        <p data-testid="dz-limits-line">{LIMITS_LINE}</p>
+        <UsageLine timeZone={ctx?.timeZone} />
+      </footer>
     </div>
   );
 }

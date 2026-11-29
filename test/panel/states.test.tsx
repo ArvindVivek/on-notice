@@ -2,11 +2,15 @@
 /// <reference types="@testing-library/jest-dom/vitest" />
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
-import { LIMITS_LINE } from '../../src/brand';
+import { DAY_ZERO_LINE, LIMITS_LINE } from '../../src/brand';
 import type { PanelApi, PanelView } from '../../src/domain/api';
+import { FOUR_DETAILS_HELP } from '../../static/panel/src/components/CasePanel';
+import { ASK_HINT } from '../../static/panel/src/components/FollowUp';
 import { CHECKING_LINE, CLEAR_RESULT, ERROR_LINE, LIMIT_LINE, NOT_CHECKED_LINE } from '../../static/panel/src/components/QuietStates';
+import { SERIOUS_HINT } from '../../static/panel/src/components/Seriousness';
+import { FAKE_LIMITS } from '../../static/panel/src/dev/fakeApi';
 import { CHECKING, CLEAR, ERROR, H1, H3, LIMIT, NOT_CHECKED } from '../../static/panel/src/dev/fixtures';
-import { mountPanel, resetPanel } from './helpers';
+import { mountPanel, readPanelCss, resetPanel } from './helpers';
 
 // `@forge/bridge` is the shared fake (vitest.config.ts): the kit UI answers from setInvoke.
 
@@ -120,6 +124,24 @@ describe('checking', () => {
     expect(screen.queryByTestId('dz-actions')).toBeNull();
   });
 
+  it('draws every section of a case, not only the clock and the cards, so nothing appears from nowhere', async () => {
+    const real = mountPanel(H1);
+    const sections = within(await screen.findByTestId('dz-case')).getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    expect(sections).toEqual(['The four details', 'Is it serious?', 'Ask the customer']);
+    real.unmount();
+
+    mountPanel(CHECKING);
+    const checking = await screen.findByTestId('dz-checking');
+    // The same headings in the same order, each with the one-line hint it has on a real case.
+    expect(within(checking).getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(sections);
+    for (const hint of [FOUR_DETAILS_HELP, SERIOUS_HINT, ASK_HINT, DAY_ZERO_LINE]) expect(checking).toHaveTextContent(hint);
+    expect(within(screen.getByTestId('dz-seriousness-skeleton')).queryAllByRole('checkbox')).toHaveLength(0);
+    expect(screen.getByTestId('dz-seriousness-skeleton').children.length).toBeGreaterThan(0);
+    expect(screen.getByTestId('dz-actions-skeleton').children).toHaveLength(3);
+    // Placeholders only: nothing in the skeleton can be ticked or pressed.
+    expect(within(checking).queryAllByRole('button')).toHaveLength(0);
+  });
+
   it('keeps looking until the check finishes, then shows the result', async () => {
     const { api } = mountPanel(CHECKING, { afterCheck: H3 });
     await screen.findByTestId('dz-checking');
@@ -151,14 +173,20 @@ describe('clear', () => {
 });
 
 describe('the daily limit', () => {
-  it('says the request is saved and when it will be checked, with the kit notice', async () => {
-    mountPanel(LIMIT);
+  it('says once that the limit is reached, that the request is saved, and when it will be checked', async () => {
+    mountPanel(LIMIT, { limits: () => ({ ...FAKE_LIMITS, usedTokens: FAKE_LIMITS.dailyLimit }) });
     const limit = await screen.findByTestId('dz-limit');
     expect(panel()).toHaveAttribute('data-state', 'limit');
-    expect(limit).toHaveTextContent(LIMIT_LINE);
-    expect(within(limit).getByTestId('kit-sample-limit')).toHaveTextContent("This sample has used today's AI limit.");
+    expect(LIMIT_LINE).toBe("On Notice has used today's checking limit. This request is saved and will be checked tomorrow, or when you run a sweep.");
+    // One message and nothing else. The kit's notice used to sit under it and say the same thing again.
+    expect(limit.textContent).toBe(LIMIT_LINE);
+    expect(within(limit).getByRole('status')).toHaveTextContent(LIMIT_LINE);
+    expect(screen.queryByTestId('kit-sample-limit')).toBeNull();
+    expect(document.body).not.toHaveTextContent('This sample');
     // A check cannot run now, so no button offers one.
     expect(within(limit).queryAllByRole('button')).toHaveLength(0);
+    // When it resets is in the footer, on the viewer's clock.
+    expect(await screen.findByTestId('dz-usage-line')).toHaveTextContent("AI used today: 100% of today's limit. Resets at 7:00 pm.");
   });
 });
 
@@ -167,6 +195,7 @@ describe('errors', () => {
     const { api, user } = mountPanel(ERROR);
     const error = await screen.findByTestId('dz-error');
     expect(panel()).toHaveAttribute('data-state', 'error');
+    expect(ERROR_LINE).toBe('On Notice could not check this request just now. It will try again in a few minutes. Nothing was lost.');
     expect(within(error).getByRole('alert')).toHaveTextContent(ERROR_LINE);
     await user.click(within(error).getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(api.calls.filter((c) => c.method === 'getPanel')).toHaveLength(2));
@@ -206,6 +235,39 @@ describe('errors', () => {
   });
 });
 
+describe('the quiet states', () => {
+  const quietStates: [string, PanelView][] = [
+    ['dz-not-checked', NOT_CHECKED],
+    ['dz-clear', CLEAR],
+    ['dz-limit', LIMIT],
+    ['dz-error', ERROR],
+  ];
+
+  it.each(quietStates)('%s uses the one shared layout, which starts at the left', async (id, view) => {
+    mountPanel(view);
+    const state = await screen.findByTestId(id);
+    // The error used to be the kit's centered column, so the panel jumped sideways on a failure.
+    expect(state).toHaveClass('dz-quiet');
+    expect(state.querySelector(':scope > .dz-quiet-badge')).not.toBeNull();
+    expect(state.querySelector(':scope > .dz-quiet-body')).not.toBeNull();
+    expect(readPanelCss()).toMatch(/\.dz-quiet-body \{[^}]*align-items: flex-start;/);
+  });
+});
+
+describe('the frame', () => {
+  it('names the app in one small row, because Jira already titles the panel', async () => {
+    mountPanel(H1);
+    await screen.findByTestId('dz-case');
+    const name = screen.getByRole('heading', { level: 1, name: 'On Notice' });
+    expect(name).toHaveClass('dz-brand-name');
+    // Small type, not the kit shell's 24px page title under an accent bar.
+    expect(readPanelCss()).toMatch(/\.dz-brand-name \{[^}]*font: var\(--dz-font-small\);/);
+    expect(screen.queryByTestId('kit-app-shell')).toBeNull();
+    // The name comes first, then the content, then the footer.
+    expect(Array.from(panel().children).map((c) => c.tagName)).toEqual(['STYLE', 'HEADER', 'MAIN', 'FOOTER']);
+  });
+});
+
 describe('the limits line', () => {
   const everyState: [string, PanelView][] = [
     ['not-checked', NOT_CHECKED],
@@ -221,7 +283,10 @@ describe('the limits line', () => {
     await waitFor(() => expect(panel()).toHaveAttribute('data-state', state));
     expect(LIMITS_LINE).toBe('Triage aid, not a validated system of record. Sample data is made up. A person confirms every case. On Notice never files a report.');
     expect(screen.getByTestId('dz-limits-line')).toHaveTextContent(LIMITS_LINE);
-    expect(await screen.findByTestId('kit-limits-line')).toHaveTextContent('AI used today: 12,400 of 400,000 sample tokens');
+    // 12,400 of 400,000 is 3.1%. The line says it as a share and a local time, with no "tokens" and no "UTC".
+    expect(await screen.findByTestId('dz-usage-line')).toHaveTextContent("AI used today: 3% of today's limit. Resets at 7:00 pm.");
+    expect(screen.getByTestId('dz-footer')).not.toHaveTextContent(/token|UTC/i);
+    expect(screen.queryByTestId('kit-limits-line')).toBeNull();
   });
 
   it('is there while the panel is still loading', () => {
@@ -234,7 +299,7 @@ describe('the limits line', () => {
     mountPanel(CLEAR, { limits: () => ({ aiOn: false, usedTokens: 0, dailyLimit: 400_000 }) });
     await screen.findByTestId('dz-clear');
     await waitFor(() => expect(screen.getByTestId('dz-footer').children).toHaveLength(1));
-    expect(screen.queryByTestId('kit-limits-line')).toBeNull();
+    expect(screen.queryByTestId('dz-usage-line')).toBeNull();
     expect(screen.getByTestId('dz-limits-line')).toHaveTextContent(LIMITS_LINE);
     resetPanel();
 
@@ -246,7 +311,8 @@ describe('the limits line', () => {
     });
     await screen.findByTestId('dz-clear');
     await waitFor(() => expect(logged).toHaveBeenCalled());
-    expect(screen.queryByTestId('kit-limits-line')).toBeNull();
+    await waitFor(() => expect(screen.getByTestId('dz-footer').children).toHaveLength(1));
+    expect(screen.queryByTestId('dz-usage-line')).toBeNull();
     expect(document.body).not.toHaveTextContent(RAW);
     expect(screen.getByTestId('dz-limits-line')).toHaveTextContent(LIMITS_LINE);
   });

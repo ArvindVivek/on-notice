@@ -7,22 +7,30 @@
 import type { ReactNode } from 'react';
 import Button from '@atlaskit/button/new';
 import Spinner from '@atlaskit/spinner';
+import { DAY_ZERO_LINE } from '../../../../src/brand';
 import { clockTime, longDate } from '../format';
-import { CheckCircleIcon, ClockIcon } from '../icons';
-import { ErrorState, LoadingState, SampleLimitReached } from '../kit';
+import { CheckCircleIcon, ClockIcon, ErrorIcon } from '../icons';
+import { LoadingState } from '../kit';
+import { FOUR_DETAILS_HELP, FOUR_DETAILS_TITLE } from './CasePanel';
 import { DetailCardsSkeleton } from './DetailCards';
+import { ASK_HINT, ASK_TITLE } from './FollowUp';
+import { SERIOUS_HINT, SERIOUS_TITLE } from './Seriousness';
 
 export const NOT_CHECKED_LINE = 'Not checked yet.';
 export const CLEAR_RESULT = 'No possible side effect found.';
-export const LIMIT_LINE =
-  "On Notice has used today's checking limit. This request is saved and will be checked tomorrow, or when you run a sweep.";
-export const ERROR_LINE = 'On Notice could not check this request just now. It will try again in a few minutes. Nothing was lost.';
+// Each of these two is one message in two parts: what happened, then what happens next.
+const LIMIT_HEAD = "On Notice has used today's checking limit.";
+const LIMIT_NEXT = 'This request is saved and will be checked tomorrow, or when you run a sweep.';
+export const LIMIT_LINE = `${LIMIT_HEAD} ${LIMIT_NEXT}`;
+const ERROR_HEAD = 'On Notice could not check this request just now.';
+const ERROR_NEXT = 'It will try again in a few minutes. Nothing was lost.';
+export const ERROR_LINE = `${ERROR_HEAD} ${ERROR_NEXT}`;
 export const CHECKING_LINE = 'Checking this request. This usually takes a few seconds.';
 
-function Quiet(props: { icon: ReactNode; testId: string; children: ReactNode }) {
+function Quiet(props: { icon: ReactNode; testId: string; tone?: 'danger'; children: ReactNode }) {
   return (
     <div className="dz-quiet" data-testid={props.testId}>
-      <span className="dz-quiet-badge" aria-hidden="true">
+      <span className="dz-quiet-badge" data-tone={props.tone} aria-hidden="true">
         {props.icon}
       </span>
       <div className="dz-quiet-body">{props.children}</div>
@@ -71,22 +79,40 @@ export function Clear(props: { checkedAt: string | undefined; timeZone: string; 
   );
 }
 
-export function LimitReached() {
+/** One message read as a whole (one paragraph, one role), shown as a headline and its small print. */
+function TwoPart(props: { role: 'status' | 'alert'; head: string; next: string }) {
   return (
-    <div className="dz-stack" data-testid="dz-limit">
-      <Quiet icon={<ClockIcon label="" />} testId="dz-limit-line">
-        <p>{LIMIT_LINE}</p>
-      </Quiet>
-      <SampleLimitReached />
-    </div>
+    <p className="dz-quiet-lines" role={props.role}>
+      <span>{props.head}</span> <span>{props.next}</span>
+    </p>
   );
 }
 
+/**
+ * One message, in the panel's own words: what happened, and what happens to this request.
+ * When the limit resets is in the footer line. (The kit's SampleLimitReached said the same
+ * thing a second time under it, in other words, so the panel no longer shows it.)
+ */
+export function LimitReached() {
+  return (
+    <Quiet icon={<ClockIcon label="" />} testId="dz-limit">
+      <TwoPart role="status" head={LIMIT_HEAD} next={LIMIT_NEXT} />
+    </Quiet>
+  );
+}
+
+/**
+ * Drawn in the layout of the other quiet states, starting at the left. The kit's ErrorState
+ * is a centered column, so the panel jumped sideways between an error and every other state.
+ */
 export function Failed(props: { onRetry: () => void }) {
   return (
-    <div data-testid="dz-error">
-      <ErrorState title={ERROR_LINE} onRetry={props.onRetry} />
-    </div>
+    <Quiet icon={<ErrorIcon label="" />} tone="danger" testId="dz-error">
+      <TwoPart role="alert" head={ERROR_HEAD} next={ERROR_NEXT} />
+      <Button onClick={() => props.onRetry()} testId="dz-retry">
+        Try again
+      </Button>
+    </Quiet>
   );
 }
 
@@ -99,9 +125,27 @@ export function QuietSkeleton() {
   );
 }
 
+/** A section that is still loading: its real heading and hint, then bars where its controls will be. */
+function SectionSkeleton(props: { title: string; hint: string; children: ReactNode }) {
+  return (
+    <div className="dz-rule">
+      <div className="dz-section-head">
+        <div>
+          <h2 className="dz-section-title">{props.title}</h2>
+          <p className="dz-section-hint">{props.hint}</p>
+        </div>
+      </div>
+      <div aria-hidden="true">{props.children}</div>
+    </div>
+  );
+}
+
+const bar = (width: number | string, height: number) => <span className="dz-skel" style={{ width, height }} />;
+
 /**
- * A check is running, or a known case is loading: the final case layout, drawn as a skeleton.
- * The clock block and the four cards keep their real frames, colors and labels.
+ * A check is running, or a known case is loading: the final case layout, drawn as a skeleton
+ * from the clock down to the decisions, so nothing below the cards appears from nowhere.
+ * The clock block, the four cards and every section keep their real frames, colors and labels.
  */
 export function CaseSkeleton(props: { checking: boolean }) {
   return (
@@ -126,15 +170,35 @@ export function CaseSkeleton(props: { checking: boolean }) {
             </div>
           ))}
         </div>
+        <p className="dz-clock-note">{DAY_ZERO_LINE}</p>
       </div>
       <div>
         <div className="dz-section-head">
           <div>
-            <h2 className="dz-section-title">The four details</h2>
-            <p className="dz-section-hint">A report counts once it names a patient, a reporter, a reaction and a product.</p>
+            <h2 className="dz-section-title">{FOUR_DETAILS_TITLE}</h2>
+            <p className="dz-section-hint">{FOUR_DETAILS_HELP}</p>
           </div>
         </div>
         <DetailCardsSkeleton />
+      </div>
+      <SectionSkeleton title={SERIOUS_TITLE} hint={SERIOUS_HINT}>
+        <div className="dz-criteria" data-testid="dz-seriousness-skeleton">
+          {[148, 132, 164, 120].map((width) => (
+            <div key={width} className="dz-skel-row">
+              {bar(16, 16)}
+              {bar(width, 12)}
+            </div>
+          ))}
+        </div>
+        <div className="dz-save-row">{bar(124, 32)}</div>
+      </SectionSkeleton>
+      <SectionSkeleton title={ASK_TITLE} hint={ASK_HINT}>
+        <div className="dz-draft-row">{bar(104, 32)}</div>
+      </SectionSkeleton>
+      <div className="dz-rule dz-actions" aria-hidden="true" data-testid="dz-actions-skeleton">
+        {bar(124, 32)}
+        {bar(116, 32)}
+        {bar(184, 32)}
       </div>
     </div>
   );

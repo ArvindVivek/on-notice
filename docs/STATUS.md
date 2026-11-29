@@ -1,32 +1,114 @@
 # On Notice: build status
 
-Updated Sat, Nov 28, 2026. This is the offline core: every work package that needs neither the
-shared kit runtime nor a live Atlassian site. The repo is local only (no remote, nothing pushed).
+Updated Sun, Nov 29, 2026. This is the offline core: every work package that needs neither the
+shared kit runtime nor a live Atlassian site. The repo is pushed to a private GitHub remote
+(`origin`, branch `main`); nothing is deployed.
 
 ## Gate
 
-`npm run gate:offline` (sync-kit check, test, smoke, typecheck, lint, build) after the home page
-polish and the Sweep result fix, on `/opt/homebrew/bin/node` (Sat, Nov 28, 2026). Exit code 0.
+`npm run gate:offline` (sync-kit check, test, smoke, typecheck, lint, build) after the second
+home page polish, on `/opt/homebrew/bin/node` (Sun, Nov 29, 2026). Exit code 0, with the default
+5 s test timeout and no retry.
 
 - Kit: "The vendored kit ... is clean" (`src/kit/KIT_VERSION` is `v0.1.1`; see "Kit v0.1.1 sync")
-- Tests: 862 passed, 8 skipped (870); files 61 passed, 1 skipped (62), and 62 test files are on
+- Tests: 880 passed, 8 skipped (888); files 62 passed, 1 skipped (63), and 63 test files are on
   disk. The skipped file is the live check (`test/live/kitLive.test.ts`, needs `DZ_LIVE_CHECK=1`).
-- Smoke: "smoke: 10/10 checks ok" (acceptance checks 1 to 6 and 8 to 11). Check 1 now reads
+- Smoke: "smoke: 10/10 checks ok" (acceptance checks 1 to 6 and 8 to 11). Check 1 reads
   `sweepResult` once before the queue drains (`pending > 0`) and once after (`pending == 0`).
 - Typecheck: backend and both UIs clean. Lint: 0 warnings. Build: panel and home bundles built.
-- Screens: `node static/panel/scripts/screens.mjs` retook every `docs/screens/panel-*.png`
-  (39 images, 760px wide, 2x); `node static/home/scripts/screens.mjs` retook every
-  `docs/screens/home-*.png` (48 images of 33 scenes, 1200px wide, 2x) with exit 0. Neither is in
-  the gate.
+- Screens: `node static/home/scripts/screens.mjs` retook every `docs/screens/home-*.png`
+  (48 images of 33 scenes, 1200px wide, 2x; 35 changed) with no page or console error;
+  `node static/panel/scripts/screens.mjs` retook every `docs/screens/panel-*.png` (39 images,
+  760px wide, 2x) with exit 0. The panel was not changed: 36 of its images came out byte for
+  byte the same and 3 differ by a few bytes (the spinner frame, the text caret). Neither script
+  is in the gate.
+- Skeletons: `node static/home/scripts/skeletons.mjs` says "the skeleton matches the page" for
+  all 10 checks (Cases before its code arrives, Cases, Sweep, Check quality and Settings, each
+  at 1280 px and 390 px; every part within 1 px). Not in the gate.
 - Contrast, measured on the rendered pages (bar 4.5:1), both PASS:
-  `node static/panel/scripts/contrast.mjs` lowest 5.01:1 (light) and 5.44:1 (dark);
-  `node static/home/scripts/contrast.mjs` 2,398 text runs in 33 scenes, each in both themes,
-  lowest 5.16:1 (light, "Yes, remove them") and 5.47:1 (dark). Disabled controls are not judged
+  `node static/panel/scripts/contrast.mjs` lowest 5.01:1;
+  `node static/home/scripts/contrast.mjs` lowest 5.16:1. Disabled controls are not judged
   (WCAG 1.4.3 leaves them out).
 
-The gate ran on the final tree before the commits were split, and again after the code commits
-with the same numbers.
+The gate ran on the final code tree before the commits were split, and again after the code
+commits with the same numbers. Only the final tree was gated, not each commit on the way.
 The full `npm run gate` still waits on its last step, `forge lint`, which needs the Forge CLI login.
+
+## Second home page polish (Sun, Nov 29, 2026)
+
+Five things the first pass left weak, each judged on the production build in the harness at
+1280 px and 390 px, light and dark. Nothing has run on a site yet.
+
+**Cases: one clean product name.** The Product column mixed names with the customer's own words
+("Pollenward" next to "the gummies" and "the serum"). `productNamed` (`src/ai/aliases.ts`, code
+only, no AI) matches the words to the Settings product list: a name or nickname first, then a
+brand word with the spelling allowance, then a form word; two products that both fit leave the
+next try to pick, and no single answer means no match. `productShown` fills `CaseRow.product`
+with the list's name, or with the customer's words plus `productMatched: false`, and the table
+then shows the words in quotes over "Not on your product list". The verified quote on the case
+and the panel are unchanged. Both the Cases list and the Sweep result go through `toCaseRow`,
+so they agree.
+
+**Sweep: one bar from the click to the end.** The page drew the kit's queue bar, then an
+indeterminate bar, then its own count. It now draws one box (`RunBox`) with one bar (`RunBar`):
+the share of requests checked, 0 at the click, full and green when done, part-filled with a
+warning sign when a run ends with requests unanswered. While the job queues the checks the
+headline is the job's own step line ("Starting the checks: 20 of 40 requests", reworded in
+`src/jobs/sweepJob.ts`), read with `kit.getJob`; job state still holds counts only. The Sweep
+page no longer uses the kit's `JobProgress`.
+
+**Sweep: a refusal moves nothing.** "Already running" and the hourly limit used to add a note
+above the steps. The note now takes the subtitle's place under the title. That slot
+(`.dz-sub-stack`) stacks the subtitle and every refusal sentence in one grid cell, so it is as
+tall as the tallest of them at any width, and the button and the steps stay where they are.
+
+**Skeletons that match their pages.** The Settings skeleton drew two of three cards and the
+Quality one stopped at the table, so both pages grew when the data landed. The skeletons now lay
+out the page's own words, unseen, in the page's own classes (`.dz-ghost::before { content:
+attr(data-text); visibility: hidden }`), and draw one bar per line the browser wraps them to, so
+a skeleton is as tall as its page at every width. The words are CSS content: no text node, so
+nothing for a screen reader, a search or a test to find. Fixed words live in
+`static/home/src/pageText.ts`, which the pages and the skeletons both read; words that depend on
+data use a stand-in of the same length ("00 of 00"). `skeletons.mjs` measures every part of each
+skeleton against the loaded page and exits 1 above 1 px. It also found that the Cases skeleton
+`App` shows before the Cases code arrives had no page head, so the whole page dropped by the
+head's height; it has one now.
+
+**Check quality: even tiles.** The three counts of hits now say "More is better." where the two
+counts of mistakes say "Fewer is better.", so all five tiles have the same four lines. On a
+phone the fifth tile takes the whole last row instead of leaving half a row empty.
+
+**Still weak, judged from the screenshots:**
+
+- Cases at 1200 px: a long product name wraps to three lines ("Fernlight Retinol Night Serum")
+  while Days left has room to spare.
+- On a phone both tables scroll sideways (seven and six columns), and the "Day zero is..." note
+  under the Cases table scrolls with it.
+- `home-sweep-queueing-*`: the headline says "Starting the checks: 20 of 40 requests" over an
+  empty bar. The bar counts finished checks, and none has finished yet; a judge may read the
+  two as disagreeing.
+- Settings for a non-admin: the read-only lock line is added above the cards after the data
+  lands, so that page still moves down by one line. Admins (the judges) do not see it.
+- The skeletons stand for the most common data: Check quality with no run on the site yet, and
+  Cases with the sample data's summary. Other data (a finished site run, a longer deadline
+  sentence) can still differ by a line. A product list longer than four lines does not: the box
+  has a fixed height.
+- Panel: unchanged in this pass. The two leftovers under "Home page polish" still stand (the
+  lone last seriousness option in two cases, and `panel-state-checking-*` drawing the options
+  two across).
+
+**Found on the way (for Main):**
+
+- `CaseRow.productMatched?: boolean` is an additive field on the frozen contract
+  (`src/domain/api.ts`), and `CaseRow.product` now holds the Settings name when one matches.
+- The `dz.sweep` step message changed from "Queuing checks: N of M" to "Starting the checks:
+  N of M requests" because the page shows it as its headline.
+- `toCaseRow` takes an optional `products`; a caller that passes none gets the customer's words
+  unmarked, as before.
+- Kit need, unchanged: `JobProgress` cannot be told to keep one bar across the queue and the
+  work after it, which is why Sweep draws its own. Check quality and Settings still use it.
+- Shell-rule slip: `static/home/scripts/skeletons.mjs` was once edited with a `cd ... && python3`
+  heredoc. Every other edit used the edit tools.
 
 ## Home page polish and the Sweep result fix (Sat, Nov 28, 2026)
 

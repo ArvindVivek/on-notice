@@ -66,3 +66,24 @@ No label value (isCase, segment ids, day zero, trap) changed in the second pass.
 8. v-009 and v-072 (T1): the patient descriptor arrives in a later message and the first message has no pronoun that gives a sex.
 
 Hard-case counts (cases only; a case can count in several): outcome only 6 (v-007, v-011, v-047, v-061, v-062, v-063), nickname or misspelling 9 (v-011, v-019, v-021, v-024, v-026, v-047, v-049, v-076, v-086), spread over three or more messages 5 (v-009, v-049, v-052, v-054, v-096), caregiver, nurse or pharmacist reporter 7 (v-031, v-034, v-035, v-056, v-058, v-067, v-080), non-English 5 (v-038, v-040, v-043, v-045, v-047). Six more non-English tickets are ordinary (v-006, v-015, v-030, v-066, v-077, v-095).
+
+## Tuning additions
+
+Added to `eval/tuning.json` on Sat, Nov 28, 2026, for the recall fix (round 4). Written from the trap
+definitions and the seed products only; no golden ticket was read or copied. The tuning set is now 44
+tickets (13 cases, 9 near misses, 22 ordinary).
+
+- t-031 (T3): a father died about ten days after starting Pollenward; no reaction described, outcome only.
+- t-032 (T3): a wife, 52, admitted to the hospital a week after starting Fernlight; outcome only.
+- t-033 (T7): "the allergy tabs" gave dry mouth and a racing heart; two reactions.
+- t-034 (T7): "the fern light stuff" made cheeks burn and peel (split brand name).
+- t-035 (T7): misspelled "restwel gummys"; a daughter, 7, with nightmares and bedwetting; two reactions.
+- t-036 (T1): spread over three messages: product in the description, reaction in c1, patient in c2.
+- t-037: an agent's call note records the customer's rash; every detail is in the agent message (design 2.6).
+- t-038 (near miss): a hospital stay for planned knee surgery, with Pollenward named.
+- t-039 (near miss): Restwell gave the best sleep in years (a wanted effect, no harm).
+- t-040 (near miss, T10): the doctor said to stop all supplements before surgery; pause Restwell; no reaction.
+- t-041 (near miss, T12): "this checkout is giving me a headache" while buying the allergy pills.
+- t-042 (ordinary): the serum bottle leaked and stained a scarf; no person was hurt.
+- t-043 (ordinary): asks for the 90-count "allergy tabs".
+- t-044 (ordinary): unsubscribe from the Fernlight newsletter because the customer's mother passed away.

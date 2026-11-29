@@ -13,7 +13,8 @@ const load = (f: string): EvalSet => JSON.parse(readFileSync(path(f), 'utf8')) a
 
 const MIX = {
   golden: { total: 100, case: 20, 'near-miss': 15, ordinary: 65, prefix: 'g-' },
-  tuning: { total: 30, case: 6, 'near-miss': 5, ordinary: 19, prefix: 't-' },
+  // 30 from WP3a plus 14 recall additions (t-031 to t-044, eval/REVIEW.md "Tuning additions").
+  tuning: { total: 44, case: 13, 'near-miss': 9, ordinary: 22, prefix: 't-' },
 } as const;
 
 /** Traps that sit on cases; T9 to T12 sit on near-misses (design 5.2). */

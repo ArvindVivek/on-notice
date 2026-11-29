@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import Quality, { ADMIN_ONLY_RUN_MESSAGE } from '../../static/home/src/pages/Quality';
+import Quality, { ADMIN_ONLY_RUN_MESSAGE, measures, proofText } from '../../static/home/src/pages/Quality';
 import { CAREFUL_PROMPT_TEXT, PLAIN_PROMPT_TEXT } from '../../src/ai/promptText';
 import { setInvoke } from '../../static/shared/invoke';
 import type { EvalRow, QualityView } from '../../src/domain/api';
@@ -117,6 +117,55 @@ describe('Check quality: states', () => {
   });
 });
 
+describe('Check quality: the proof, in plain words', () => {
+  it('says what On Notice did and what a one-line prompt did, from the rows', () => {
+    expect(proofText(dayZeroRow(), baselineRow)).toBe(
+      'On Notice found 19 of 20 real cases and gave the right start date for 18. ' +
+        'A one-line prompt on the same AI model found 14, with no start date and no quotes to check.',
+    );
+    // Nothing is claimed that the other row did not lack.
+    expect(proofText(dayZeroRow(), carefulRow)).toBe(
+      'On Notice found 19 of 20 real cases and gave the right start date for 18. A one-line prompt on the same AI model found 17.',
+    );
+    expect(proofText(dayZeroRow({ dayZeroRight: null }), baselineRow)).toBe(
+      'On Notice found 19 of 20 real cases. A one-line prompt on the same AI model found 14, with no start date and no quotes to check.',
+    );
+  });
+
+  it('pairs five numbers with the one-line prompt on the same measure', () => {
+    expect(measures(dayZeroRow(), baselineRow)).toEqual([
+      { label: 'Real cases found', ours: '19 of 20', plain: '14 of 20' },
+      { label: 'Right start date', ours: '18 of 20', plain: 'no date' },
+      { label: 'Quotes checked', ours: '74 of 74', plain: 'no quotes' },
+      { label: 'Traps wrongly cleared', ours: '1 of 11', plain: '5 of 11', fewerIsBetter: true },
+      { label: 'False alarms', ours: '2 of 21', plain: '16 of 30', fewerIsBetter: true },
+    ]);
+    expect(measures(dayZeroRow({ flagged: 0, falseAlarms: 0 }), baselineRow)[4]?.ours).toBe('no flags');
+  });
+
+  it('shows the proof above the table, with each number next to the one-line prompt', async () => {
+    mock({ getQuality: () => view() });
+    render(<Quality />);
+    const proof = await screen.findByRole('region', { name: 'On Notice against a one-line prompt' });
+    expect(within(proof).getByTestId('dz-proof-line')).toHaveTextContent(proofText(dayZeroRow(), baselineRow));
+    const found = proof.querySelector('[data-measure="Real cases found"]') as HTMLElement;
+    expect(within(found).getByText('19 of 20')).toBeInTheDocument();
+    expect(within(found).getByText('One-line prompt: 14 of 20')).toBeInTheDocument();
+    const dated = proof.querySelector('[data-measure="Right start date"]') as HTMLElement;
+    expect(within(dated).getByText('18 of 20')).toBeInTheDocument();
+    expect(within(dated).getByText('One-line prompt: no date')).toBeInTheDocument();
+    expect(proof.querySelectorAll('[data-measure]')).toHaveLength(5);
+    // The two counts of mistakes say which way is good; the three counts of hits do not need to.
+    const traps = proof.querySelector('[data-measure="Traps wrongly cleared"]') as HTMLElement;
+    expect(within(traps).getByText('Fewer is better.')).toBeInTheDocument();
+    expect(within(proof).getAllByText('Fewer is better.')).toHaveLength(2);
+    expect(within(found).queryByText('Fewer is better.')).toBeNull();
+    // The proof comes before the evidence table in reading order.
+    const table = screen.getAllByRole('table')[0] as HTMLElement;
+    expect(proof.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
 describe('Check quality: the table', () => {
   it('shows the columns in the required order and the four rows', async () => {
     mock({ getQuality: () => view() });
@@ -176,6 +225,12 @@ describe('Check quality: the table', () => {
     await user.click(toggle);
     expect(screen.getByText('CAREFUL TEXT HERE')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Hide prompt' })).toHaveAttribute('aria-expanded', 'true');
+    // The prompt opens in a row of its own, the full width, so it cannot squeeze the numbers.
+    const detail = screen.getByTestId('careful-prompt').closest('tr') as HTMLElement;
+    expect(detail).not.toHaveAttribute('data-row');
+    expect(detail.querySelector('td')).toHaveAttribute('colspan', '6');
+    expect(document.querySelectorAll('tr[data-row]')).toHaveLength(4);
+    expect(screen.getByRole('button', { name: 'Hide prompt' })).toHaveAttribute('aria-controls', screen.getByTestId('careful-prompt').id);
   });
 
   it('shows the careful prompt the eval actually sends by default', async () => {
@@ -317,12 +372,22 @@ describe('Check quality: running it on this site', () => {
     await user.hover(wrapper);
     expect(await screen.findByRole('tooltip')).toHaveTextContent(ADMIN_ONLY_RUN_MESSAGE);
     expect(fn).not.toHaveBeenCalledWith('rerunEval', expect.anything());
+    // The reason is also in view, next to the button, without a hover.
+    expect(screen.getByTestId('dz-admin-only-note')).toHaveTextContent(ADMIN_ONLY_RUN_MESSAGE);
   });
 
   it('disables Run again for a non-admin when the site has a row', async () => {
     mock({ getQuality: () => view({ isAdmin: false, site: dayZeroRow() }) });
     render(<Quality />);
     expect(await screen.findByRole('button', { name: 'Run again' })).toBeDisabled();
+    expect(screen.getByTestId('dz-admin-only-note')).toHaveTextContent(ADMIN_ONLY_RUN_MESSAGE);
+  });
+
+  it('shows an admin no admin-only note', async () => {
+    mock({ getQuality: () => view() });
+    render(<Quality />);
+    expect(await screen.findByRole('button', { name: 'Run it on this site' })).toBeEnabled();
+    expect(screen.queryByTestId('dz-admin-only-note')).toBeNull();
   });
 
   it('logs and explains an invoke failure when starting', async () => {

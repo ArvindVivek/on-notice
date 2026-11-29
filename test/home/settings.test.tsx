@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import Settings, { productsToText, textToProducts } from '../../static/home/src/pages/Settings';
+import Settings, { READ_ONLY_MESSAGE, productsToText, textToProducts } from '../../static/home/src/pages/Settings';
 import { setInvoke } from '../../static/shared/invoke';
 
 const SAVED = {
@@ -22,7 +22,7 @@ type Handlers = Record<string, (payload?: Record<string, unknown>) => unknown>;
 
 function mock(handlers: Handlers = {}) {
   const all: Handlers = {
-    getSettings: () => ({ ...SAVED, sampleCount: 40 }),
+    getSettings: () => ({ ...SAVED, sampleCount: 40, canEdit: true }),
     listProjects: () => [
       { key: 'SUP', name: 'Calder Support' },
       { key: 'HELP', name: 'Help Desk' },
@@ -75,7 +75,7 @@ describe('Settings page', () => {
     mock({
       getSettings: () => {
         if (fail) throw new Error('raw: kvs down');
-        return { ...SAVED, sampleCount: 0 };
+        return { ...SAVED, sampleCount: 0, canEdit: true };
       },
     });
     const user = userEvent.setup();
@@ -214,7 +214,7 @@ describe('Settings page', () => {
   it('adds sample data with progress, then refreshes the count', async () => {
     let count = 0;
     mock({
-      getSettings: () => ({ ...SAVED, sampleCount: count }),
+      getSettings: () => ({ ...SAVED, sampleCount: count, canEdit: true }),
       addSampleData: () => ({ jobId: 'seed-1' }),
       'kit.getJob': () => {
         count = 40;
@@ -230,10 +230,44 @@ describe('Settings page', () => {
   });
 
   it('asks for a saved project before adding sample data', async () => {
-    mock({ getSettings: () => ({ ...SAVED, projectKey: null, sampleCount: 0 }) });
+    mock({ getSettings: () => ({ ...SAVED, projectKey: null, sampleCount: 0, canEdit: true }) });
     render(<Settings />);
     expect(await screen.findByRole('button', { name: 'Add sample data' })).toBeDisabled();
     expect(screen.getByText('Pick and save a service project to add sample data.')).toBeInTheDocument();
     expect(screen.getByTestId('dz-disclosure')).toHaveTextContent('The text of requests and comments in the project you pick goes to Anthropic');
+  });
+
+  it('shows every control read-only to a person who is not an admin', async () => {
+    const fn = mock({ getSettings: () => ({ ...SAVED, sampleCount: 40, canEdit: false }) });
+    const user = userEvent.setup();
+    render(<Settings />);
+    expect(await screen.findByTestId('dz-read-only')).toHaveTextContent(READ_ONLY_MESSAGE);
+    // The values stay visible.
+    expect(screen.getByLabelText('Service project')).toHaveValue('SUP');
+    for (const label of ['Service project', 'Reporting rules', 'Product type', 'Time zone']) {
+      expect(screen.getByLabelText(label)).toBeDisabled();
+    }
+    expect(screen.getByLabelText('Products and nicknames')).toHaveAttribute('readonly');
+    expect(screen.getByRole('button', { name: 'Save settings' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Add sample data' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Remove sample data' })).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: 'Use AI' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Advanced' }));
+    for (const radio of screen.getAllByRole('radio')) expect(radio).toBeDisabled();
+    expect(fn).not.toHaveBeenCalledWith('saveSettings', expect.anything());
+  });
+
+  it('stays read-only when the answer does not say the person can edit', async () => {
+    mock({ getSettings: () => ({ ...SAVED, sampleCount: 0 }) });
+    render(<Settings />);
+    expect(await screen.findByTestId('dz-read-only')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save settings' })).toBeDisabled();
+  });
+
+  it('shows no read-only note to an admin', async () => {
+    mock();
+    render(<Settings />);
+    expect(await screen.findByLabelText('Service project')).toBeEnabled();
+    expect(screen.queryByTestId('dz-read-only')).toBeNull();
   });
 });

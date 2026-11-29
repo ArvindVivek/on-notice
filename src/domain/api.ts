@@ -94,7 +94,7 @@ export interface HomeApi {
   }>;
   getQuality(): Promise<QualityView>;
   rerunEval(): Promise<{ jobId: string } | { refused: 'already-today' | 'no-project' }>; // backs both "Run it on this site" and "Run again"
-  getSettings(): Promise<Settings & { sampleCount: number }>;
+  getSettings(): Promise<Settings & { sampleCount: number; canEdit: boolean }>; // canEdit: Jira admin or project admin (saveSettings and sample data need it)
   saveSettings(p: Settings): Promise<Settings>;
   listProjects(): Promise<{ key: string; name: string }[]>;
   addSampleData(): Promise<{ jobId: string }>;

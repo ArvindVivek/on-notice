@@ -9,7 +9,7 @@ import { DEMO_TIMELINE_PROPERTY } from '../../src/jira/properties';
 import { registerJobs } from '../../src/jobs/register';
 import { sweepRunKey } from '../../src/jobs/sweepJob';
 import { setJiraClient } from '../../src/platform/jira';
-import { createHomeResolver, homeHandlers } from '../../src/resolvers/home';
+import { ADMIN_ONLY_MESSAGE, VISIBILITY_FAILED_MESSAGE, createHomeResolver, homeHandlers } from '../../src/resolvers/home';
 import { upsertCase } from '../../src/store/cases';
 import { insertEvalRun } from '../../src/store/evalRuns';
 import { defaultSettings, getSettings, saveSettings } from '../../src/store/settings';
@@ -29,6 +29,7 @@ const jobsOf = (type: string) => s.f.kit.jobs.filter((j) => j.type === type);
 
 describe('listCases', () => {
   it('filters by status and sorts by due date, with computed days left and in review', async () => {
+    for (const key of ['CF-2', 'CF-3', 'CF-4']) s.f.jira.addIssue({ key, created: DAY_ZERO });
     await upsertCase(caseRecord({ id: '1', issueKey: 'CF-1', status: 'valid', dayZeroAt: DAY_ZERO, dueDate: '2026-12-24', dueIfSerious: '2026-12-24', body: bodyValid() }));
     await upsertCase(caseRecord({ id: '2', issueKey: 'CF-2', status: 'valid', dayZeroAt: DAY_ZERO, dueDate: '2026-12-16', dueIfSerious: '2026-12-16', body: bodyValid() }));
     await upsertCase(caseRecord({ id: '3', issueKey: 'CF-3', status: 'not-a-case' }));
@@ -94,6 +95,7 @@ describe('startSweep', () => {
     // Nothing recorded yet for an unknown run.
     expect(await homeHandlers.sweepResult({ jobId: 'job-404' }, ctx)).toEqual({ checked: 0, cases: [] });
 
+    for (const key of ['CF-2', 'CF-3', 'CF-5']) s.f.jira.addIssue({ key, created: DAY_ZERO });
     await s.f.kvs.set(sweepRunKey(started.jobId), { screenJobIds: [], issueKeys: ['CF-1', 'CF-2', 'CF-5'], capped: false, startedAt: NOW });
     await flagCase({ id: '1', issueKey: 'CF-1', status: 'valid', dayZeroAt: '2026-12-08T15:00:00.000Z', body: bodyValid() });
     const earlyBody = bodyValid();
@@ -213,7 +215,7 @@ describe('settings', () => {
       sampleDates: 'shifted',
     });
     expect(await getSettings()).toEqual(saved);
-    expect(await homeHandlers.getSettings(undefined, ctx)).toEqual({ ...saved, sampleCount: 0 });
+    expect(await homeHandlers.getSettings(undefined, ctx)).toEqual({ ...saved, sampleCount: 0, canEdit: true });
 
     const bad = (over: Partial<Settings>) => homeHandlers.saveSettings({ ...saved, ...over }, ctx);
     await expect(bad({ mode: 'mars' as never })).rejects.toThrow('mode');
@@ -278,6 +280,125 @@ describe('sample data', () => {
     await saveSettings({ ...defaultSettings(), projectKey: 'CF', sampleDates: 'real' });
     await homeHandlers.addSampleData(undefined, ctx);
     expect(jobsOf('dz.seed')[0]?.payload).toEqual({ demoTimeline: false });
+  });
+});
+
+describe('visibility: only requests the person can browse', () => {
+  const user = () => s.f.jira.actingAccountId;
+
+  async function twoCases(): Promise<void> {
+    s.f.jira.addIssue({ key: 'CF-2', created: DAY_ZERO });
+    await flagCase({ id: '1', issueKey: 'CF-1', status: 'valid', dayZeroAt: '2026-12-08T15:00:00.000Z', body: bodyValid() });
+    // CF-2 has the earlier day zero, so it would be the "earliest" entry if it leaked.
+    const hiddenBody = bodyValid();
+    hiddenBody.details.patient.quote = 'HIDDEN-QUOTE';
+    hiddenBody.dayZero = { at: DAY_ZERO, segmentId: 'desc' };
+    await upsertCase(caseRecord({ id: '2', issueKey: 'CF-2', summary: 'HIDDEN-SUMMARY', status: 'valid', dayZeroAt: DAY_ZERO, body: hiddenBody }));
+  }
+
+  it('never returns a hidden request from listCases or sweepResult, in rows, counts, earliest or quotes', async () => {
+    await twoCases();
+    s.f.jira.denyView(user(), 'CF-2');
+    for (const filter of ['open', 'confirmed', 'not-a-case', 'all'] as const) {
+      const rows = await homeHandlers.listCases({ filter }, ctx);
+      expect(rows.map((r) => r.issueKey)).not.toContain('CF-2');
+      expect(JSON.stringify(rows)).not.toContain('HIDDEN');
+    }
+    expect((await homeHandlers.listCases({ filter: 'all' }, ctx)).map((r) => r.issueKey)).toEqual(['CF-1']);
+
+    const started = (await homeHandlers.startSweep(undefined, ctx)) as { jobId: string };
+    await s.f.kvs.set(sweepRunKey(started.jobId), { screenJobIds: [], issueKeys: ['CF-1', 'CF-2'], capped: false, startedAt: NOW });
+    const r = await homeHandlers.sweepResult({ jobId: started.jobId }, ctx);
+    expect(r.checked).toBe(1);
+    expect(r.cases.map((c) => c.issueKey)).toEqual(['CF-1']);
+    expect(r.earliest?.issueKey).toBe('CF-1');
+    expect(JSON.stringify(r)).not.toContain('HIDDEN');
+    expect(JSON.stringify(r)).not.toContain('CF-2');
+
+    // The check runs as the user, never as the app.
+    const checks = s.f.jira.calls.filter((c) => c.path === '/rest/api/3/issue/bulkfetch');
+    expect(checks.length).toBeGreaterThan(0);
+    expect(checks.every((c) => c.as === 'user')).toBe(true);
+  });
+
+  it('fails closed: a check error returns no rows, a plain KitUserError, and a console-only log', async () => {
+    await twoCases();
+    const started = (await homeHandlers.startSweep(undefined, ctx)) as { jobId: string };
+    await s.f.kvs.set(sweepRunKey(started.jobId), { screenJobIds: [], issueKeys: ['CF-1', 'CF-2'], capped: false, startedAt: NOW });
+    s.f.jira.failBulkFetchWith = 503;
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const list = homeHandlers.listCases({ filter: 'all' }, ctx);
+    await expect(list).rejects.toMatchObject({ name: 'KitUserError', message: VISIBILITY_FAILED_MESSAGE });
+    const sweep = homeHandlers.sweepResult({ jobId: started.jobId }, ctx);
+    await expect(sweep).rejects.toMatchObject({ name: 'KitUserError', message: VISIBILITY_FAILED_MESSAGE });
+    expect(log).toHaveBeenCalled();
+    log.mockRestore();
+  });
+
+  it('checks in batches of at most 100 keys', async () => {
+    for (let n = 2; n <= 150; n++) {
+      s.f.jira.addIssue({ key: `CF-${n}`, created: DAY_ZERO });
+      await upsertCase(caseRecord({ id: String(n), issueKey: `CF-${n}` }));
+    }
+    s.f.jira.denyView(user(), 'CF-150');
+    const rows = await homeHandlers.listCases({ filter: 'all' }, ctx);
+    expect(rows).toHaveLength(148);
+    expect(rows.map((r) => r.issueKey)).not.toContain('CF-150');
+    const batches = s.f.jira.calls.filter((c) => c.path === '/rest/api/3/issue/bulkfetch');
+    expect(batches.map((c) => (c.body as { issueIdsOrKeys: string[] }).issueIdsOrKeys.length)).toEqual([100, 49]);
+  });
+});
+
+describe('admin: settings and sample data', () => {
+  const ADMIN_ONLY = { name: 'KitUserError', message: ADMIN_ONLY_MESSAGE };
+  const nonAdmin = () => s.f.jira.siteAdmins.clear();
+
+  it('refuses a person who is neither a Jira admin nor a project admin, and changes nothing', async () => {
+    nonAdmin();
+    const before = await getSettings();
+    await expect(homeHandlers.saveSettings({ ...before, mode: 'eu-medicine' }, ctx)).rejects.toMatchObject(ADMIN_ONLY);
+    await expect(homeHandlers.addSampleData(undefined, ctx)).rejects.toMatchObject(ADMIN_ONLY);
+    await expect(homeHandlers.removeSampleData(undefined, ctx)).rejects.toMatchObject(ADMIN_ONLY);
+    expect(await getSettings()).toEqual(before);
+    expect(jobsOf('dz.seed')).toHaveLength(0);
+    expect((await homeHandlers.getSettings(undefined, ctx)).canEdit).toBe(false);
+    // The admin check comes before validation, so bad input gets the same answer.
+    await expect(homeHandlers.saveSettings({ ...before, mode: 'mars' as never }, ctx)).rejects.toMatchObject(ADMIN_ONLY);
+  });
+
+  it('lets a Jira admin save', async () => {
+    const before = await getSettings();
+    expect((await homeHandlers.getSettings(undefined, ctx)).canEdit).toBe(true);
+    expect(await homeHandlers.saveSettings({ ...before, mode: 'eu-medicine' }, ctx)).toMatchObject({ mode: 'eu-medicine' });
+    const checks = s.f.jira.calls.filter((c) => c.path.startsWith('/rest/api/3/mypermissions'));
+    expect(checks.every((c) => c.as === 'user')).toBe(true);
+  });
+
+  it('lets a project admin on the configured project save, but not move Day Zero to a project they do not run', async () => {
+    nonAdmin();
+    s.f.jira.projectAdmins.add(`${s.f.jira.actingAccountId}|CF`);
+    const before = await getSettings();
+    expect((await homeHandlers.getSettings(undefined, ctx)).canEdit).toBe(true);
+    expect(await homeHandlers.saveSettings({ ...before, mode: 'eu-medicine' }, ctx)).toMatchObject({ projectKey: 'CF', mode: 'eu-medicine' });
+    await expect(homeHandlers.saveSettings({ ...before, projectKey: 'SUP' }, ctx)).rejects.toMatchObject(ADMIN_ONLY);
+    expect((await getSettings()).projectKey).toBe('CF');
+  });
+
+  it('allows only a Jira admin when no project is configured yet', async () => {
+    nonAdmin();
+    s.f.jira.projectAdmins.add(`${s.f.jira.actingAccountId}|CF`);
+    await saveSettings({ ...defaultSettings(), projectKey: null });
+    await expect(homeHandlers.saveSettings({ ...defaultSettings(), projectKey: 'CF' }, ctx)).rejects.toMatchObject(ADMIN_ONLY);
+  });
+
+  it('fails closed when the permission check errors', async () => {
+    setJiraClient(async (req) => (req.path.startsWith('/rest/api/3/mypermissions') ? Promise.reject(new Error('network')) : s.f.jira.client(req)));
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await expect(homeHandlers.saveSettings(await getSettings(), ctx)).rejects.toMatchObject(ADMIN_ONLY);
+    expect((await homeHandlers.getSettings(undefined, ctx)).canEdit).toBe(false);
+    expect(log).toHaveBeenCalled();
+    log.mockRestore();
   });
 });
 

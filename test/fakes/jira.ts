@@ -11,6 +11,9 @@
  *        (honors `project = X`, `labels = x`, `labels != x` / `labels not in (x)`, and ORDER BY created ASC|DESC)
  * - GET  /rest/api/3/project/search  -> { values: [{ key, name }] }
  * - GET  /rest/api/3/mypermissions?issueKey=K&permissions=BROWSE_PROJECTS -> { permissions: { BROWSE_PROJECTS: { havePermission } } }
+ *        (also ADMINISTER, and ADMINISTER_PROJECTS with projectKey=P, from `siteAdmins` and `projectAdmins`)
+ * - POST /rest/api/3/issue/bulkfetch   { issueIdsOrKeys (max 100) } -> { issues: [{ id, key, fields }], issueErrors }
+ *        (a `user` call lists denied issues under issueErrors, like a missing one)
  *
  * Comment and description bodies are ADF; `adf(text)` builds one paragraph per line.
  */
@@ -82,6 +85,12 @@ export interface FakeJira {
   actingAccountId: string;
   /** Next POST to the JSM comment route fails with this status (once). */
   failNextCommentWith: number | null;
+  /** Every bulk fetch fails with this status while set (default null). */
+  failBulkFetchWith: number | null;
+  /** Accounts with the global ADMINISTER permission (default: the default acting account). */
+  siteAdmins: Set<string>;
+  /** `${accountId}|${projectKey}` pairs with ADMINISTER_PROJECTS (default: none). */
+  projectAdmins: Set<string>;
 }
 
 export function createFakeJira(opts: { now?: () => string } = {}): FakeJira {
@@ -103,6 +112,9 @@ export function createFakeJira(opts: { now?: () => string } = {}): FakeJira {
     appAccountId: 'app-dayzero',
     actingAccountId: 'user-1',
     failNextCommentWith: null,
+    failBulkFetchWith: null,
+    siteAdmins: new Set(['user-1']),
+    projectAdmins: new Set(),
     addIssue(p) {
       const projectKey = p.key.split('-')[0]!;
       if (!projects.some((x) => x.key === projectKey)) projects.push({ key: projectKey, name: `${projectKey} support` });
@@ -152,6 +164,21 @@ export function createFakeJira(opts: { now?: () => string } = {}): FakeJira {
       const parts = pathOnly!.split('/').filter(Boolean).map(decodeURIComponent);
       // ['rest', 'api', '3', 'issue', key, ...]
       if (parts[0] !== 'rest') return json(404);
+
+      if (parts[1] === 'api' && parts[3] === 'issue' && parts[4] === 'bulkfetch' && req.method === 'POST') {
+        if (fake.failBulkFetchWith !== null) return json(fake.failBulkFetchWith);
+        const body = req.body as { issueIdsOrKeys: string[] };
+        if (body.issueIdsOrKeys.length > 100) return json(400, { errorMessages: ['Too many issues'] });
+        const out: { id: string; key: string; fields: { summary: string } }[] = [];
+        const issueErrors: { issueIdOrKey: string }[] = [];
+        for (const k of body.issueIdsOrKeys) {
+          const issue = find(k);
+          const hidden = !issue || (req.as === 'user' && denied.has(`${fake.actingAccountId}|${issue.key}`));
+          if (hidden) issueErrors.push({ issueIdOrKey: k });
+          else out.push({ id: issue.id, key: issue.key, fields: { summary: issue.fields.summary } });
+        }
+        return json(200, { issues: out, issueErrors });
+      }
 
       if (parts[1] === 'api' && parts[3] === 'issue' && parts[4]) {
         const issue = find(parts[4]);
@@ -229,9 +256,18 @@ export function createFakeJira(opts: { now?: () => string } = {}): FakeJira {
       }
 
       if (parts[1] === 'api' && parts[3] === 'mypermissions' && req.method === 'GET') {
-        const key = q.get('issueKey') ?? '';
-        const have = Boolean(find(key)) && !denied.has(`${fake.actingAccountId}|${key}`);
-        return json(200, { permissions: { BROWSE_PROJECTS: { havePermission: have } } });
+        const wanted = (q.get('permissions') ?? '').split(',');
+        const permissions: Record<string, { havePermission: boolean }> = {};
+        if (wanted.includes('BROWSE_PROJECTS')) {
+          const key = q.get('issueKey') ?? '';
+          permissions.BROWSE_PROJECTS = { havePermission: Boolean(find(key)) && !denied.has(`${fake.actingAccountId}|${key}`) };
+        }
+        if (wanted.includes('ADMINISTER')) permissions.ADMINISTER = { havePermission: fake.siteAdmins.has(fake.actingAccountId) };
+        if (wanted.includes('ADMINISTER_PROJECTS')) {
+          const project = q.get('projectKey') ?? '';
+          permissions.ADMINISTER_PROJECTS = { havePermission: fake.projectAdmins.has(`${fake.actingAccountId}|${project}`) };
+        }
+        return json(200, { permissions });
       }
 
       return json(404);

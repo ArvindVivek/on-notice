@@ -2,6 +2,10 @@
  * Resolvers for the global page (HomeApi, src/domain/api.ts): Cases, Sweep, Check quality
  * and Settings. No AI here. The only things that start AI work are the jobs these
  * resolvers enqueue: a sweep (screens requests) and `rerunEval` (the on-site quality run).
+ *
+ * Access: every handler that returns issue data filters it to the requests the person
+ * can browse (`visibleIssueKeys`, run as the user), and fails closed. Settings and
+ * sample data changes need a Jira admin or a project admin (`canAdministerDayZero`).
  */
 import reference from '../../eval/reference-result.json';
 import { recordToRow } from '../../eval/score';
@@ -11,6 +15,7 @@ import type { CaseRecord } from '../domain/types';
 import { EVAL_SET_ID, enqueueEval } from '../jobs/evalJob';
 import { enqueueSeed } from '../jobs/seedJob';
 import { enqueueSweep, getSweepRun, sweepKey } from '../jobs/sweepJob';
+import { canAdministerDayZero, visibleIssueKeys } from '../jira/access';
 import { siteId } from '../platform/context';
 import { jiraOk } from '../platform/jira';
 import { canRerun, getJob, kitUserError } from '../platform/kit';
@@ -52,6 +57,35 @@ const PRODUCT_TYPES: readonly Settings['productType'][] = ['supplement', 'otc-dr
 const SAMPLE_DATES: readonly Settings['sampleDates'][] = ['shifted', 'real'];
 const FILTERS: readonly CaseFilter[] = ['open', 'confirmed', 'not-a-case', 'all'];
 
+export const ADMIN_ONLY_MESSAGE = 'Only a Jira admin can change Day Zero settings.';
+export const VISIBILITY_FAILED_MESSAGE = 'Day Zero could not check which requests you can see. Try again.';
+
+/**
+ * The person's visible subset of `keys`. Fails closed: if Jira cannot answer, nothing is
+ * returned and the page shows its themed error state; the cause goes to the console.
+ */
+async function visibleOrFail(keys: readonly string[]): Promise<Set<string>> {
+  if (keys.length === 0) return new Set();
+  try {
+    return await visibleIssueKeys(keys);
+  } catch (err) {
+    console.error('day-zero: could not check request visibility', err instanceof Error ? err.message : String(err));
+    throw kitUserError(VISIBILITY_FAILED_MESSAGE);
+  }
+}
+
+/** The configured project, plus `nextProjectKey` when Settings switch to another one. */
+async function adminProjectKeys(nextProjectKey?: string | null): Promise<string[]> {
+  const { projectKey } = await getSettings();
+  // With no project configured yet, only a Jira admin may pick one.
+  if (!projectKey) return [];
+  return nextProjectKey && nextProjectKey !== projectKey ? [projectKey, nextProjectKey] : [projectKey];
+}
+
+async function requireAdmin(nextProjectKey?: string | null): Promise<void> {
+  if (!(await canAdministerDayZero(await adminProjectKeys(nextProjectKey)))) throw kitUserError(ADMIN_ONLY_MESSAGE);
+}
+
 async function isActive(ref: JobRef | undefined): Promise<boolean> {
   if (!ref) return false;
   const job = await getJob(ref.jobId);
@@ -92,7 +126,9 @@ function parseSettings(p: Settings): Settings {
 export const homeHandlers: { [K in keyof HomeApi]: (p: Parameters<HomeApi[K]>[0], ctx: ResolverCtx) => ReturnType<HomeApi[K]> } = {
   async listCases(p) {
     const filter = FILTERS.find((f) => f === p?.filter) ?? 'open';
-    return toCaseRows(await listCases(filter));
+    const all = await listCases(filter);
+    const visible = await visibleOrFail(all.map((c) => c.issueKey));
+    return toCaseRows(all.filter((c) => visible.has(c.issueKey)));
   },
 
   async startSweep() {
@@ -117,12 +153,14 @@ export const homeHandlers: { [K in keyof HomeApi]: (p: Parameters<HomeApi[K]>[0]
   async sweepResult(p) {
     const run = typeof p?.jobId === 'string' ? await getSweepRun(p.jobId) : null;
     if (!run) return { checked: 0, cases: [] };
-    const keys = new Set(run.issueKeys);
+    // Filter first: the count, the rows, the earliest entry and its quote cover only
+    // requests this person can browse.
+    const keys = await visibleOrFail(run.issueKeys);
     const found = (await listCases('all')).filter((c) => keys.has(c.issueKey));
     const cases = await toCaseRows(found);
     const started = found.filter((c) => c.dayZeroAt !== null).sort((a, b) => Date.parse(a.dayZeroAt!) - Date.parse(b.dayZeroAt!))[0];
     return {
-      checked: run.issueKeys.length,
+      checked: run.issueKeys.filter((k) => keys.has(k)).length,
       cases,
       ...(started?.dayZeroAt ? { earliest: { issueKey: started.issueKey, dayZero: started.dayZeroAt, quote: earliestQuote(started) } } : {}),
     };
@@ -158,10 +196,17 @@ export const homeHandlers: { [K in keyof HomeApi]: (p: Parameters<HomeApi[K]>[0]
   },
 
   async getSettings() {
-    return { ...(await getSettings()), sampleCount: await countBySeedTag(SAMPLE_SEED_TAG) };
+    const settings = await getSettings();
+    return {
+      ...settings,
+      sampleCount: await countBySeedTag(SAMPLE_SEED_TAG),
+      canEdit: await canAdministerDayZero(settings.projectKey ? [settings.projectKey] : []),
+    };
   },
 
   async saveSettings(p) {
+    // The admin check comes first, so a person who may not save learns nothing from validation.
+    await requireAdmin(typeof p?.projectKey === 'string' ? p.projectKey.trim() : null);
     const clean = parseSettings(p);
     try {
       return await saveSettings(clean);
@@ -189,12 +234,14 @@ export const homeHandlers: { [K in keyof HomeApi]: (p: Parameters<HomeApi[K]>[0]
   },
 
   async addSampleData() {
+    await requireAdmin();
     const { projectKey, sampleDates } = await getSettings();
     if (!projectKey) throw kitUserError('Choose a project in Settings before adding sample data.');
     return enqueueSeed({ demoTimeline: sampleDates === 'shifted' });
   },
 
   async removeSampleData() {
+    await requireAdmin();
     const { removed } = await removeSampleRequests();
     const cases = await deleteBySeedTag(SAMPLE_SEED_TAG);
     return { removed, cases };

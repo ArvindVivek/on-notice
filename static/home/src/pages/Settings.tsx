@@ -1,12 +1,14 @@
 /**
  * The Settings tab (design 1.3 E): project, rules, product type, time zone, products and
  * nicknames, the Use AI switch with what is sent outside Atlassian, sample data, and an
- * Advanced section (collapsed) for the sample dates choice.
+ * Advanced section (collapsed) for the sample dates choice. A person who is not a Jira
+ * admin or project admin (`canEdit` false) sees every control read-only.
  */
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import Button from '@atlaskit/button/new';
 import ChevronDownIcon from '@atlaskit/icon/core/chevron-down';
 import ChevronRightIcon from '@atlaskit/icon/core/chevron-right';
+import SectionMessage from '@atlaskit/section-message';
 import Toggle from '@atlaskit/toggle';
 import { ErrorState, JobProgress, LoadingState } from '@kit/ui';
 import type { Settings as SettingsData } from '../../../../src/domain/api';
@@ -111,7 +113,11 @@ type Loaded = {
   projects: Project[];
   /** null when the resolver could not say; the switch is then shown but disabled. */
   aiEnabled: boolean | null;
+  /** Jira admin or project admin. Everyone else sees the settings read-only. */
+  canEdit: boolean;
 };
+
+export const READ_ONLY_MESSAGE = 'Only a Jira admin can change Day Zero settings. You can still see them here.';
 type Load = { state: 'loading' } | { state: 'error' } | { state: 'ready'; data: Loaded };
 
 export default function Settings() {
@@ -139,12 +145,13 @@ export default function Settings() {
       setLoad({ state: 'error' });
       return;
     }
-    const { sampleCount, ...saved } = settings.data;
+    const { sampleCount, canEdit, ...saved } = settings.data;
     setDraft(saved);
     setProductsText(productsToText(saved.products));
     setLoad({
       state: 'ready',
-      data: { saved, sampleCount, projects: projects.data, aiEnabled: ai.ok ? ai.data.enabled : null },
+      // Read-only unless the resolver says yes: a missing answer never unlocks the controls.
+      data: { saved, sampleCount, projects: projects.data, aiEnabled: ai.ok ? ai.data.enabled : null, canEdit: canEdit === true },
     });
   }, []);
 
@@ -157,7 +164,8 @@ export default function Settings() {
   }
   if (load.state === 'loading' || !draft) return <LoadingState layout="detail" rows={4} />;
 
-  const { saved, sampleCount, projects, aiEnabled } = load.data;
+  const { saved, sampleCount, projects, aiEnabled, canEdit } = load.data;
+  const readOnly = !canEdit;
   const patch = (change: Partial<SettingsData>) => {
     setDraft({ ...draft, ...change });
     setSave('idle');
@@ -228,6 +236,13 @@ export default function Settings() {
 
   return (
     <div>
+      {readOnly ? (
+        <div data-testid="dz-read-only" style={{ margin: '16px 0' }}>
+          <SectionMessage appearance="information">
+            <p>{READ_ONLY_MESSAGE}</p>
+          </SectionMessage>
+        </div>
+      ) : null}
       <Section title="Service project">
         <Field
           id="dz-project"
@@ -237,6 +252,7 @@ export default function Settings() {
           <select
             id="dz-project"
             style={inputStyle}
+            disabled={readOnly}
             value={draft.projectKey ?? ''}
             onChange={(e) => patch({ projectKey: e.target.value || null })}
           >
@@ -252,7 +268,7 @@ export default function Settings() {
 
       <Section title="Rules">
         <Field id="dz-mode" label="Reporting rules">
-          <select id="dz-mode" style={inputStyle} value={draft.mode} onChange={(e) => patch({ mode: e.target.value as SettingsData['mode'] })}>
+          <select id="dz-mode" style={inputStyle} disabled={readOnly} value={draft.mode} onChange={(e) => patch({ mode: e.target.value as SettingsData['mode'] })}>
             {RULES.map((r) => (
               <option key={r.value} value={r.value}>
                 {r.label}
@@ -264,6 +280,7 @@ export default function Settings() {
           <select
             id="dz-product-type"
             style={inputStyle}
+            disabled={readOnly}
             value={draft.productType}
             onChange={(e) => patch({ productType: e.target.value as SettingsData['productType'] })}
           >
@@ -275,7 +292,7 @@ export default function Settings() {
           </select>
         </Field>
         <Field id="dz-time-zone" label="Time zone" help="Used to decide which day a message arrived on.">
-          <select id="dz-time-zone" style={inputStyle} value={draft.timeZone} onChange={(e) => patch({ timeZone: e.target.value })}>
+          <select id="dz-time-zone" style={inputStyle} disabled={readOnly} value={draft.timeZone} onChange={(e) => patch({ timeZone: e.target.value })}>
             {timeZones(draft.timeZone).map((z) => (
               <option key={z} value={z}>
                 {z}
@@ -292,6 +309,7 @@ export default function Settings() {
             id="dz-products"
             style={inputStyle}
             rows={5}
+            readOnly={readOnly}
             value={productsText}
             onChange={(e) => {
               setProductsText(e.target.value);
@@ -300,7 +318,7 @@ export default function Settings() {
           />
         </Field>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <Button appearance="primary" isDisabled={!dirty || save === 'saving'} onClick={() => void onSave()}>
+          <Button appearance="primary" isDisabled={readOnly || !dirty || save === 'saving'} onClick={() => void onSave()}>
             Save settings
           </Button>
           {save === 'saved' ? <span role="status">Saved.</span> : null}
@@ -314,7 +332,7 @@ export default function Settings() {
           <Toggle
             id={AI_SWITCH_ID}
             isChecked={aiEnabled === true}
-            isDisabled={aiEnabled === null || aiBusy}
+            isDisabled={readOnly || aiEnabled === null || aiBusy}
             onChange={(e) => void onToggleAi(e.target.checked)}
           />
           <label htmlFor={AI_SWITCH_ID} style={{ fontWeight: 600 }}>
@@ -343,14 +361,14 @@ export default function Settings() {
             : `${sampleCount} sample ${sampleCount === 1 ? 'request' : 'requests'} on this site.`}
         </p>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <Button isDisabled={!saved.projectKey || sampleBusy || addJob !== null} onClick={() => void onAddSample()}>
+          <Button isDisabled={readOnly || !saved.projectKey || sampleBusy || addJob !== null} onClick={() => void onAddSample()}>
             Add sample data
           </Button>
-          <Button isDisabled={sampleCount === 0 || sampleBusy} onClick={() => setConfirmRemove(true)}>
+          <Button isDisabled={readOnly || sampleCount === 0 || sampleBusy} onClick={() => setConfirmRemove(true)}>
             Remove sample data
           </Button>
         </div>
-        {!saved.projectKey ? <p style={{ margin: '8px 0 0' }}>Pick and save a service project to add sample data.</p> : null}
+        {!saved.projectKey && !readOnly ? <p style={{ margin: '8px 0 0' }}>Pick and save a service project to add sample data.</p> : null}
         {confirmRemove ? (
           <div role="alertdialog" aria-label="Remove sample data" style={{ margin: '12px 0' }}>
             <p style={{ margin: '0 0 8px' }}>
@@ -407,6 +425,7 @@ export default function Settings() {
                     name="dz-sample-dates"
                     value={o.value}
                     checked={draft.sampleDates === o.value}
+                    disabled={readOnly}
                     onChange={() => patch({ sampleDates: o.value })}
                   />{' '}
                   {o.label}

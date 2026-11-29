@@ -13,8 +13,8 @@ export const repoRoot = path.resolve(here, '..', '..', '..');
 
 // A Jira issue view gives an issue panel roughly 700 to 800 px. 760 is the middle of that.
 export const PANEL_WIDTH = 760;
-// Short on purpose: the kit shell is at least one viewport tall, and a full-page capture then ends where the content ends.
-const VIEWPORT_HEIGHT = 240;
+// Shorter than the shortest state (about 130 px), so a full-page capture ends where the panel ends, as the frame does in Jira.
+const VIEWPORT_HEIGHT = 100;
 export const THEMES = ['light', 'dark'];
 
 const openMessages = async (page) => {
@@ -151,7 +151,7 @@ export async function openScene(browser, base, scene, theme) {
   await page.goto(`${base}/dev.html?bare=1&s=${scene.s}&theme=${theme}`);
   await page.locator(`html[data-color-mode="${theme}"]`).waitFor();
   await page.locator('[data-testid="dz-panel"]:not([data-state="loading"])').waitFor();
-  await page.getByTestId('kit-limits-line').waitFor();
+  await page.getByTestId('dz-usage-line').waitFor();
   for (const step of scene.steps ?? []) await step(page);
   // Names of people are looked up after the first paint; wait for their placeholders to go.
   await page.locator('.dz-wait').first().waitFor({ state: 'detached' });

@@ -56,6 +56,18 @@ export const SAMPLE_SEED_TAG = 'dz-sample';
 /** The Jira label on sample requests. Triggers skip it; the Sweep finds it. */
 export const SAMPLE_LABEL = 'dz-sample';
 
+/**
+ * The made-up Calder & Finch products (design 4), shared by the default settings (WP7),
+ * the seed file (WP4) and the eval runner (WP14), so all three name products the same way.
+ * "the purple gummies" is added beyond design 4: design 5.2's T7 example names it, and the
+ * nickname list is what lets the product detail be found from it.
+ */
+export const SAMPLE_PRODUCTS: ReadonlyArray<{ name: string; nicknames: readonly string[] }> = [
+  { name: 'Restwell Sleep Gummies', nicknames: ['Restwell', 'the gummies', 'sleep gummies', 'the purple gummies'] },
+  { name: 'Pollenward Allergy 24', nicknames: ['Pollenward', 'the allergy pills'] },
+  { name: 'Fernlight Retinol Night Serum', nicknames: ['Fernlight', 'the serum'] },
+];
+
 /** Which extract tier to use (env `LLM_TIER_EXTRACT`): 'fast' by default (cost, design 2.8); 'smart' only if the eval shows fast fails the traps. */
 export function extractTier(): 'fast' | 'smart' {
   return process.env.LLM_TIER_EXTRACT === 'smart' ? 'smart' : 'fast';

@@ -1,0 +1,9 @@
+{
+  "brand": "Calder & Finch Consumer Health",
+  "products": [
+    { "name": "Restwell Sleep Gummies", "nicknames": ["Restwell", "the gummies", "sleep gummies", "the purple gummies"] },
+    { "name": "Pollenward Allergy 24", "nicknames": ["Pollenward", "the allergy pills"] },
+    { "name": "Fernlight Retinol Night Serum", "nicknames": ["Fernlight", "the serum"] }
+  ],
+  "requests": []
+}

@@ -38,7 +38,7 @@ export const SCENES = [
   { name: 'cases-error', errors: true },
 
   // Sweep: the run, start to finish, then the ways it can go wrong.
-  { name: 'sweep-queueing', steps: [startSweep, see('[data-testid="kit-job-progress"] [role="progressbar"]')] },
+  { name: 'sweep-queueing', steps: [startSweep, sweepIs('queueing'), see('[data-testid="dz-sweep-headline"]:has-text("Starting the checks")')] },
   { name: 'sweep-starting', steps: [startSweep, sweepIs('polling')], themes: ['light'] },
   { name: 'sweep-checking', steps: [startSweep, see('[data-testid="dz-sweep-top-card"]')] },
   { name: 'sweep-result', steps: [startSweep, sweepIs('done')] },
@@ -96,10 +96,10 @@ export function pickScenes(argv) {
 /** The app logs a failed resolver call with this prefix (static/home/src/api.ts). */
 const OWN_LOG = 'On Notice: ';
 
-/** Opens one scene in one theme and waits until it is the screen the scene is about. */
-export async function openScene(browser, base, scene, theme) {
+/** Opens one scene in one theme, `width` CSS pixels wide, and waits until it is the screen the scene is about. */
+export async function openScene(browser, base, scene, theme, width = PAGE_WIDTH) {
   const context = await browser.newContext({
-    viewport: { width: PAGE_WIDTH, height: VIEWPORT_HEIGHT },
+    viewport: { width, height: VIEWPORT_HEIGHT },
     deviceScaleFactor: 2,
     colorScheme: theme,
     locale: 'en-US',
@@ -116,6 +116,8 @@ export async function openScene(browser, base, scene, theme) {
     problems.push(msg.text());
   });
   try {
+    // A scene may set the page up before it opens (skeletons.mjs holds one file back this way).
+    if (scene.prepare) await scene.prepare(page);
     await page.goto(`${base}/dev.html?scene=${scene.scene ?? scene.name}&theme=${theme}`);
     await page.locator(`html[data-color-mode="${theme}"]`).waitFor({ timeout: 10_000 });
     await page.locator('[data-page]').waitFor({ timeout: 10_000 });

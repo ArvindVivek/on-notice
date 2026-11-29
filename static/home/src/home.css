@@ -272,6 +272,41 @@ body {
   color: var(--dz-subtle);
 }
 
+/*
+ * A slot that can show one of several sentences (the Sweep subtitle, or why a check was
+ * refused). All of them are laid out in the same grid cell and only one is visible, so the slot
+ * is always as tall as the tallest and nothing below moves when the sentence changes.
+ */
+.dz-sub-stack {
+  display: grid;
+  margin-top: 4px;
+  max-width: 78ch;
+}
+
+.dz-sub-stack > * {
+  grid-area: 1 / 1;
+  margin-top: 0;
+}
+
+.dz-sub-stack > [aria-hidden='true'] {
+  visibility: hidden;
+}
+
+.dz-refusal {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--dz-warning);
+}
+
+.dz-refusal > span:first-child {
+  display: inline-flex;
+  flex-shrink: 0;
+  /* The icon sits on the first line of the text. */
+  height: 20px;
+  align-items: center;
+}
+
 .dz-section-title {
   font: var(--dz-font-h-small);
   color: var(--dz-text);
@@ -348,6 +383,55 @@ body {
   50% {
     opacity: 0.45;
   }
+}
+
+/*
+ * Words a skeleton keeps room for without showing them. They are CSS content, not text on the
+ * page, so no reader, screen reader, search or test finds them. The browser still wraps them
+ * as it will wrap the real words, which is what makes a skeleton as tall as its page.
+ */
+.dz-ghost::before {
+  content: attr(data-text);
+  visibility: hidden;
+}
+
+/* An unseen code keeps its width and padding but not its chip (the page's own code rule comes later, so this one names more). */
+.dz-home .dz-evidence code.dz-ghost {
+  background: none;
+}
+
+/* One bar over each line the unseen words wrap to (Lines in components/Skeletons.tsx). */
+.dz-lines {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: top;
+}
+
+.dz-lines-bars {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-auto-rows: 1fr;
+  align-items: center;
+}
+
+/* A bar is 10px shorter than its line, as the single bars are. */
+.dz-lines-bars > .dz-skel {
+  height: calc(100% - 10px);
+  min-height: 8px;
+}
+
+/* A bar the size of an Atlaskit button: 32px tall, the words in medium weight, 12px each side. */
+.dz-skel-button {
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 12px;
+  font-weight: 500;
+  line-height: 32px;
+  white-space: nowrap;
 }
 
 /* ---------------------------------------------------------------- Cases: what is due soonest */
@@ -618,7 +702,7 @@ body {
   }
 }
 
-/* The same box as the kit's job progress, so the count takes over from it without a jump. */
+/* The progress and result box of a sweep: the same padding as the kit's job progress on the other tabs. */
 .dz-progress {
   display: flex;
   flex-direction: column;
@@ -655,9 +739,54 @@ body {
   color: var(--dz-subtle);
 }
 
-/* Holds the bar's place before the first count arrives. */
-.dz-progress-bar {
-  min-height: 6px;
+/*
+ * The one bar of a sweep (Sweep.tsx RunBar), in the Atlaskit bar's size and colors. It is a
+ * plain track and fill so the same element can carry the whole run: the fill only grows.
+ */
+.dz-bar {
+  position: relative;
+  overflow: hidden;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--ds-background-neutral, #0515240f);
+}
+
+.dz-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ds-background-neutral-bold, #292a2e);
+}
+
+.dz-bar[data-tone='success'] .dz-bar-fill {
+  background: var(--ds-background-success-bold, #5b7f24);
+}
+
+/* While checks are pending the bar shows where it starts, even at 0 of 40. */
+.dz-bar[data-busy] .dz-bar-fill {
+  min-width: 6px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dz-bar-fill {
+    transition: width 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* A soft band runs along the track while checks are pending, so a bar that has not moved yet still reads as working. */
+  .dz-bar[data-busy]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--dz-text) 16%, transparent), transparent);
+    transform: translateX(-100%);
+    animation: dz-bar-band 1.8s ease-in-out infinite;
+  }
+}
+
+@keyframes dz-bar-band {
+  to {
+    transform: translateX(100%);
+  }
 }
 
 .dz-earliest {
@@ -737,6 +866,16 @@ body {
     border-left: 0;
     border-top: 1px solid var(--dz-line);
   }
+
+  /* Five tiles in two columns: the last one takes the whole row, so no half row is left empty under a half rule. */
+  .dz-proof-grid .dz-stat:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Six columns of words need this much room; in less, the card scrolls sideways. */
+.dz-home .dz-numbers {
+  min-width: 760px;
 }
 
 .dz-home .dz-table tbody th[data-ours] {

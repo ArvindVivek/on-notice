@@ -1,0 +1,108 @@
+# Day Zero: operating manual
+
+**docs/build-plan.md is the source of truth** for scope, order, work packages, acceptance checks and cuts. `docs/design.md` explains behavior. `docs/research.md` holds every source. If this file and the build plan disagree, the build plan wins; fix this file in the same change.
+
+## What it is
+
+Day Zero is a Forge app for Jira Service Management. It reads support requests, flags possible side-effect reports, and shows a verified quote for each of the four details a valid report needs: patient, reporter, reaction and product. It starts the legal clock at the message where the last detail arrived. It never lets "the customer thinks it's unrelated" clear a case, and it allows "confirmed missing" only after a logged follow-up. A Rovo agent plus two GET actions give other agents and Automation a pre-close check. The entry is Codegeist 2026: Specialized Industries, plus the Best Rovo Agent bonus.
+
+## Stack
+
+- Forge (Node.js 22 runtime) with TypeScript. Custom UI uses React, Vite and Atlaskit in `static/panel` and `static/home`.
+- Storage:
+  - Forge SQL for the `dz_` tables (the `kit_` tables are the kit's);
+  - Forge KVS for settings and rate-limit keys;
+  - issue properties for JQL.
+- AI goes through the shared kit's `LlmProvider` (`src/kit/`). The defaults are `claude-haiku-5-5` (fast) and `claude-sonnet-5-5` (smart), called on `api.anthropic.com` with structured output. `LLM_PROVIDER=forge-llm` switches the provider; it is off by default.
+- Tests use Vitest and React Testing Library. Lint uses ESLint flat config.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `npm test` | Vitest, all tests |
+| `npm run typecheck` | tsc for the backend and both UIs |
+| `npm run lint` | ESLint |
+| `npm run build` | Vite builds `static/panel/dist` and `static/home/dist` |
+| `npm run smoke` | Offline smoke test: acceptance checks 1 to 6 and 8 to 11 through the real handlers with fakes, no network (WP19s) |
+| `forge lint` | Checks the manifest and permissions (whether it needs a login is unverified; kit contract C16) |
+| `npm run gate` | `node scripts/sync-kit.mjs --check`, then test, smoke, typecheck, lint, build and `forge lint`, in order. **Must pass with real counts before any milestone is called done** |
+| `npm run eval:local -- --set tuning` | Prompt tuning against the real API (needs `ANTHROPIC_API_KEY` in the shell environment; owner unlock) |
+| `npm run eval:local -- --set golden --write-reference` | The one reference run. Refuses unless `eval/LABELS.sha256` matches |
+| `node "/Users/arvind/Documents/Hackathons/Codegeist 2026/forge-agent-kit/scripts/sync-kit.mjs" --to "/Users/arvind/Documents/Hackathons/Codegeist 2026/day-zero" --tag v0.1.0-rc1` | First kit sync; also copies the kit's script into `scripts/sync-kit.mjs` (never write our own) |
+| `node scripts/sync-kit.mjs --from "/Users/arvind/Documents/Hackathons/Codegeist 2026/forge-agent-kit" --tag v0.1.0` | Later syncs into `src/kit/`; writes `src/kit/KIT_VERSION` |
+| `node scripts/sync-kit.mjs --check` | Exits 1 if anything in `src/kit/` changed since the sync (first gate step) |
+| `node scripts/check-limits-line.mjs` | Proves the limits line is on every screen and Rovo answer |
+
+**Cloud commands need the owner** (`forge login`, `forge deploy`, `forge install`, `forge variables set`); see build-plan section 10. Agents never run them.
+
+## Layout
+
+- `manifest.yml`: modules. Run `forge lint` after every change.
+- `src/index.ts`: handler exports only.
+- `src/config.ts`: env reading and cap values. Every cap carries a comment saying why.
+- `src/domain/`: pure logic, no I/O.
+  - `types.ts` and `api.ts`: **frozen contracts**.
+  - `clock.ts` and `holidays.ts`.
+  - `quotes.ts` and `rules.ts`.
+  - `summary.ts` and `followup.ts`.
+- `src/ai/`: prompts, schemas, and the screen, extract and baseline calls.
+- `src/jira/`: segments, comments, properties and fields.
+- `src/store/`: migrations, cases, the audit (append-only), eval runs and settings.
+- `src/jobs/`, `src/triggers/`, `src/resolvers/` and `src/rovo/`.
+- `src/kit/`: **synced from the shared kit; never edit**.
+- `seed/requests.json`: 40 made-up requests for "Calder & Finch Consumer Health".
+- `eval/`: golden (100), tuning (30), the label hash, the scorer and the reference result.
+- `static/panel`: the issue panel (the hero screen).
+- `static/home`: the global page with Cases, Sweep, Check quality and Settings.
+- `test/`: mirrors `src/`.
+
+The ownership of each file per work package is in build-plan section 4.
+
+## Shared kit contract
+
+The frozen kit contract (types, function signatures, tables, env vars and adapter rules) is in the planning repo: `/Users/arvind/Documents/Hackathons/Codegeist 2026/codegeist-2026/docs/10-final-ideas.md`, section 5. In short:
+
+- Prefixes are `kit_` and `dz_`.
+- No Realtime.
+- The manifest declares `llm`, `api.anthropic.com` egress, `sql` and `app.rovo` from day one, plus the kit block: consumer `kit-jobs-consumer` on queue `kit-jobs` (function `kit-job`, 300 s), scheduled `kit-reaper` every five minutes, and trigger `kit-install` on app installed and upgraded (it runs `runMigrations`).
+- The app never calls `checkAndReserve`, `record` or `release` and never passes an `installId`; the caps live inside `generateJSON` (C5).
+- Rovo action handlers are wrapped in `runInRovoAction` (C7). Seeded comments use `ensureComment` (C13).
+- The kit repo's own copy is `/Users/arvind/Documents/Hackathons/Codegeist 2026/forge-agent-kit/docs/contract.md`. After `v0.1.0`, Main pastes its Part 3 here.
+- The adapter uses `output_config.format` and never forces `tool_choice`. It sets `output_config.effort` on every call, maps a refusal to `refused`, validates again in code, and retries once.
+
+## Conventions
+
+- **No AI in the clock, the rules, status changes, follow-up drafts or dialogs.** The model only proposes quotes, and code checks every quote verbatim.
+- **Failures fail toward flagging.** A refused or invalid screen becomes "flagged: a person should look". A Rovo timeout returns "not safe to close".
+- **Day Zero never says a request is or is not a case.** A person does.
+- **The limits line** appears on every screen and in every Rovo answer: "Triage aid, not a validated system of record. Sample data is made up. A person confirms every case. Day Zero never files a report."
+- **UI words:** say "side effect", not "adverse event", except once in the handoff summary. Dates are written out ("Thu, Dec 3, 2026"). Counts are computed ("5 business days left").
+- **Accent:** teal `#0F766E` (dark `#2DD4BF`). The four detail colors are tokens with light and dark values; text contrast is at least 4.5:1, measured.
+- **No stale-then-swap:** skeletons appear in the final layout, and themed states cover empty, loading, limit and error. Raw errors go to the console only.
+- **Copy:** US English and no emojis. Icons come from `@atlaskit/icon`.
+- **The `dz_audit` table is INSERT-only.** A lint rule and a test enforce this.
+
+## Gotchas (keep this list current, with root causes)
+
+- **Jira `created` cannot be set over REST** (JRACLOUD-38572; spike S3). The sample data on judges' sites uses the `dayzero.demoTimeline` issue property, and the UI shows an amber "Demo timeline" badge. Real requests are never shifted.
+- **The owner's video site is seeded once, on Thu Dec 3, 2026, with real dates, and must never be re-seeded.** The video line "Received 14 days ago ... Due in 5 business days" is true only when recorded on Thu Dec 17. If seeding slips to Dec 4, the due date becomes Mon Dec 28 and the line becomes "6 business days left".
+- **Triggers skip requests tagged `dz-sample`.** The sample set acts as a backlog from before install, so the Sweep finds it. A request the judge writes is screened at once.
+- **The holiday table covers 2026-01-01 to 2027-12-31.** The clock throws `HolidayTableExpired` outside it; it never guesses. The statute does not define "business days"; we skip weekends and US federal holidays and say so in a tooltip.
+- **Rovo actions run within 55 s.** UI resolvers have 25 s. The kit's `kit-job` consumer step gets 300 s. Outside a job the kit allows 18 s per model attempt and no smart tier; inside `runInRovoAction` a fast attempt gets up to 40 s and the whole call ends by 45 s (C7). An unwrapped Rovo handler silently drops to 18 s. Long AI work belongs in the queue.
+- **Seeding never starts the eval.** One on-site eval is about 220,000 of the 400,000 daily tokens. The reference result ships in the bundle; only the **Run it on this site** button (`rerunEval`) enqueues `dz.eval`.
+- **Migrations run in the kit's install trigger** (`runMigrations`, C11), never lazily on first use. The Forge SQL DDL connection times out at 20 s.
+- **The JSM comment API makes the app the author** of a seeded comment (kit C13). The segment reader takes the author role for seeded comments from `seed/requests.json`, or H1's message 2 would not count as the customer's.
+- **Automation-triggered agents can call GET actions only**, which is why both actions are GET.
+- **Read `accountId` from the invocation context**, never from action inputs.
+- **`forge variables set --encrypt` prompts for the value** (use `--read-secret-value` in scripts). Variables are per environment, and a redeploy is needed after a change.
+- **The Claude Console spend limit returns HTTP 400** at the limit. The adapter maps it to `provider_error`, and the UI shows the themed limit state.
+- **CounterSign's agent was blocked at deploy** with "Agent not allowed". Keep `src/rovo/agent-prompt.md` short and neutral, with no medical-advice wording. Spike S0 deploys the agent on the first unlock day, together with S5 (Automation and agent-to-action calls), which is required.
+- **Labels are frozen before prompts exist.** Never read or tune on `eval/golden.json` in WP5. Tune on `eval/tuning.json` only.
+
+## Status (update at every milestone)
+
+- 2026-11-28: research, design and build plan written. No code yet. The gate has not run. Spikes S0 to S6 are pending the owner unlock.
+- 2026-11-28: advisor review applied (13 changes; build-plan section 12). Docs only; nothing was run.
+- Labels hash: not frozen yet.
+- Last gate: none.

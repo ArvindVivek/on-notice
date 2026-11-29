@@ -98,11 +98,15 @@ The frozen kit contract (types, function signatures, tables, env vars and adapte
 - **`forge variables set --encrypt` prompts for the value** (use `--read-secret-value` in scripts). Variables are per environment, and a redeploy is needed after a change.
 - **The Claude Console spend limit returns HTTP 400** at the limit. The adapter maps it to `provider_error`, and the UI shows the themed limit state.
 - **CounterSign's agent was blocked at deploy** with "Agent not allowed". Keep `src/rovo/agent-prompt.md` short and neutral, with no medical-advice wording. Spike S0 deploys the agent on the first unlock day, together with S5 (Automation and agent-to-action calls), which is required.
+- **Row ids must fit `id VARCHAR(36)`.** Build audit and eval-run ids with `rowId()` (`src/store/sqlValues.ts`), never `${jobId}:action`: a UUID job id makes that 44 characters, and the fake's short `job-N` ids hide it. `appendAudit` and `insertEvalRun` refuse longer ids.
+- **`src/index.ts` cannot load offline** (it imports `./runtime`, which binds the unsynced kit). Tests and `scripts/smoke-offline.ts` import the handlers directly.
+- **The smoke fixture is keyed by `PROMPT_HASH`.** Any prompt change fails `npm run smoke` until `test/fixtures/smoke-llm.json` is refreshed.
 - **Labels are frozen before prompts exist.** Never read or tune on `eval/golden.json` in WP5. Tune on `eval/tuning.json` only.
 
 ## Status (update at every milestone)
 
-- 2026-11-28: research, design and build plan written. No code yet. The gate has not run. Spikes S0 to S6 are pending the owner unlock.
+- 2026-11-28: research, design and build plan written. Spikes S0 to S6 are pending the owner unlock.
 - 2026-11-28: advisor review applied (13 changes; build-plan section 12). Docs only; nothing was run.
 - Labels hash (frozen 2026-11-28 after the WP3b review, before any prompt exists): `24c2880b0df6e3ecdc17546857b7f600d98456eabcf6d423f9e9ceb05a19a0ce` (`eval/LABELS.sha256`).
-- Last gate: none.
+- 2026-11-28: offline core built (WP0 to WP10, WP12 to WP15, WP18, WP19s; local commits only). WP11 and WP17 are stubs for the Fable passes. Reference run done (`eval/reference-result.json`, about $0.06 spent). Details and blockers: `docs/STATUS.md`.
+- Last gate: 2026-11-28, `npm run gate:offline` only: tests 509/509, smoke 10/10, typecheck clean, lint clean, build ok. The full `npm run gate` waits on the kit sync and `forge lint`.

@@ -77,6 +77,15 @@ describe('home page shell', () => {
       expect(footer).toHaveTextContent(LIMITS_LINE);
     }
   });
+
+  it('shows today’s AI use under it in plain words: a share and a local time, no "tokens" and no "UTC"', async () => {
+    setInvoke(async (key) => (key === 'kit.limits' ? { aiOn: true, usedTokens: 12_400, dailyLimit: 400_000, resetsAt: '2026-12-18T00:00:00.000Z' } : []));
+    render(<App />);
+    // The time is on the viewer's clock, so the hour depends on where the test runs.
+    expect(await screen.findByTestId('dz-usage-line')).toHaveTextContent(/^AI used today: 3% of today's limit\. Resets at \d{1,2}:\d{2} [ap]m\.$/);
+    expect(screen.getByTestId('dz-footer')).not.toHaveTextContent(/token|UTC/i);
+    expect(screen.queryByTestId('kit-limits-line')).toBeNull();
+  });
 });
 
 describe('api wrappers', () => {

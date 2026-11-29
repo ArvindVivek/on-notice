@@ -4,8 +4,9 @@
  */
 import { lazy, Suspense, useState } from 'react';
 import Tabs, { Tab, TabList, TabPanel } from '@atlaskit/tabs';
-import { AppShell, LimitsLine, LoadingState } from '@kit/ui';
+import { AppShell, LoadingState } from '@kit/ui';
 import { BRAND, LIMITS_LINE } from '../../../src/brand';
+import { UsageLine } from '../../shared/UsageLine';
 import { ACCENT_VAR, themeCss } from './theme';
 
 const Cases = lazy(() => import('./pages/Cases'));
@@ -77,7 +78,8 @@ export function App() {
           <p data-testid="dz-limits-line" style={{ margin: '0 0 8px' }}>
             {LIMITS_LINE}
           </p>
-          <LimitsLine />
+          {/* The plain-words usage line, in the kit line's small gray type (see static/shared/UsageLine.tsx). */}
+          <UsageLine style={{ font: 'var(--ds-font-body-small, normal 400 12px/16px sans-serif)', color: 'var(--ds-text-subtle, #505258)' }} />
         </footer>
       </AppShell>
     </div>

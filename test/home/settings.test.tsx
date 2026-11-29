@@ -1,0 +1,239 @@
+// @vitest-environment jsdom
+/// <reference types="@testing-library/jest-dom/vitest" />
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import Settings, { productsToText, textToProducts } from '../../static/home/src/pages/Settings';
+import { setInvoke } from '../../static/shared/invoke';
+
+const SAVED = {
+  projectKey: 'SUP',
+  mode: 'us-consumer',
+  productType: 'supplement',
+  timeZone: 'America/New_York',
+  products: [{ name: 'Calm Gummies', nicknames: ['calm gummy', 'the gummies'] }],
+  sampleDates: 'shifted',
+};
+
+const YOUR_DATA =
+  'Day Zero sends only the text of request descriptions and comments in the project you picked, and only to check them for side effects. It never sends names, emails, attachments or other projects. Turn off Use AI below and nothing is sent; requests are then saved and wait for a person or for AI to be turned back on. Teams that need text to stay inside Atlassian can switch Day Zero to Atlassian-hosted models (Forge LLMs), which run on the Atlassian platform; this option is off by default and is not yet tested at full quality.';
+
+type Handlers = Record<string, (payload?: Record<string, unknown>) => unknown>;
+
+function mock(handlers: Handlers = {}) {
+  const all: Handlers = {
+    getSettings: () => ({ ...SAVED, sampleCount: 40 }),
+    listProjects: () => [
+      { key: 'SUP', name: 'Calder Support' },
+      { key: 'HELP', name: 'Help Desk' },
+    ],
+    'kit.getAiEnabled': () => ({ enabled: true }),
+    ...handlers,
+  };
+  const fn = vi.fn(async (key: string, payload?: Record<string, unknown>) => {
+    const handler = all[key];
+    if (!handler) throw new Error(`unexpected call ${key}`);
+    return handler(payload);
+  });
+  setInvoke(fn);
+  return fn;
+}
+
+afterEach(() => {
+  cleanup();
+  setInvoke(async () => {
+    throw new Error('invoke not mocked');
+  });
+});
+
+describe('Settings products text', () => {
+  it('round trips names and nicknames', () => {
+    const text = productsToText(SAVED.products);
+    expect(text).toBe('Calm Gummies: calm gummy, the gummies');
+    expect(textToProducts(text)).toEqual(SAVED.products);
+  });
+
+  it('skips blank lines and allows a product with no nicknames', () => {
+    expect(textToProducts('\nSleep Spray\n  \nDaily Magnesium : magnesium ,, pills')).toEqual([
+      { name: 'Sleep Spray', nicknames: [] },
+      { name: 'Daily Magnesium', nicknames: ['magnesium', 'pills'] },
+    ]);
+  });
+});
+
+describe('Settings page', () => {
+  it('shows the loading skeleton in the final layout until settings arrive', () => {
+    mock({ getSettings: () => new Promise(() => undefined) });
+    render(<Settings />);
+    expect(document.querySelector('[data-layout="detail"]')).not.toBeNull();
+    expect(screen.queryByLabelText('Service project')).toBeNull();
+  });
+
+  it('shows a themed error, logs the raw one, and retries', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    let fail = true;
+    mock({
+      getSettings: () => {
+        if (fail) throw new Error('raw: kvs down');
+        return { ...SAVED, sampleCount: 0 };
+      },
+    });
+    const user = userEvent.setup();
+    render(<Settings />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Day Zero could not load the settings.');
+    expect(screen.queryByText(/raw: kvs down/)).toBeNull();
+    expect(consoleError).toHaveBeenCalled();
+    fail = false;
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByLabelText('Service project')).toBeInTheDocument();
+  });
+
+  it('shows every saved value and the disclosure text word for word', async () => {
+    mock();
+    render(<Settings />);
+    expect(await screen.findByLabelText('Service project')).toHaveValue('SUP');
+    expect(screen.getByLabelText('Reporting rules')).toHaveValue('us-consumer');
+    expect(screen.getByLabelText('Product type')).toHaveValue('supplement');
+    expect(screen.getByLabelText('Time zone')).toHaveValue('America/New_York');
+    expect(screen.getByLabelText('Products and nicknames')).toHaveValue('Calm Gummies: calm gummy, the gummies');
+    expect(screen.getByTestId('dz-your-data').textContent).toBe(YOUR_DATA);
+    expect(screen.getByTestId('dz-disclosure').textContent).toBe(
+      'The text of requests and comments in Calder Support goes to Anthropic (api.anthropic.com) to be checked. Day Zero does not add names, emails or attachments. Anthropic does not train on API data by default.',
+    );
+    expect(screen.getByRole('checkbox', { name: 'Use AI' })).toBeChecked();
+    expect(screen.getByText('40 sample requests on this site.')).toBeInTheDocument();
+  });
+
+  it('saves a change and shows the saved values (round trip)', async () => {
+    const saveSettings = vi.fn((payload?: Record<string, unknown>) => payload);
+    const fn = mock({ saveSettings });
+    const user = userEvent.setup();
+    render(<Settings />);
+    const save = await screen.findByRole('button', { name: 'Save settings' });
+    expect(save).toBeDisabled();
+
+    await user.selectOptions(screen.getByLabelText('Service project'), 'HELP');
+    await user.selectOptions(screen.getByLabelText('Reporting rules'), 'eu-medicine');
+    await user.selectOptions(screen.getByLabelText('Product type'), 'cosmetic');
+    await user.selectOptions(screen.getByLabelText('Time zone'), 'Europe/London');
+    const products = screen.getByLabelText('Products and nicknames');
+    await user.clear(products);
+    await user.type(products, 'Glow Cream: the cream, glow');
+    expect(save).toBeEnabled();
+    await user.click(save);
+
+    expect(await screen.findByText('Saved.')).toBeInTheDocument();
+    expect(fn).toHaveBeenCalledWith('saveSettings', {
+      projectKey: 'HELP',
+      mode: 'eu-medicine',
+      productType: 'cosmetic',
+      timeZone: 'Europe/London',
+      products: [{ name: 'Glow Cream', nicknames: ['the cream', 'glow'] }],
+      sampleDates: 'shifted',
+    });
+    expect(screen.getByRole('button', { name: 'Save settings' })).toBeDisabled();
+    expect(screen.getByLabelText('Service project')).toHaveValue('HELP');
+  });
+
+  it('shows a themed message when saving fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    mock({
+      saveSettings: () => {
+        throw new Error('raw: write failed');
+      },
+    });
+    const user = userEvent.setup();
+    render(<Settings />);
+    await user.selectOptions(await screen.findByLabelText('Product type'), 'medicine');
+    await user.click(screen.getByRole('button', { name: 'Save settings' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Day Zero could not save the settings. Try again.');
+    expect(screen.queryByText(/raw: write failed/)).toBeNull();
+  });
+
+  it('keeps Advanced collapsed, and saves the sample dates choice once opened', async () => {
+    const saveSettings = vi.fn((payload?: Record<string, unknown>) => payload);
+    const fn = mock({ saveSettings });
+    const user = userEvent.setup();
+    render(<Settings />);
+    const toggle = await screen.findByRole('button', { name: 'Advanced' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('Sample dates')).toBeNull();
+    expect(screen.queryByLabelText('Real dates, for recordings')).toBeNull();
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Sample dates')).toBeInTheDocument();
+    expect(screen.getByLabelText('Shifted back to show a late case')).toBeChecked();
+    await user.click(screen.getByLabelText('Real dates, for recordings'));
+    await user.click(screen.getByRole('button', { name: 'Save settings' }));
+    expect(await screen.findByText('Saved.')).toBeInTheDocument();
+    expect(fn).toHaveBeenCalledWith('saveSettings', expect.objectContaining({ sampleDates: 'real' }));
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('Sample dates')).toBeNull();
+  });
+
+  it('turns Use AI off through the kit setting', async () => {
+    const setAi = vi.fn((payload?: Record<string, unknown>) => ({ enabled: payload?.enabled }));
+    const fn = mock({ 'kit.setAiEnabled': setAi });
+    const user = userEvent.setup();
+    render(<Settings />);
+    const aiSwitch = await screen.findByRole('checkbox', { name: 'Use AI' });
+    await user.click(aiSwitch);
+    expect(fn).toHaveBeenCalledWith('kit.setAiEnabled', { enabled: false });
+    expect(await screen.findByText('Off. Nothing is sent. Requests are saved and wait.')).toBeInTheDocument();
+    expect(aiSwitch).not.toBeChecked();
+  });
+
+  it('disables the Use AI switch with a plain note when its state cannot be read', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    mock({
+      'kit.getAiEnabled': () => {
+        throw new Error('raw: no such function');
+      },
+    });
+    render(<Settings />);
+    expect(await screen.findByRole('checkbox', { name: 'Use AI' })).toBeDisabled();
+    expect(screen.getByText('Day Zero could not read this setting right now.')).toBeInTheDocument();
+  });
+
+  it('removes sample data after a confirmation and shows the counts', async () => {
+    const fn = mock({ removeSampleData: () => ({ removed: 40, cases: 6 }) });
+    const user = userEvent.setup();
+    render(<Settings />);
+    await user.click(await screen.findByRole('button', { name: 'Remove sample data' }));
+    expect(fn).not.toHaveBeenCalledWith('removeSampleData', undefined);
+    expect(screen.getByText('Remove the 40 sample requests and any cases made from them?')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Yes, remove them' }));
+    expect(await screen.findByText('Removed 40 sample requests and 6 cases.')).toBeInTheDocument();
+    expect(screen.getByText('No sample data on this site.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove sample data' })).toBeDisabled();
+  });
+
+  it('adds sample data with progress, then refreshes the count', async () => {
+    let count = 0;
+    mock({
+      getSettings: () => ({ ...SAVED, sampleCount: count }),
+      addSampleData: () => ({ jobId: 'seed-1' }),
+      'kit.getJob': () => {
+        count = 40;
+        return { status: 'done', step: 1, total: 1, message: '' };
+      },
+    });
+    const user = userEvent.setup();
+    render(<Settings />);
+    expect(await screen.findByText('No sample data on this site.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Add sample data' }));
+    expect(await screen.findByText('Sample data added.')).toBeInTheDocument();
+    expect(await screen.findByText('40 sample requests on this site.')).toBeInTheDocument();
+  });
+
+  it('asks for a saved project before adding sample data', async () => {
+    mock({ getSettings: () => ({ ...SAVED, projectKey: null, sampleCount: 0 }) });
+    render(<Settings />);
+    expect(await screen.findByRole('button', { name: 'Add sample data' })).toBeDisabled();
+    expect(screen.getByText('Pick and save a service project to add sample data.')).toBeInTheDocument();
+    expect(screen.getByTestId('dz-disclosure')).toHaveTextContent('The text of requests and comments in the project you pick goes to Anthropic');
+  });
+});

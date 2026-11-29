@@ -1,0 +1,153 @@
+// @vitest-environment jsdom
+/// <reference types="@testing-library/jest-dom/vitest" />
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { CaseRow } from '../../src/domain/api';
+import Cases, { daysInReviewText, daysLeftText, longDate, sortByDue } from '../../static/home/src/pages/Cases';
+import { setInvoke } from '../../static/shared/invoke';
+
+function row(over: Partial<CaseRow> = {}): CaseRow {
+  return {
+    issueKey: 'SUP-1',
+    summary: 'Rash after taking the gummies',
+    product: 'Calm Gummies',
+    status: 'possible',
+    dayZero: '2026-12-03',
+    due: '2026-12-24',
+    dueIfSerious: '2026-12-24',
+    daysLeft: { n: 5, unit: 'business', pastDue: false },
+    daysInReview: 3,
+    demoTimeline: false,
+    ...over,
+  };
+}
+
+afterEach(() => {
+  cleanup();
+  setInvoke(async () => {
+    throw new Error('invoke not mocked');
+  });
+});
+
+describe('Cases computed text', () => {
+  it('writes days left in the mode unit', () => {
+    expect(daysLeftText(row())).toBe('5 business days left');
+    expect(daysLeftText(row({ daysLeft: { n: 1, unit: 'business', pastDue: false } }))).toBe('1 business day left');
+    expect(daysLeftText(row({ daysLeft: { n: 12, unit: 'calendar', pastDue: false } }))).toBe('12 days left');
+    expect(daysLeftText(row({ daysLeft: { n: 1, unit: 'calendar', pastDue: false } }))).toBe('Due tomorrow');
+    expect(daysLeftText(row({ daysLeft: { n: 0, unit: 'business', pastDue: false } }))).toBe('Due today');
+    expect(daysLeftText(row({ daysLeft: { n: 2, unit: 'business', pastDue: true } }))).toBe('Past due by 2 business days');
+    expect(daysLeftText(row({ daysLeft: { n: 1, unit: 'calendar', pastDue: true } }))).toBe('Past due by 1 day');
+  });
+
+  it('says what is known when there is no clock yet', () => {
+    expect(daysLeftText(row({ daysLeft: null, due: null, dueIfSerious: '2026-12-24' }))).toBe('Due Thu, Dec 24, 2026 if serious');
+    expect(daysLeftText(row({ daysLeft: null, due: null, dueIfSerious: null }))).toBe('No deadline yet');
+    expect(daysLeftText(row({ status: 'not-a-case', daysLeft: null }))).toBe('Closed, no deadline');
+  });
+
+  it('writes days in review, and stops counting once a person decided', () => {
+    expect(daysInReviewText(row({ daysInReview: 3 }))).toBe('In review 3 days');
+    expect(daysInReviewText(row({ daysInReview: 1 }))).toBe('In review 1 day');
+    expect(daysInReviewText(row({ daysInReview: 0 }))).toBe('In review since today');
+    expect(daysInReviewText(row({ status: 'confirmed' }))).toBe('Decided by a person');
+  });
+
+  it('writes dates out and keeps an unreadable value as is', () => {
+    expect(longDate('2026-12-03')).toBe('Thu, Dec 3, 2026');
+    expect(longDate('2026-12-03T14:05:00.000Z')).toBe('Thu, Dec 3, 2026');
+    expect(longDate(null)).toBe('Not set');
+    expect(longDate('soon')).toBe('soon');
+  });
+
+  it('sorts by due date with undated rows last', () => {
+    const rows = [
+      row({ issueKey: 'SUP-3', due: null }),
+      row({ issueKey: 'SUP-2', due: '2026-12-30' }),
+      row({ issueKey: 'SUP-1', due: '2026-12-01' }),
+    ];
+    expect(sortByDue(rows).map((r) => r.issueKey)).toEqual(['SUP-1', 'SUP-2', 'SUP-3']);
+  });
+});
+
+describe('Cases page', () => {
+  it('shows the loading skeleton in the table layout until the cases arrive', async () => {
+    let release: (rows: CaseRow[]) => void = () => undefined;
+    setInvoke(() => new Promise((resolve) => (release = resolve as typeof release)));
+    render(<Cases />);
+    expect(document.querySelector('[data-layout="table"]')).not.toBeNull();
+    expect(screen.queryByTestId('dz-cases-table')).toBeNull();
+    release([row()]);
+    expect(await screen.findByTestId('dz-cases-table')).toBeInTheDocument();
+    expect(document.querySelector('[data-layout="table"]')).toBeNull();
+  });
+
+  it('lists the cases past due first, with computed text, the demo badge and an issue link', async () => {
+    const invokeMock = vi.fn(async () => [
+      row({ issueKey: 'SUP-2', summary: 'Second', due: '2026-12-30', demoTimeline: true }),
+      row({
+        issueKey: 'SUP-1',
+        summary: 'First',
+        due: '2026-12-01',
+        daysLeft: { n: 2, unit: 'business', pastDue: true },
+        daysInReview: 7,
+      }),
+    ]);
+    setInvoke(invokeMock);
+    render(<Cases />);
+    const table = await screen.findByTestId('dz-cases-table');
+    expect(invokeMock).toHaveBeenCalledWith('listCases', { filter: 'open' });
+
+    const bodyRows = within(table).getAllByRole('row').slice(1);
+    expect(bodyRows[0]).toHaveTextContent('SUP-1');
+    expect(bodyRows[0]).toHaveTextContent('Past due by 2 business days');
+    expect(bodyRows[0]).toHaveTextContent('In review 7 days');
+    expect(bodyRows[0]).toHaveTextContent('Thu, Dec 3, 2026');
+    expect(bodyRows[0]).not.toHaveTextContent('Demo timeline');
+    expect(bodyRows[1]).toHaveTextContent('SUP-2');
+    expect(bodyRows[1]).toHaveTextContent('5 business days left');
+    expect(bodyRows[1]).toHaveTextContent('Demo timeline');
+    expect(screen.getByRole('link', { name: 'SUP-1' })).toHaveAttribute('href', '/browse/SUP-1');
+  });
+
+  it('asks for the picked filter', async () => {
+    const invokeMock = vi.fn(async () => [row()]);
+    setInvoke(invokeMock);
+    const user = userEvent.setup();
+    render(<Cases />);
+    await screen.findByTestId('dz-cases-table');
+    await user.click(screen.getByRole('button', { name: 'Closed as not a case' }));
+    await waitFor(() => expect(invokeMock).toHaveBeenLastCalledWith('listCases', { filter: 'not-a-case' }));
+    await user.click(screen.getByRole('button', { name: 'All' }));
+    await waitFor(() => expect(invokeMock).toHaveBeenLastCalledWith('listCases', { filter: 'all' }));
+    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Open' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('shows the themed empty state', async () => {
+    setInvoke(async () => []);
+    render(<Cases />);
+    expect(await screen.findByText('No possible cases yet')).toBeInTheDocument();
+    expect(
+      screen.getByText('Day Zero checks new requests as they arrive. To look back over older requests, open Sweep.'),
+    ).toBeInTheDocument();
+  });
+
+  it('shows a themed error, logs the raw one, and retries', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    let fail = true;
+    setInvoke(async () => {
+      if (fail) throw new Error('boom: raw resolver text');
+      return [row()];
+    });
+    const user = userEvent.setup();
+    render(<Cases />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Day Zero could not load the cases.');
+    expect(screen.queryByText(/raw resolver text/)).toBeNull();
+    expect(consoleError).toHaveBeenCalled();
+    fail = false;
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByTestId('dz-cases-table')).toBeInTheDocument();
+  });
+});

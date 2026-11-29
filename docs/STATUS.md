@@ -47,11 +47,28 @@ last, `forge lint`, both need the kit and the Forge CLI login.
 Stubs on purpose: WP11 (issue panel, the hero) and WP17 (final polish) are left to Main for the
 Fable passes. `static/panel` is still the WP0 stub.
 
-## The reference run (done once)
+## The reference run (current: blind golden v2, after the recall fix)
+
+After the recall fix, Main promoted the blind v2 set to `eval/golden.json` (100 tickets: 36 cases,
+24 near-misses, 40 ordinary; written by a separate agent, never opened by the tuner). The v1 set
+and its hash are kept as `eval/golden-v1.json` and `eval/LABELS-v1.sha256`. Only `setId` was
+changed from "golden-v2" to "golden"; the new hash is in `eval/LABELS.sha256`. Run on Sat, Nov 28,
+2026 with prompts `fb94650f`: 343 calls, 436,746 tokens in, 22,917 out, about $0.06.
+
+| Golden v2, 100 tickets | Found | False alarms (64 negatives) | Start date right | Quotes in the text | Traps wrongly cleared |
+| --- | --- | --- | --- | --- | --- |
+| Day Zero | 35/36 | 2 | 31/36 | 168/168 | 1/11 |
+| Plain prompt | 34/36 | 5 | cannot give a date | no quotes | 2/11 |
+| Careful prompt | 32/36 | 0 | 25/36 | 72/72 | 2/11 |
+
+Day Zero now finds more cases than the plain prompt, with fewer false alarms, and is the only
+prompt that dates cases and verifies every quote. The trap table marks T1 (patient named only in a later message) and T3 (outcome only) as misses for Day Zero; 1 of 11 traps was wrongly cleared. Full detail is in `eval/reference-result.json`.
+
+## The first reference run (golden v1, old prompts; history)
 
 `npm run eval:local -- --set golden --write-reference` on Sat, Nov 28, 2026, with the labels hash
 matched and the fast model for every prompt. 317 calls, 340,110 tokens in, 15,292 out, about
-$0.04 (about $0.06 in total with WP5's tuning). The result is `eval/reference-result.json`.
+$0.04 (about $0.06 in total with WP5's tuning).
 
 | | Found | False alarms | Start date right | Quotes in the text | Traps wrongly cleared |
 | --- | --- | --- | --- | --- | --- |

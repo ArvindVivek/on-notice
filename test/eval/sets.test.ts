@@ -12,7 +12,8 @@ const path = (f: string) => fileURLToPath(new URL(`../../eval/${f}`, import.meta
 const load = (f: string): EvalSet => JSON.parse(readFileSync(path(f), 'utf8')) as EvalSet;
 
 const MIX = {
-  golden: { total: 100, case: 20, 'near-miss': 15, ordinary: 65, prefix: 'g-' },
+  // golden is the blind v2 set (2026-11-28), promoted after the recall retune; v1 is kept in eval/golden-v1.json.
+  golden: { total: 100, case: 36, 'near-miss': 24, ordinary: 40, prefix: 'v-' },
   // 30 from WP3a plus 14 recall additions (t-031 to t-044, eval/REVIEW.md "Tuning additions").
   tuning: { total: 44, case: 13, 'near-miss': 9, ordinary: 22, prefix: 't-' },
 } as const;
@@ -97,7 +98,14 @@ for (const setId of ['golden', 'tuning'] as const) {
       it('marks hearsay, outcome-only and two-reaction traps', () => {
         for (const t of set.tickets) {
           if (t.label.trap === 'T6') expect(t.label.hearsay).toBe(true);
-          if (t.label.trap === 'T3') expect(t.label.outcomeOnly).toBe(true);
+          // T3 opens with an outcome only. Either no reaction ever arrives (outcomeOnly), or the
+          // reaction arrives later and the clock starts at that later message, not the outcome.
+          if (t.label.trap === 'T3') {
+            if (t.label.outcomeOnly !== true) {
+              expect(t.label.details.reaction).not.toBe('desc');
+              expect(t.label.dayZeroSegmentId).toBe(t.label.details.reaction);
+            }
+          }
           if (t.label.trap === 'T8') expect(t.label.reactionCount).toBeGreaterThanOrEqual(2);
         }
       });

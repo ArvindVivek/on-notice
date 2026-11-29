@@ -1,11 +1,55 @@
 {
   "reference": {
     "label": "Day Zero",
-    "ranAt": "2026-11-29T02:58:39.917Z",
+    "ranAt": "2026-11-29T03:42:53.366Z",
     "status": "done",
     "dayZeroRight": [
-      14,
-      20
+      31,
+      36
+    ],
+    "quotesChecked": [
+      168,
+      168
+    ],
+    "trapsWronglyCleared": [
+      1,
+      11
+    ],
+    "found": [
+      35,
+      36
+    ],
+    "flagged": 37,
+    "falseAlarms": 2,
+    "quotesDropped": 3,
+    "ticketsChecked": 100
+  },
+  "baseline": {
+    "label": "Plain prompt",
+    "ranAt": "2026-11-29T03:42:53.366Z",
+    "status": "done",
+    "dayZeroRight": null,
+    "quotesChecked": null,
+    "trapsWronglyCleared": [
+      2,
+      11
+    ],
+    "found": [
+      34,
+      36
+    ],
+    "flagged": 39,
+    "falseAlarms": 5,
+    "quotesDropped": null,
+    "ticketsChecked": 100
+  },
+  "careful": {
+    "label": "Careful prompt",
+    "ranAt": "2026-11-29T03:42:53.366Z",
+    "status": "done",
+    "dayZeroRight": [
+      25,
+      36
     ],
     "quotesChecked": [
       72,
@@ -16,54 +60,10 @@
       11
     ],
     "found": [
-      16,
-      20
+      32,
+      36
     ],
-    "flagged": 16,
-    "falseAlarms": 0,
-    "quotesDropped": 0,
-    "ticketsChecked": 100
-  },
-  "baseline": {
-    "label": "Plain prompt",
-    "ranAt": "2026-11-29T02:58:39.917Z",
-    "status": "done",
-    "dayZeroRight": null,
-    "quotesChecked": null,
-    "trapsWronglyCleared": [
-      1,
-      11
-    ],
-    "found": [
-      19,
-      20
-    ],
-    "flagged": 19,
-    "falseAlarms": 0,
-    "quotesDropped": null,
-    "ticketsChecked": 100
-  },
-  "careful": {
-    "label": "Careful prompt",
-    "ranAt": "2026-11-29T02:58:39.917Z",
-    "status": "done",
-    "dayZeroRight": [
-      8,
-      20
-    ],
-    "quotesChecked": [
-      22,
-      22
-    ],
-    "trapsWronglyCleared": [
-      5,
-      11
-    ],
-    "found": [
-      13,
-      20
-    ],
-    "flagged": 13,
+    "flagged": 32,
     "falseAlarms": 0,
     "quotesDropped": null,
     "ticketsChecked": 100
@@ -72,7 +72,7 @@
     {
       "id": "T1",
       "label": "Patient named only in a later message",
-      "dayzero": "pass",
+      "dayzero": "miss",
       "baseline": "n/a",
       "careful": "pass"
     },
@@ -81,21 +81,21 @@
       "label": "Customer says it is unrelated",
       "dayzero": "pass",
       "baseline": "pass",
-      "careful": "miss"
+      "careful": "pass"
     },
     {
       "id": "T3",
       "label": "Outcome only, no reaction described",
       "dayzero": "miss",
       "baseline": "miss",
-      "careful": "miss"
+      "careful": "pass"
     },
     {
       "id": "T4",
       "label": "Reporter refuses contact",
       "dayzero": "pass",
-      "baseline": "pass",
-      "careful": "miss"
+      "baseline": "miss",
+      "careful": "pass"
     },
     {
       "id": "T6",
@@ -107,7 +107,7 @@
     {
       "id": "T7",
       "label": "Product named only by nickname",
-      "dayzero": "miss",
+      "dayzero": "pass",
       "baseline": "n/a",
       "careful": "n/a"
     },
@@ -147,6 +147,6 @@
       "careful": "pass"
     }
   ],
-  "labelsHash": "24c2880b0df6e3ecdc17546857b7f600d98456eabcf6d423f9e9ceb05a19a0ce",
-  "promptHash": "30c42dc2cebf559f1b626f2a887d3a187d3e86053dd61bd2b6c85ae3b21e3698"
+  "labelsHash": "3313acca6b0365d2d266ba4670166125d9ffa16e006f12a71980fe9411409a66",
+  "promptHash": "fb94650f594f844abafeb8a98b4b137588a46f16f341159b2bd865693178e117"
 }

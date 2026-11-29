@@ -18,10 +18,15 @@ import { SERIOUS_HINT, SERIOUS_TITLE } from './Seriousness';
 
 export const NOT_CHECKED_LINE = 'Not checked yet.';
 export const CLEAR_RESULT = 'No possible side effect found.';
-// Each of these two is one message in two parts: what happened, then what happens next.
+// Each of these is one message in two parts: what happened, then what happens next. The
+// "next" parts describe the hourly recheck (src/triggers/recheck.ts): it checks waiting
+// requests by itself, oldest first, once AI is on and the day's limit has room again.
 const LIMIT_HEAD = "On Notice has used today's checking limit.";
-const LIMIT_NEXT = 'This request is saved and will be checked tomorrow, or when you run a sweep.';
+const LIMIT_NEXT = 'This request is saved. On Notice will check it by itself after the limit resets, oldest requests first.';
 export const LIMIT_LINE = `${LIMIT_HEAD} ${LIMIT_NEXT}`;
+const AI_OFF_HEAD = 'AI is turned off for On Notice.';
+const AI_OFF_NEXT = 'This request is saved. On Notice will check it by itself once an admin turns Use AI back on in Settings, oldest requests first.';
+export const AI_OFF_LINE = `${AI_OFF_HEAD} ${AI_OFF_NEXT}`;
 const ERROR_HEAD = 'On Notice could not check this request just now.';
 const ERROR_NEXT = 'It will try again in a few minutes. Nothing was lost.';
 export const ERROR_LINE = `${ERROR_HEAD} ${ERROR_NEXT}`;
@@ -93,10 +98,11 @@ function TwoPart(props: { role: 'status' | 'alert'; head: string; next: string }
  * When the limit resets is in the footer line. (The kit's SampleLimitReached said the same
  * thing a second time under it, in other words, so the panel no longer shows it.)
  */
-export function LimitReached() {
+export function LimitReached(props: { reason: 'ai-off' | 'daily-limit' | undefined }) {
+  const off = props.reason === 'ai-off';
   return (
     <Quiet icon={<ClockIcon label="" />} testId="dz-limit">
-      <TwoPart role="status" head={LIMIT_HEAD} next={LIMIT_NEXT} />
+      <TwoPart role="status" head={off ? AI_OFF_HEAD : LIMIT_HEAD} next={off ? AI_OFF_NEXT : LIMIT_NEXT} />
     </Quiet>
   );
 }

@@ -355,7 +355,8 @@ const QUIET = { mode: 'us-consumer', productType: 'supplement', segments: [ORDIN
 export const NOT_CHECKED: PanelView = { state: 'not-checked', ...QUIET, segments: [ORDINARY] };
 export const CHECKING: PanelView = { state: 'checking', ...QUIET, segments: [ORDINARY] };
 export const CLEAR: PanelView = { state: 'clear', checkedAt: '2026-12-03T15:15:00.000Z', ...QUIET, segments: [ORDINARY] };
-export const LIMIT: PanelView = { state: 'limit', ...QUIET, segments: [ORDINARY] };
+export const LIMIT: PanelView = { state: 'limit', limitReason: 'daily-limit', ...QUIET, segments: [ORDINARY] };
+export const AI_OFF: PanelView = { ...LIMIT, limitReason: 'ai-off' };
 export const ERROR: PanelView = { state: 'error', mode: 'us-consumer', productType: 'supplement', segments: [], ruleText: '' };
 
 // ---------------------------------------------------------------- the harness list
@@ -385,6 +386,7 @@ export const SCENARIOS: readonly Scenario[] = [
   { id: 'checking', label: 'Checking', view: CHECKING },
   { id: 'clear', label: 'Clear', view: CLEAR, afterCheck: CLEAR },
   { id: 'limit', label: 'Limit reached', view: LIMIT },
+  { id: 'ai-off', label: 'AI turned off', view: AI_OFF },
   { id: 'error', label: 'Error', view: ERROR, afterCheck: CLEAR },
   { id: 'load-error', label: 'Load fails', view: ERROR, loadFails: true },
 ];

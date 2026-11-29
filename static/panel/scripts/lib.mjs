@@ -40,6 +40,7 @@ export const SCENES = [
   { name: 'state-checking', s: 'checking' },
   { name: 'state-clear', s: 'clear' },
   { name: 'state-limit', s: 'limit' },
+  { name: 'state-ai-off', s: 'ai-off' },
   { name: 'state-error', s: 'error' },
   // Later moments of a case.
   { name: 'more-h1-decided', s: 'h1-decided', themes: ['light'] },

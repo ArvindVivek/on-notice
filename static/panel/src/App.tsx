@@ -178,7 +178,7 @@ export function App(props: PanelProps) {
     } else if (view.state === 'clear') {
       content = <Clear checkedAt={view.checkedAt} timeZone={timeZone} busy={starting} failed={startFailed} onCheck={() => void checkNow()} />;
     } else if (view.state === 'limit') {
-      content = <LimitReached />;
+      content = <LimitReached reason={view.limitReason} />;
     } else if (view.state === 'not-checked') {
       content = <NotChecked busy={starting} failed={startFailed} onCheck={() => void checkNow()} />;
     } else {

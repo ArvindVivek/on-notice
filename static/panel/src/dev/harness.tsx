@@ -32,9 +32,9 @@ const api = createFakePanelApi(scenario.view, {
   delayMs,
 });
 
-// In the limit scenario the usage line has to agree with the message above it.
-const limits: Record<string, () => unknown> =
-  scenario.view.state === 'limit' ? { 'kit.limits': () => ({ ...FAKE_LIMITS, usedTokens: FAKE_LIMITS.dailyLimit }) } : {};
+// In the limit scenarios the usage line has to agree with the message above it.
+const limitsNow = scenario.view.limitReason === 'ai-off' ? { ...FAKE_LIMITS, aiOn: false } : { ...FAKE_LIMITS, usedTokens: FAKE_LIMITS.dailyLimit };
+const limits: Record<string, () => unknown> = scenario.view.state === 'limit' ? { 'kit.limits': () => limitsNow } : {};
 
 configureBridge({
   invoke: fakeInvoke(api, limits),

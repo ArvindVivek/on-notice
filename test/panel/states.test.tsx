@@ -6,7 +6,7 @@ import { DAY_ZERO_LINE, LIMITS_LINE } from '../../src/brand';
 import type { PanelApi, PanelView } from '../../src/domain/api';
 import { FOUR_DETAILS_HELP } from '../../static/panel/src/components/CasePanel';
 import { ASK_HINT } from '../../static/panel/src/components/FollowUp';
-import { CHECKING_LINE, CLEAR_RESULT, ERROR_LINE, LIMIT_LINE, NOT_CHECKED_LINE } from '../../static/panel/src/components/QuietStates';
+import { AI_OFF_LINE, CHECKING_LINE, CLEAR_RESULT, ERROR_LINE, LIMIT_LINE, NOT_CHECKED_LINE } from '../../static/panel/src/components/QuietStates';
 import { SERIOUS_HINT } from '../../static/panel/src/components/Seriousness';
 import { FAKE_LIMITS } from '../../static/panel/src/dev/fakeApi';
 import { CHECKING, CLEAR, ERROR, H1, H3, LIMIT, NOT_CHECKED } from '../../static/panel/src/dev/fixtures';
@@ -177,7 +177,9 @@ describe('the daily limit', () => {
     mountPanel(LIMIT, { limits: () => ({ ...FAKE_LIMITS, usedTokens: FAKE_LIMITS.dailyLimit }) });
     const limit = await screen.findByTestId('dz-limit');
     expect(panel()).toHaveAttribute('data-state', 'limit');
-    expect(LIMIT_LINE).toBe("On Notice has used today's checking limit. This request is saved and will be checked tomorrow, or when you run a sweep.");
+    expect(LIMIT_LINE).toBe(
+      "On Notice has used today's checking limit. This request is saved. On Notice will check it by itself after the limit resets, oldest requests first.",
+    );
     // One message and nothing else. The kit's notice used to sit under it and say the same thing again.
     expect(limit.textContent).toBe(LIMIT_LINE);
     expect(within(limit).getByRole('status')).toHaveTextContent(LIMIT_LINE);
@@ -187,6 +189,16 @@ describe('the daily limit', () => {
     expect(within(limit).queryAllByRole('button')).toHaveLength(0);
     // When it resets is in the footer, on the viewer's clock.
     expect(await screen.findByTestId('dz-usage-line')).toHaveTextContent("AI used today: 100% of today's limit. Resets at 7:00 pm.");
+  });
+
+  it('says AI is off, not that the limit is used, when the request waits for Use AI', async () => {
+    mountPanel({ ...LIMIT, limitReason: 'ai-off' }, { limits: () => ({ ...FAKE_LIMITS, aiOn: false }) });
+    const limit = await screen.findByTestId('dz-limit');
+    expect(AI_OFF_LINE).toBe(
+      'AI is turned off for On Notice. This request is saved. On Notice will check it by itself once an admin turns Use AI back on in Settings, oldest requests first.',
+    );
+    expect(limit.textContent).toBe(AI_OFF_LINE);
+    expect(limit).not.toHaveTextContent('limit');
   });
 });
 

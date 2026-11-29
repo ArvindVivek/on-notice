@@ -71,6 +71,7 @@ export interface EvalRow {
   flagged: number;
   falseAlarms: number;
   quotesDropped: number | null; // Day Zero rows only
+  ticketsChecked?: number; // tickets scored before the run ended; WP14 sets it on every row (needed for "after N of 100 tickets")
 }
 
 export interface Settings {

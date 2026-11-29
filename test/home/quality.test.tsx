@@ -7,21 +7,6 @@ import Quality, { PLACEHOLDER_PLAIN_PROMPT } from '../../static/home/src/pages/Q
 import { setInvoke } from '../../static/shared/invoke';
 import type { EvalRow, QualityView } from '../../src/domain/api';
 
-// Atlaskit tokens read matchMedia when the button module loads; jsdom has none. Imports are
-// hoisted, so the stub lives in vi.hoisted to exist before they run.
-vi.hoisted(() => {
-  window.matchMedia = ((query: string) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addListener: () => undefined,
-    removeListener: () => undefined,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-    dispatchEvent: () => false,
-  })) as unknown as typeof window.matchMedia;
-});
-
 const LABELS_HASH = '24c2880b0df6e3ecdc17546857b7f600d98456eabcf6d423f9e9ceb05a19a0ce';
 const PROMPT_HASH = 'abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789';
 

@@ -31,7 +31,7 @@ function bindRequestTypes(fakes: Fakes): void {
 }
 
 async function runSeed(input: SeedJobInput): Promise<void> {
-  await enqueueSeed(input);
+  await enqueueSeed(input, 'admin-1');
   await f.kit.drain();
 }
 

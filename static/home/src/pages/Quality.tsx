@@ -252,7 +252,7 @@ export default function Quality(props: QualityProps = {}) {
 
   const progress = running ? (
     <div>
-      <JobProgress jobId={jobId} onDone={(status) => void runDone(status)} />
+      <JobProgress jobId={jobId} onDone={(job) => void runDone(job.status === 'done' ? 'done' : 'failed')} />
       {finishing ? <p style={mutedStyle}>Finishing up</p> : null}
     </div>
   ) : null;

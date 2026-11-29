@@ -2,13 +2,16 @@
  * "AI used today: 3% of today's limit. Resets at 7:00 pm." The last line of both screens.
  *
  * It reads the kit's `kit.limits` resolver and stands in for the kit's own LimitsLine. Kit
- * v0.1.0-rc1 words that line in tokens ("12,400 of 400,000 sample tokens. Resets at midnight
- * UTC."), and a support agent should not have to learn what a token or UTC is. Kit v0.1.0
- * words its line this way too (kit contract, UI section): at that sync, swap this file for
- * the kit's LimitsLine and delete it.
+ * v0.1.0 words its normal line the same way, but this one stays (checked at the v0.1.0 sync):
+ * - once the limit is used up, the kit's line turns into "This sample has used today's AI
+ *   limit...". On Notice is not a sample, and the panel already says the limit was reached
+ *   (LimitReached in static/panel/src/components/QuietStates.tsx), so it would say it twice;
+ * - the kit's reset time uses the browser's clock; the panel passes the Jira profile time zone;
+ * - "less than 1%" instead of a "0%" that is not true once anything was used.
  *
- * Like the kit's line, it holds its height while loading, shows nothing when AI is off or the
- * answer cannot be read, and sends the reason to the console only.
+ * Like the kit's line, it holds its height while loading, says "AI is turned off for this
+ * site." (the kit's words) when AI is off, shows nothing when the answer cannot be read, and
+ * sends the reason to the console only.
  */
 import { useEffect, useState, type CSSProperties } from 'react';
 import { invoke } from './invoke';
@@ -19,14 +22,17 @@ interface Usage {
   resetsAt: string | null;
 }
 
-/** The parts of the kit's LimitsInfo this line needs. Null when AI is off; throws on any other shape. */
-function readUsage(v: unknown): Usage | null {
+/** The kit LimitsLine's own words for a site whose AI is off (src/kit/ui/LimitsLine.tsx AI_OFF_COPY). */
+export const AI_OFF_TEXT = 'AI is turned off for this site.';
+
+/** The parts of the kit's LimitsInfo this line needs. 'off' when AI is off; throws on any other shape. */
+function readUsage(v: unknown): Usage | 'off' {
   if (typeof v !== 'object' || v === null) throw new Error('kit.limits returned an unexpected shape');
   const s = v as Record<string, unknown>;
   if (typeof s.aiOn !== 'boolean' || typeof s.usedTokens !== 'number' || typeof s.dailyLimit !== 'number') {
     throw new Error('kit.limits returned an unexpected shape');
   }
-  if (!s.aiOn) return null;
+  if (!s.aiOn) return 'off';
   if (!(s.dailyLimit > 0)) throw new Error('kit.limits returned a daily limit that is not above zero');
   return { usedTokens: s.usedTokens, dailyLimit: s.dailyLimit, resetsAt: typeof s.resetsAt === 'string' ? s.resetsAt : null };
 }
@@ -68,8 +74,8 @@ export function UsageLine(props: {
   /** Type and color, where the footer around the line does not already set them. */
   style?: CSSProperties;
 }) {
-  // undefined = still loading, null = nothing to show (AI off, or the lookup failed).
-  const [usage, setUsage] = useState<Usage | null | undefined>(undefined);
+  // undefined = still loading, null = nothing to show (the lookup failed).
+  const [usage, setUsage] = useState<Usage | 'off' | null | undefined>(undefined);
 
   useEffect(() => {
     let cancelled = false;
@@ -93,7 +99,7 @@ export function UsageLine(props: {
 
   return (
     <p data-testid="dz-usage-line" style={{ margin: 0, ...props.style }}>
-      {usageText(usage, props.timeZone)}
+      {usage === 'off' ? AI_OFF_TEXT : usageText(usage, props.timeZone)}
     </p>
   );
 }

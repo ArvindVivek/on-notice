@@ -295,11 +295,11 @@ describe('the limits line', () => {
     expect(screen.getByTestId('dz-limits-line')).toHaveTextContent(LIMITS_LINE);
   });
 
-  it('leaves out the AI usage line when AI is off or the lookup fails, and keeps the limits line', async () => {
+  it('says AI is off in the usage line (the kit v0.1.0 words), leaves it out when the lookup fails, and keeps the limits line', async () => {
     mountPanel(CLEAR, { limits: () => ({ aiOn: false, usedTokens: 0, dailyLimit: 400_000 }) });
     await screen.findByTestId('dz-clear');
-    await waitFor(() => expect(screen.getByTestId('dz-footer').children).toHaveLength(1));
-    expect(screen.queryByTestId('dz-usage-line')).toBeNull();
+    expect(await screen.findByTestId('dz-usage-line')).toHaveTextContent(/^AI is turned off for this site\.$/);
+    expect(screen.getByTestId('dz-footer').children).toHaveLength(2);
     expect(screen.getByTestId('dz-limits-line')).toHaveTextContent(LIMITS_LINE);
     resetPanel();
 

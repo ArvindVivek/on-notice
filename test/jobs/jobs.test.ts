@@ -146,7 +146,7 @@ describe('dz.screen and dz.extract', () => {
     const before = f.kit.llm.calls.length;
     const auditBefore = (await listAudit('CF-1')).length;
 
-    await enqueueScreen({ id: issue.id, key: issue.key }, 'manual-recheck');
+    await enqueueScreen({ id: issue.id, key: issue.key }, 'manual-recheck', 'agent-1');
     await f.kit.drain();
 
     expect(f.kit.llm.calls.length).toBe(before);
@@ -158,7 +158,7 @@ describe('dz.screen and dz.extract', () => {
     // Even a not-a-case request (which a changed thread would screen again) stops early.
     const c = (await getCase('CF-1'))!;
     await upsertCase({ ...c, status: 'not-a-case', body: { ...c.body, notACase: { reason: 'other', by: 'agent-1', at: '2026-12-08T15:00:00.000Z' } } });
-    await enqueueScreen({ id: issue.id, key: issue.key }, 'manual-recheck-2');
+    await enqueueScreen({ id: issue.id, key: issue.key }, 'manual-recheck-2', 'agent-1');
     await f.kit.drain();
     expect(f.kit.llm.calls.length).toBe(before);
   });
@@ -324,11 +324,11 @@ describe('dz.screen and dz.extract', () => {
 describe('dz.sweep', () => {
   it('uses one key per site per UTC hour', async () => {
     expect(sweepKey('site-test', '2026-12-17T15:59:59.000Z')).toBe('sweep:site-test:2026-12-17-15');
-    const a = await enqueueSweep();
-    const b = await enqueueSweep();
+    const a = await enqueueSweep('agent-1');
+    const b = await enqueueSweep('agent-1');
     expect(b.jobId).toBe(a.jobId);
     f.setNow('2026-12-17T16:00:00.000Z');
-    expect((await enqueueSweep()).jobId).not.toBe(a.jobId);
+    expect((await enqueueSweep('agent-1')).jobId).not.toBe(a.jobId);
   });
 
   it('caps at 200 requests and records the child jobs', async () => {
@@ -337,10 +337,14 @@ describe('dz.sweep', () => {
     }
     f.jira.addIssue({ key: 'OTHER-1', description: DESC, created: '2026-12-01T00:00:00.000Z' });
     f.kit.llm.on('dz.screen', clearScreen);
-    const { jobId } = await enqueueSweep();
+    const { jobId } = await enqueueSweep('agent-1');
     await f.kit.drain();
 
     expect(f.kit.jobs.find((j) => j.id === jobId)!.status).toBe('done');
+    // The person who started it owns the sweep (only they see its saved state); its child
+    // screens have no owner, as no one watches them one by one.
+    expect(f.kit.jobs.find((j) => j.id === jobId)!.owner).toBe('agent-1');
+    expect(jobsOf(SCREEN_JOB).every((j) => j.owner === null)).toBe(true);
     expect(jobsOf(SCREEN_JOB)).toHaveLength(200);
     expect(calls('dz.screen')).toBe(200);
     const run = (await getSweepRun(jobId))!;
@@ -367,7 +371,7 @@ describe('dz.sweep', () => {
     await f.kit.drain();
     expect(calls('dz.screen')).toBe(2);
 
-    const { jobId } = await enqueueSweep();
+    const { jobId } = await enqueueSweep('agent-1');
     await f.kit.drain();
 
     expect(calls('dz.screen')).toBe(3);
@@ -381,7 +385,7 @@ describe('dz.sweep', () => {
 
   it('fails with a plain message when no project is chosen', async () => {
     await saveSettings({ ...defaultSettings(), projectKey: null });
-    const { jobId } = await enqueueSweep();
+    const { jobId } = await enqueueSweep('agent-1');
     await f.kit.drain();
     const job = f.kit.jobs.find((j) => j.id === jobId)!;
     expect(job.status).toBe('failed');

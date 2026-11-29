@@ -60,11 +60,13 @@ export function extractKey(issueId: string, hash: string): string {
   return `extract:${issueId}:${hash}`;
 }
 
+/** Always enqueued by a job or a Rovo action, never for one person to watch, so it has no owner. */
 export function enqueueExtract(issue: { id: string; key: string }, hash: string): Promise<{ jobId: string }> {
   return enqueue<ExtractJobInput>(
     EXTRACT_JOB,
     { issueId: issue.id, issueKey: issue.key, segmentsHash: hash },
     extractKey(issue.id, hash),
+    { owner: null },
   );
 }
 

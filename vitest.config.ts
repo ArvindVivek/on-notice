@@ -13,9 +13,8 @@ export default defineConfig({
   },
   test: {
     alias: {
-      // `@forge/llm` throws "Forge runtime not found" at import, and the kit barrel imports it.
-      '@forge/llm': here('./test/fakes/kit/forgeLlmModule.ts'),
       // The kit UI calls the bridge directly; the fake answers from the test's setInvoke mock.
+      // (No `@forge/llm` alias since kit v0.1.0: the kit loads it lazily, only for a Forge LLM call.)
       '@forge/bridge': here('./test/fakes/forgeBridge.ts'),
     },
     include: ['test/**/*.test.ts', 'test/**/*.test.tsx'],

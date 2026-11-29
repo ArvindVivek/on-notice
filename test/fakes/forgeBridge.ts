@@ -1,20 +1,20 @@
-// What every test gets for `@forge/bridge` (vitest.config.ts aliases it here). The kit UI
-// (src/kit/ui) calls `invoke('kit.getJob')`, `invoke('kit.limits')` and `view.theme.enable()`
-// straight from the bridge, not through static/shared/invoke, so this fake answers from the
-// same mock a test passed to `setInvoke`. With no mock set, invoke rejects, like a bridge with
-// no Forge host behind it. A test may still `vi.mock('@forge/bridge')` for its own needs.
+// What every test gets for `@forge/bridge` (vitest.config.ts aliases it here). It is the kit's
+// own bridge fake (src/kit/testing/bridge.ts) plus two things that fake does not have, which is
+// why this file stays:
+// - `invoke` answers from the mock a test passed to `setInvoke` (static/shared/invoke), because
+//   the kit UI calls the bridge directly, not through that door. With no mock set, the kit fake
+//   answers (its defaults cover `kit.limits` and `kit.getJob`; any other key rejects).
+// - `requestJira` (static/panel/src/context.ts reads the viewer's name) and `router`.
+// A test may still `vi.mock('@forge/bridge')` for its own needs.
 import { customInvoke } from '../../static/shared/invoke';
+import { fakeBridge } from '../../src/kit/testing/bridge';
 
 export function invoke(functionKey: string, payload?: Record<string, unknown>): Promise<unknown> {
   const fn = customInvoke();
-  if (!fn) return Promise.reject(new Error(`fake bridge: nothing answers ${functionKey}`));
-  return fn(functionKey, payload);
+  return fn ? fn(functionKey, payload) : fakeBridge.invoke(functionKey, payload);
 }
 
-export const view = {
-  theme: { enable: async (): Promise<void> => undefined },
-  getContext: async (): Promise<Record<string, unknown>> => ({}),
-};
+export const view = fakeBridge.view;
 
 export const router = {
   open: async (_url: string): Promise<void> => undefined,

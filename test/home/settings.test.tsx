@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 /// <reference types="@testing-library/jest-dom/vitest" />
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import Settings, { READ_ONLY_MESSAGE, productsToText, textToProducts } from '../../static/home/src/pages/Settings';
+import Settings, { AI_SAVE_FAILED, READ_ONLY_MESSAGE, productsToText, textToProducts } from '../../static/home/src/pages/Settings';
 import { setInvoke } from '../../static/shared/invoke';
 
 const SAVED = {
@@ -174,31 +174,64 @@ describe('Settings page', () => {
     expect(screen.queryByText('Sample dates')).toBeNull();
   });
 
-  // Kit rc1 has no runtime AI setter (docs/STATUS.md, "Kit rc1 findings"): the switch shows
-  // the kit's own `aiOn` and says who can change it, and nothing in the app tries to.
-  it('shows Use AI as the kit reports it, and says who can change it', async () => {
-    const fn = mock();
+  // Kit v0.1.0 has the setter (kit.setAiEnabled). An admin turns AI off and on from here; the
+  // switch shows the kit's answer, never just the click.
+  it('lets an admin turn Use AI off and back on through the kit', async () => {
+    let aiOn = true;
+    const fn = mock({
+      'kit.setAiEnabled': (payload) => {
+        aiOn = payload?.enabled === true;
+        return { ok: true, aiOn };
+      },
+    });
     const user = userEvent.setup();
     render(<Settings />);
     const aiSwitch = await screen.findByRole('checkbox', { name: 'Use AI' });
     expect(aiSwitch).toBeChecked();
-    expect(aiSwitch).toBeDisabled();
-    expect(
-      screen.getByText('On. Requests in the picked project are checked. Only the person who installed On Notice can change this.'),
-    ).toBeInTheDocument();
+    expect(aiSwitch).toBeEnabled();
+    expect(screen.getByText('On. Requests in the picked project are checked.')).toBeInTheDocument();
+    expect(screen.queryByText(/Only a Jira admin can change this/)).toBeNull();
+
     await user.click(aiSwitch);
-    expect(aiSwitch).toBeChecked();
-    expect(fn.mock.calls.map(([key]) => key)).not.toContain('kit.setAiEnabled');
+    await waitFor(() => expect(aiSwitch).not.toBeChecked());
+    expect(fn).toHaveBeenCalledWith('kit.setAiEnabled', { enabled: false });
+    expect(screen.getByText('Off. Nothing is sent. New requests are saved and checked by themselves once AI is back on.')).toBeInTheDocument();
+
+    await user.click(aiSwitch);
+    await waitFor(() => expect(aiSwitch).toBeChecked());
+    expect(fn).toHaveBeenLastCalledWith('kit.setAiEnabled', { enabled: true });
   });
 
-  it('shows Use AI as off when the kit says AI is off', async () => {
-    mock({ 'kit.limits': () => ({ aiOn: false, usedTokens: 0, dailyLimit: 400000, resetsAt: '2026-11-29T00:00:00.000Z' }) });
+  it('leaves Use AI as it was, with a plain message, when the kit refuses the change', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    mock({ 'kit.setAiEnabled': () => ({ ok: false }) });
+    const user = userEvent.setup();
+    render(<Settings />);
+    const aiSwitch = await screen.findByRole('checkbox', { name: 'Use AI' });
+    await user.click(aiSwitch);
+    expect(await screen.findByRole('alert')).toHaveTextContent(AI_SAVE_FAILED);
+    expect(aiSwitch).toBeChecked();
+    expect(logged).toHaveBeenCalled();
+  });
+
+  it('shows Use AI as off, read-only with who can change it, to a person who is not an admin', async () => {
+    const fn = mock({
+      getSettings: () => ({ ...SAVED, sampleCount: 40, canEdit: false }),
+      'kit.limits': () => ({ aiOn: false, usedTokens: 0, dailyLimit: 400000, resetsAt: '2026-11-29T00:00:00.000Z' }),
+    });
+    const user = userEvent.setup();
     render(<Settings />);
     const aiSwitch = await screen.findByRole('checkbox', { name: 'Use AI' });
     expect(aiSwitch).not.toBeChecked();
+    expect(aiSwitch).toBeDisabled();
     expect(
-      screen.getByText('Off. Nothing is sent. Requests are saved and wait. Only the person who installed On Notice can change this.'),
+      screen.getByText(
+        'Off. Nothing is sent. New requests are saved and checked by themselves once AI is back on. Only a Jira admin can change this.',
+      ),
     ).toBeInTheDocument();
+    await user.click(aiSwitch);
+    expect(aiSwitch).not.toBeChecked();
+    expect(fn.mock.calls.map(([key]) => key)).not.toContain('kit.setAiEnabled');
   });
 
   it('disables the Use AI switch with a plain note when its state cannot be read', async () => {

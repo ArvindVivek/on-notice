@@ -179,7 +179,8 @@ describe('getQuality and rerunEval', () => {
     expect(await homeHandlers.rerunEval(undefined, ctx)).toEqual({ refused: 'no-project' });
     await saveSettings({ ...defaultSettings(), projectKey: 'CF' });
 
-    for (let i = 0; i < 2; i++) s.f.kit.evalRuns.push({ setId: 'golden', n: 100, metrics: {}, labelsHash: 'l', promptHash: 'p', ranAt: NOW });
+    // One run a day (the kit's v0.1.0 default, EVAL_RUNS_PER_DAY): after the first, today is used up.
+    s.f.kit.evalRuns.push({ setId: 'golden', n: 100, metrics: {}, labelsHash: 'l', promptHash: 'p', ranAt: NOW, meta: {} });
     expect(await homeHandlers.rerunEval(undefined, ctx)).toEqual({ refused: 'already-today' });
     expect((await homeHandlers.getQuality(undefined, ctx)).canRerun).toBe(false);
     expect(jobsOf('dz.eval')).toHaveLength(0);
@@ -433,7 +434,45 @@ describe('admin: settings and sample data', () => {
 });
 
 describe('createHomeResolver', () => {
-  it('defines every HomeApi key, and no kit.getAiEnabled', async () => {
+  const invokeAs = (definitions: ReturnType<typeof createHomeResolver>, functionKey: string, payload: unknown, accountId: string) =>
+    definitions({ call: { functionKey, payload }, context: {} } as never, { principal: { accountId } }) as Promise<unknown>;
+
+  it('lets an On Notice admin turn AI off and on through kit.setAiEnabled, and refuses anyone else', async () => {
+    const definitions = createHomeResolver();
+    // A project admin on the configured project, not a Jira admin: the same rule as Settings.
+    s.f.jira.siteAdmins.clear();
+    s.f.jira.projectAdmins.add(`${s.f.jira.actingAccountId}|CF`);
+    expect(await invokeAs(definitions, 'kit.setAiEnabled', { enabled: false }, ACCOUNT)).toEqual({ ok: true, aiOn: false });
+    expect(s.f.kit.limitsInfo.aiOn).toBe(false);
+    expect(await invokeAs(definitions, 'kit.setAiEnabled', { enabled: true }, ACCOUNT)).toEqual({ ok: true, aiOn: true });
+
+    s.f.jira.projectAdmins.clear();
+    expect(await invokeAs(definitions, 'kit.setAiEnabled', { enabled: false }, ACCOUNT)).toEqual({ ok: false });
+    expect(s.f.kit.limitsInfo.aiOn).toBe(true);
+  });
+
+  it('shows a quality run in full to any admin, and a Sweep only to the person who started it', async () => {
+    const definitions = createHomeResolver();
+    const evalRun = (await homeHandlers.rerunEval(undefined, { accountId: 'admin-a' })) as { jobId: string };
+    const sweep = (await homeHandlers.startSweep(undefined, { accountId: 'agent-a' })) as { jobId: string };
+    await s.f.kit.drain();
+    expect(s.f.kit.jobs.find((j) => j.id === evalRun.jobId)!.owner).toBe('admin-a');
+    expect(s.f.kit.jobs.find((j) => j.id === sweep.jobId)!.owner).toBe('agent-a');
+
+    const asOther = (jobId: string) => invokeAs(definitions, 'kit.getJob', { jobId }, 'someone-else') as Promise<{ message: string }>;
+    // The acting Jira user is a site admin here (setupSite), so the eval run's own words show.
+    expect((await asOther(evalRun.jobId)).message).not.toBe('Working on it.');
+    expect((await asOther(sweep.jobId)).message).toBe('Working on it.');
+    expect((await invokeAs(definitions, 'kit.getJob', { jobId: sweep.jobId }, 'agent-a')) as { message: string }).not.toMatchObject({
+      message: 'Working on it.',
+    });
+
+    // Not an admin: the eval run is status words only too.
+    s.f.jira.siteAdmins.clear();
+    expect((await asOther(evalRun.jobId)).message).toBe('Working on it.');
+  });
+
+  it('defines every HomeApi key and the kit keys, and no kit.getAiEnabled', async () => {
     const keys: string[] = [];
     const proto = Resolver.prototype as unknown as { define: (k: string, cb: unknown) => unknown };
     const original = proto.define;
@@ -456,8 +495,8 @@ describe('createHomeResolver', () => {
       'removeSampleData',
     ];
     for (const k of api) expect(keys).toContain(k);
+    for (const k of ['kit.getJob', 'kit.limits', 'kit.setAiEnabled']) expect(keys).toContain(k);
     expect(keys).not.toContain('kit.getAiEnabled');
-    expect(keys).not.toContain('kit.setAiEnabled');
 
     // Through the real Forge wrapper, with no payload for a no-argument method.
     const out = (await definitions({ call: { functionKey: 'getSettings' }, context: {} } as never, { principal: { accountId: ACCOUNT } })) as {

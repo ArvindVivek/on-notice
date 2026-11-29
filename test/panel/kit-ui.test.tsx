@@ -103,9 +103,14 @@ describe('ErrorState', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong. Try again.');
   });
 
+  it('shows a long one-line title in full (v0.1.0: length alone is no longer refused)', () => {
+    const title = `On Notice could not load this request. ${'Please try again in a moment. '.repeat(4).trim()}`;
+    render(<Kit.ErrorState title={title} onRetry={() => undefined} />);
+    expect(screen.getByRole('alert')).toHaveTextContent(title);
+  });
+
   it.each([
     ['a stack trace', 'TypeError: x is undefined\n    at getPanel (resolver.js:12:3)'],
-    ['a very long message', 'x'.repeat(121)],
     ['an empty string', '   '],
   ])('never shows %s passed in by mistake', (_what, title) => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -117,19 +122,39 @@ describe('ErrorState', () => {
 });
 
 describe('SampleLimitReached', () => {
-  it('says what still works and when the limit resets', () => {
+  it('says what still works and when the limit resets, in local time and never "UTC"', () => {
     render(<Kit.SampleLimitReached />);
-    expect(screen.getByRole('status')).toHaveTextContent("This sample has used today's AI limit. Everything else still works. The limit resets at midnight UTC.");
+    expect(screen.getByRole('status')).toHaveTextContent("This sample has used today's AI limit. Everything else still works. The limit resets every day.");
+    cleanup();
+    const resetsAt = '2026-12-01T00:00:00.000Z';
+    const local = new Date(resetsAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    render(<Kit.SampleLimitReached resetsAt={resetsAt} />);
+    expect(screen.getByRole('status')).toHaveTextContent(`The limit resets at ${local}.`);
+    expect(screen.getByRole('status')).not.toHaveTextContent('UTC');
   });
 });
 
 describe('LimitsLine', () => {
-  it('shows today’s AI use with thousands separators and when it resets', async () => {
-    setInvoke(async (key) => (key === 'kit.limits' ? { aiOn: true, usedTokens: 12400, dailyLimit: 400000 } : undefined));
+  it('shows today’s AI use as a share of the limit and the local reset time', async () => {
+    const resetsAt = '2026-12-01T00:00:00.000Z';
+    const local = new Date(resetsAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    setInvoke(async (key) => (key === 'kit.limits' ? { aiOn: true, usedTokens: 12400, dailyLimit: 400000, resetsAt } : undefined));
     render(<Kit.LimitsLine />);
-    expect(await screen.findByTestId('kit-limits-line')).toHaveTextContent(
-      'AI used today: 12,400 of 400,000 sample tokens. Resets at midnight UTC.',
-    );
+    // 12,400 of 400,000 is 3.1%, rounded down.
+    expect(await screen.findByTestId('kit-limits-line')).toHaveTextContent(`AI used today: 3% of today's limit. Resets at ${local}.`);
+  });
+
+  it('says AI is off in plain words when a site admin turned it off', async () => {
+    setInvoke(async () => ({ aiOn: false, usedTokens: 0, dailyLimit: 400000, resetsAt: '2026-12-01T00:00:00.000Z' }));
+    render(<Kit.LimitsLine />);
+    expect(await screen.findByTestId('kit-limits-line')).toHaveTextContent('AI is turned off for this site.');
+  });
+
+  it('gives its place to the limit message once the limit is used up', async () => {
+    setInvoke(async () => ({ aiOn: true, usedTokens: 400000, dailyLimit: 400000, resetsAt: '2026-12-01T00:00:00.000Z' }));
+    render(<Kit.LimitsLine />);
+    expect(await screen.findByTestId('kit-sample-limit')).toBeInTheDocument();
+    expect(screen.queryByTestId('kit-limits-line')).toBeNull();
   });
 
   it('holds its height while loading, so the line does not push the page when it lands', () => {
@@ -140,16 +165,14 @@ describe('LimitsLine', () => {
   });
 
   it.each([
-    ['AI is off', { aiOn: false, usedTokens: 0, dailyLimit: 400000 }],
     ['the answer has the wrong shape', { used: 5 }],
     ['there is no answer', null],
-  ])('shows nothing when %s', async (_what, answer) => {
+  ])('shows nothing, and logs, when %s', async (_what, answer) => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     setInvoke(async () => answer);
     const { container } = render(<Kit.LimitsLine />);
     await waitFor(() => expect(container).toBeEmptyDOMElement());
-    // A wrong shape is a bug worth a console line. "AI is off" is not.
-    expect(logged.mock.calls.length > 0).toBe(answer === null || !('aiOn' in answer));
+    expect(logged).toHaveBeenCalled();
   });
 });
 

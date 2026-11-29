@@ -7,10 +7,15 @@
 import type * as Kit from '../kit';
 
 export type {
+  EnqueueOptions,
   EvalResult,
+  JobInfo,
   JobStep,
   JobStepContext,
   JsonSchema,
+  KitResolverOptions,
+  KitResolverRequest,
+  LimitsInfo,
   LlmRequest,
   LlmResult,
   LlmUsage,
@@ -20,8 +25,31 @@ export type {
   Scorer,
 } from '../kit';
 
-/** Everything the kit exports that the app may call. */
-export type KitApi = typeof Kit;
+/**
+ * The part of the kit the app calls. Narrowed from `typeof Kit` so the test fake implements only
+ * what the app uses, and a new kit export does not break the fake.
+ */
+export type KitApi = Pick<
+  typeof Kit,
+  | 'getLlm'
+  | 'defineJob'
+  | 'enqueue'
+  | 'getJob'
+  | 'runEval'
+  | 'lastEval'
+  | 'canRerun'
+  | 'ensureRequest'
+  | 'ensureComment'
+  | 'removeAll'
+  | 'withSeedTag'
+  | 'getServiceDeskId'
+  | 'runInRovoAction'
+  | 'registerMigrations'
+  | 'runMigrations'
+  | 'registerKitResolvers'
+  | 'limits'
+  | 'KitUserError'
+>;
 
 let bound: KitApi | null = null;
 
@@ -37,13 +65,11 @@ function kit(): KitApi {
 
 export const getLlm: KitApi['getLlm'] = () => kit().getLlm();
 export const defineJob: KitApi['defineJob'] = (type, steps) => kit().defineJob(type, steps);
-export const enqueue: KitApi['enqueue'] = (type, payload, idemKey) => kit().enqueue(type, payload, idemKey);
+export const enqueue: KitApi['enqueue'] = (type, payload, idemKey, opts) => kit().enqueue(type, payload, idemKey, opts);
 export const getJob: KitApi['getJob'] = (jobId) => kit().getJob(jobId);
-export const runEval: KitApi['runEval'] = (setId, items, run, score) => kit().runEval(setId, items, run, score);
+export const runEval: KitApi['runEval'] = (setId, items, run, score, opts) => kit().runEval(setId, items, run, score, opts);
 export const lastEval: KitApi['lastEval'] = (setId) => kit().lastEval(setId);
 export const canRerun: KitApi['canRerun'] = (setId) => kit().canRerun(setId);
-export const ensureProject: KitApi['ensureProject'] = (key, name, type) => kit().ensureProject(key, name, type);
-export const ensureIssue: KitApi['ensureIssue'] = (externalKey, fields) => kit().ensureIssue(externalKey, fields);
 export const ensureRequest: KitApi['ensureRequest'] = (externalKey, serviceDeskId, fields) =>
   kit().ensureRequest(externalKey, serviceDeskId, fields);
 export const ensureComment: KitApi['ensureComment'] = (externalKey, parentExternalKey, body, opts) =>
@@ -54,7 +80,9 @@ export const getServiceDeskId: KitApi['getServiceDeskId'] = (projectKey) => kit(
 export const runInRovoAction: KitApi['runInRovoAction'] = (fn) => kit().runInRovoAction(fn);
 export const registerMigrations: KitApi['registerMigrations'] = (m) => kit().registerMigrations(m);
 export const runMigrations: KitApi['runMigrations'] = (m) => kit().runMigrations(m);
-export const registerKitResolvers: KitApi['registerKitResolvers'] = (resolver) => kit().registerKitResolvers(resolver);
+export const registerKitResolvers: KitApi['registerKitResolvers'] = (resolver, opts) => kit().registerKitResolvers(resolver, opts);
+/** Today's AI use for this installation: the same numbers `kit.limits` gives the UI. */
+export const limits: KitApi['limits'] = () => kit().limits();
 
 /** A job failure whose message the kit shows to the person (C10). Keep the message plain. */
 export function kitUserError(message: string): Error {

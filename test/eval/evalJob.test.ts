@@ -62,7 +62,7 @@ describe('dz.eval', () => {
   it('runs nothing until enqueued, then saves an On Notice row and a plain-prompt row', async () => {
     expect(f.kit.jobs).toHaveLength(0);
     expect(f.kit.llm.calls).toHaveLength(0);
-    const { jobId } = await enqueueEval();
+    const { jobId } = await enqueueEval('admin-1');
     expect(f.kit.jobs[0]!.type).toBe(EVAL_JOB);
     await f.kit.drain();
     expect(await f.kit.api.getJob(jobId)).toMatchObject({ status: 'done' });
@@ -86,7 +86,7 @@ describe('dz.eval', () => {
     // The first ticket answers; the second hits the daily cap on every call.
     f.kit.llm.on('dz.screen', (req) => (req.user.includes('Where is my order') ? llmFail('cap_reached') : llmOk({ possibleSideEffect: true, quotes: [], reason: 'r' })));
     f.kit.llm.on('dz.baseline', (req) => (req.user.includes('Where is my order') ? llmFail('cap_reached') : llmOk({ answer: 'yes' })));
-    const { jobId } = await enqueueEval();
+    const { jobId } = await enqueueEval('admin-1');
     await f.kit.drain();
 
     const job = f.kit.jobs.find((j) => j.id === jobId)!;

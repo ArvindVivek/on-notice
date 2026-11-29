@@ -37,8 +37,9 @@ const SAMPLE_DATES: { value: SettingsData['sampleDates']; label: string }[] = [
 ];
 
 export const AI_SWITCH_ID = 'dz-use-ai';
-/** Why the switch cannot be clicked (kit rc1 has no runtime AI setter; docs/STATUS.md). */
-export const AI_OWNER_NOTE = 'Only the person who installed On Notice can change this.';
+/** Why the switch cannot be clicked by this person (the same people who can edit the settings). */
+export const AI_OWNER_NOTE = 'Only a Jira admin can change this.';
+export const AI_SAVE_FAILED = 'On Notice could not change this. Try again.';
 
 /** The "Your data" paragraph. The judge guide repeats it word for word. */
 function YourData() {
@@ -133,6 +134,8 @@ export default function Settings() {
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [sampleBusy, setSampleBusy] = useState(false);
   const [sampleMessage, setSampleMessage] = useState<string | null>(null);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiFailed, setAiFailed] = useState(false);
 
   const fetchAll = useCallback(async () => {
     setLoad({ state: 'loading' });
@@ -173,6 +176,23 @@ export default function Settings() {
   const current: SettingsData = { ...draft, products: textToProducts(productsText) };
   const dirty = JSON.stringify(current) !== JSON.stringify(saved);
   const projectName = projects.find((p) => p.key === saved.projectKey)?.name ?? saved.projectKey;
+
+  // The kit's kit.setAiEnabled checks the same admin rule on the server (src/platform/resolver.ts).
+  // The switch shows the kit's answer, never the click: a refused or failed change leaves it as it was.
+  const switchAi = async () => {
+    if (aiEnabled === null) return;
+    setAiBusy(true);
+    setAiFailed(false);
+    const res = await call<{ ok?: unknown; aiOn?: unknown }>('kit.setAiEnabled', { enabled: !aiEnabled });
+    setAiBusy(false);
+    if (res.ok && res.data?.ok === true && typeof res.data.aiOn === 'boolean') {
+      const aiOn = res.data.aiOn;
+      setLoad((prev) => (prev.state === 'ready' ? { state: 'ready', data: { ...prev.data, aiEnabled: aiOn } } : prev));
+    } else {
+      if (res.ok) console.error('On Notice: kit.setAiEnabled refused the change', res.data);
+      setAiFailed(true);
+    }
+  };
 
   const onSave = async () => {
     setSave('saving');
@@ -317,9 +337,14 @@ export default function Settings() {
       <Section title="Your data">
         <YourData />
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '12px 0' }}>
-          {/* Shows the kit's state only. Kit rc1 has no way to change it from the app: AI is
-              turned off with the LLM_PROVIDER variable, set when On Notice is installed. */}
-          <Toggle id={AI_SWITCH_ID} isChecked={aiEnabled === true} isDisabled />
+          {/* The kit's own switch (kit.setAiEnabled). The LLM_PROVIDER=off Forge variable still
+              turns AI off for good, whatever this says. */}
+          <Toggle
+            id={AI_SWITCH_ID}
+            isChecked={aiEnabled === true}
+            isDisabled={readOnly || aiEnabled === null || aiBusy}
+            onChange={() => void switchAi()}
+          />
           <label htmlFor={AI_SWITCH_ID} style={{ fontWeight: 600 }}>
             Use AI
           </label>
@@ -329,9 +354,14 @@ export default function Settings() {
             ? 'On Notice could not read this setting right now.'
             : aiEnabled
               ? 'On. Requests in the picked project are checked.'
-              : 'Off. Nothing is sent. Requests are saved and wait.'}
-          {aiEnabled === null ? null : ` ${AI_OWNER_NOTE}`}
+              : 'Off. Nothing is sent. New requests are saved and checked by themselves once AI is back on.'}
+          {aiEnabled !== null && readOnly ? ` ${AI_OWNER_NOTE}` : null}
         </p>
+        {aiFailed ? (
+          <p role="alert" style={{ margin: '0 0 12px' }}>
+            {AI_SAVE_FAILED}
+          </p>
+        ) : null}
         <h3 style={{ fontSize: 14, margin: '16px 0 4px' }}>What On Notice sends outside Atlassian</h3>
         <p data-testid="dz-disclosure" style={{ margin: 0 }}>
           The text of requests and comments in {projectName ?? 'the project you pick'} goes to Anthropic (api.anthropic.com) to
@@ -371,10 +401,10 @@ export default function Settings() {
           <div style={{ margin: '12px 0' }}>
             <JobProgress
               jobId={addJob}
-              onDone={(status) => {
+              onDone={(job) => {
                 setAddJob(null);
                 setSampleMessage(
-                  status === 'done' ? 'Sample data added.' : 'On Notice could not finish adding the sample data. Try again.',
+                  job.status === 'done' ? 'Sample data added.' : 'On Notice could not finish adding the sample data. Try again.',
                 );
                 void refreshCount();
               }}

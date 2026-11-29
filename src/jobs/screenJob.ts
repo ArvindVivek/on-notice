@@ -84,8 +84,12 @@ export function screenKey(issueId: string, segmentId: string): string {
   return `screen:${issueId}:${segmentId}`;
 }
 
-export function enqueueScreen(issue: { id: string; key: string }, segmentId: string): Promise<{ jobId: string }> {
-  return enqueue<ScreenJobInput>(SCREEN_JOB, { issueId: issue.id, issueKey: issue.key }, screenKey(issue.id, segmentId));
+/**
+ * `owner` is the person who pressed Check now in the panel (who then sees its progress);
+ * triggers, the Sweep and the daily recheck pass null.
+ */
+export function enqueueScreen(issue: { id: string; key: string }, segmentId: string, owner: string | null): Promise<{ jobId: string }> {
+  return enqueue<ScreenJobInput>(SCREEN_JOB, { issueId: issue.id, issueKey: issue.key }, screenKey(issue.id, segmentId), { owner });
 }
 
 export function registerScreenJob(): void {

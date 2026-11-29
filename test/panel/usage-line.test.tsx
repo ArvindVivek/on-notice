@@ -84,18 +84,25 @@ describe('UsageLine', () => {
     expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
   });
 
+  it('says AI is off in plain words, with no console line, when a site admin turned it off', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    setInvoke(async () => ({ aiOn: false, usedTokens: 0, dailyLimit: LIMIT }));
+    render(<UsageLine />);
+    expect(await screen.findByTestId('dz-usage-line')).toHaveTextContent(/^AI is turned off for this site\.$/);
+    expect(logged).not.toHaveBeenCalled();
+  });
+
   it.each([
-    ['AI is off', { aiOn: false, usedTokens: 0, dailyLimit: LIMIT }, false],
-    ['the answer has the wrong shape', { used: 5 }, true],
-    ['there is no answer', null, true],
-    ['the daily limit is zero', { aiOn: true, usedTokens: 5, dailyLimit: 0 }, true],
-  ])('shows nothing when %s', async (_what, reply, logs) => {
+    ['the answer has the wrong shape', { used: 5 }],
+    ['there is no answer', null],
+    ['the daily limit is zero', { aiOn: true, usedTokens: 5, dailyLimit: 0 }],
+  ])('shows nothing, and logs, when %s', async (_what, reply) => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     setInvoke(async () => reply);
     const { container } = render(<UsageLine />);
     await waitFor(() => expect(container).toBeEmptyDOMElement());
-    // A wrong shape is a bug worth a console line. "AI is off" is not.
-    expect(logged.mock.calls.length > 0).toBe(logs);
+    // A wrong shape is a bug worth a console line.
+    expect(logged).toHaveBeenCalled();
   });
 
   it('shows nothing, and keeps the raw error off the screen, when the lookup fails', async () => {

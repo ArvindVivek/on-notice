@@ -24,5 +24,5 @@ export async function onComment(event: CommentEvent): Promise<void> {
   if (!event?.issue?.id || event.comment?.id === undefined) return;
   if (isAppComment(event.comment)) return;
   if (!(await shouldScreen(event.issue))) return;
-  await enqueueScreen({ id: String(event.issue.id), key: event.issue.key }, String(event.comment.id));
+  await enqueueScreen({ id: String(event.issue.id), key: event.issue.key }, String(event.comment.id), null);
 }

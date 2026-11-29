@@ -401,14 +401,11 @@ const checks: Check[] = [
         assert(done.site.status === 'done' && done.site.ticketsChecked === 5, `the site row is ${done.site.status} after ${done.site.ticketsChecked} tickets`);
         assert(f.kit.llm.calls.length > 0, 'the run made no model calls');
 
-        // The fake kit lets a site run the set twice a day (canRerun is true while fewer than 2 runs),
-        // and a run at the same instant would reuse the first job, so the second run starts a minute later.
+        // One run a day (EVAL_RUNS_PER_DAY, passed to the kit's init; kit v0.1.0 canRerun). A minute
+        // later is a new job key, so only the daily rule can refuse it.
         f.setNow('2026-12-17T15:01:00.000Z');
         const second = await homeHandlers.rerunEval(undefined, ctx);
-        assert('jobId' in second, `the second run was refused (${JSON.stringify(second)})`);
-        await f.kit.drain();
-        const third = await homeHandlers.rerunEval(undefined, ctx);
-        assert('refused' in third && third.refused === 'already-today', `a run past the daily limit was not refused (${JSON.stringify(third)})`);
+        assert('refused' in second && second.refused === 'already-today', `a second run the same day was not refused (${JSON.stringify(second)})`);
         assert(!(await homeHandlers.getQuality(undefined, ctx)).canRerun, 'canRerun is still true after the refusal');
       } finally {
         setGoldenLoader(null);

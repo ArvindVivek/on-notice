@@ -193,7 +193,35 @@ What changed:
 Spend: about $0.10 in total for this fix (seven tuning runs at about $0.013 to $0.015 each, plus two per-ticket
 runs).
 
-## Kit rc1 findings (every way the real kit differed from contract.md or from our stand-ins)
+## Kit v0.1.0 sync (Sat, Nov 28, 2026)
+
+`src/kit/` is at `v0.1.0` (kit commit 3d4614f). Nothing in the kit was edited. What changed in
+the app:
+
+- **Caps:** `applyKitEnvDefaults()` is gone; `src/runtime.ts` calls `kit.init({ dailyTokens:
+  400000, evalRerunsPerDay: 1, appName })`. `EVAL_RUNS_PER_DAY` is 1 (one run is about 220,000
+  of the 400,000 daily tokens), so the second run of a day is refused (smoke check 8).
+- **Job owners:** every `enqueue*` takes an owner. Resolvers pass the caller, everything else
+  null. `src/resolvers/kitAccess.ts` gives `registerKitResolvers` two rules: `canViewJob` lets any
+  On Notice admin follow eval and seed runs (a Sweep stays with its starter, as its state lists
+  request keys), and `isAdmin` for `kit.setAiEnabled` is `canAdministerOnNotice`, the Settings rule.
+- **Use AI switch:** Settings now flips it through `kit.setAiEnabled` for admins and shows the
+  kit's answer, not the click; others see it read-only with "Only a Jira admin can change this."
+- **Fakes:** the copied `test/fakes/kit/` and the `@forge/llm` vitest alias are deleted; tests use
+  `src/kit/testing/*`. `test/fakes/forgeBridge.ts` stays as a thin wrapper over the kit's bridge
+  fake, because the kit fake has no `requestJira` (the panel's context read) and no `router`.
+- **Hashes kept:** the kit's `labelsHash`/`promptHash` hash canonical JSON (of the labels, and of
+  the per-call prompt hashes). The reference uses the `eval/golden.json` bytes and `PROMPT_HASH`,
+  so the app keeps its own (`test/eval/kitHashes.test.ts` shows the difference).
+- **UsageLine kept** (`static/shared/UsageLine.tsx`): v0.1.0's `LimitsLine` has the same words, but
+  at the limit it turns into "This sample has used today's AI limit", which repeats the panel's
+  limit message and calls real work a sample; and the panel shows the reset on the Jira profile
+  clock. It now says the kit's "AI is turned off for this site." when AI is off.
+- **Test anchors moved to v0.1.0 behavior:** `JobProgress` says nothing before the first answer
+  and passes the whole status to `onDone`; `ErrorState` shows a long one-line title; the kit
+  `LimitsLine`/`SampleLimitReached` copy.
+
+## Kit rc1 findings (history: every way the real kit rc1 differed from contract.md or from our stand-ins)
 
 The kit `v0.1.0-rc1` is synced into `src/kit/` and bound in `src/runtime.ts`; every "Waiting on
 the kit" item is resolved below. Nothing in the kit was edited.

@@ -285,6 +285,6 @@ export function registerEvalJob(): void {
 }
 
 /** Starts an eval run. Only the `rerunEval` resolver calls this, after the kit `canRerun` check. */
-export function enqueueEval(): Promise<{ jobId: string }> {
-  return enqueue(EVAL_JOB, {}, `eval:${nowIso()}`);
+export function enqueueEval(owner: string | null): Promise<{ jobId: string }> {
+  return enqueue(EVAL_JOB, {}, `eval:${nowIso()}`, { owner });
 }

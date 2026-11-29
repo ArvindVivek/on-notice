@@ -26,6 +26,7 @@ import { appendAudit } from '../store/audit';
 import { getCase, upsertCase } from '../store/cases';
 import { defaultSettings, getSettings } from '../store/settings';
 import { toCaseRows, type ResolverCtx } from './caseRow';
+import { kitResolverOptions } from './kitAccess';
 
 export type { ResolverCtx } from './caseRow';
 
@@ -213,7 +214,7 @@ export const panelHandlers: { [K in keyof PanelApi]: (p: Parameters<PanelApi[K]>
     }
   },
 
-  async checkNow(p) {
+  async checkNow(p, ctx) {
     const issueKey = await requireAccess(p?.issueKey);
     const running = await kvs().get<{ jobId: string }>(checkingKey(issueKey));
     if (running && (await isChecking(issueKey))) return { jobId: running.jobId };
@@ -228,7 +229,7 @@ export const panelHandlers: { [K in keyof PanelApi]: (p: Parameters<PanelApi[K]>
     const fromPeople = comments.filter((c) => c.author?.accountType !== 'app');
     const last = fromPeople[fromPeople.length - 1];
     const segmentId = `${last ? String(last.id) : 'desc'}:check:${nowIso()}`;
-    const { jobId } = await enqueueScreen({ id: String(issue.id), key: issue.key }, segmentId);
+    const { jobId } = await enqueueScreen({ id: String(issue.id), key: issue.key }, segmentId, ctx.accountId || null);
     await kvs().set(checkingKey(issueKey), { jobId, startedAt: nowIso() });
     return { jobId };
   },
@@ -354,5 +355,5 @@ export const panelHandlers: { [K in keyof PanelApi]: (p: Parameters<PanelApi[K]>
 
 /** One resolver function per PanelApi method; the function key is the method name. */
 export function createPanelResolver(): ResolverDefinitions {
-  return buildResolver(panelHandlers as unknown as Record<string, ResolverHandler>);
+  return buildResolver(panelHandlers as unknown as Record<string, ResolverHandler>, kitResolverOptions);
 }

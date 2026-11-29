@@ -140,7 +140,7 @@ export default function Sweep() {
     const { jobId } = run;
     below = (
       <div style={{ margin: '16px 0' }}>
-        <JobProgress jobId={jobId} onDone={(status) => void finish(jobId, status)} />
+        <JobProgress jobId={jobId} onDone={(job) => void finish(jobId, job.status === 'done' ? 'done' : 'failed')} />
       </div>
     );
   } else if (run.phase === 'loading-result') {

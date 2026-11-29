@@ -49,8 +49,9 @@ export function sweepRunKey(jobId: string): string {
   return `dz:sweep:${jobId}`;
 }
 
-export function enqueueSweep(): Promise<{ jobId: string }> {
-  return enqueue<SweepJobInput>(SWEEP_JOB, {}, sweepKey(siteId(), nowIso()));
+/** `owner` is the person who started the Sweep; only they see its progress (the kit's default). */
+export function enqueueSweep(owner: string | null): Promise<{ jobId: string }> {
+  return enqueue<SweepJobInput>(SWEEP_JOB, {}, sweepKey(siteId(), nowIso()), { owner });
 }
 
 /** The child screen jobs of one sweep, or null before step 2 has run. */
@@ -113,7 +114,7 @@ export function registerSweepJob(): void {
         for (const [n, issue] of s.issues.entries()) {
           if (n % 20 === 0) await ctx.progress(`Queuing checks: ${n} of ${s.issues.length}`);
           const segmentId = await latestTriggerSegmentId(issue.id);
-          const { jobId } = await enqueueScreen(issue, segmentId);
+          const { jobId } = await enqueueScreen(issue, segmentId, null);
           screenJobIds.push(jobId);
         }
         const run: SweepRun = {

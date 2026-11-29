@@ -9,9 +9,13 @@
  *   saving state between steps like the real consumer. A step that throws is retried
  *   up to 3 attempts; a KitUserError fails the job at once with its message.
  * - `runEval` runs items in order and records the result for `lastEval`; `canRerun` is
- *   true while fewer than 2 runs of that set happened (the fake has one "day").
+ *   true until one run of that set happened (the fake has one "day"; the kit's default is 1).
  * - Seed functions create objects in the optional fake Jira and record them in the
  *   fake SQL table `kit_seed_object`; `removeAll(tag)` deletes only recorded objects.
+ * - `limitsInfo` is what `limits()` and the `kit.limits` resolver return; `kit.setAiEnabled`
+ *   (admins only, through the app's `isAdmin`) sets its `aiOn`.
+ * - `enqueue` records `opts.owner` on the job; `kit.getJob` shows the message only to the
+ *   owner or to whom the app's `canViewJob` allows, like the real kit.
  */
 import type * as Kit from '../../src/kit';
 import type { KitApi } from '../../src/platform/kit';
@@ -31,6 +35,8 @@ export interface FakeJobRecord {
   message: string;
   state: unknown;
   attempts: number;
+  /** `opts.owner` as enqueue got it; null for a trigger's job or when left out. */
+  owner: string | null;
 }
 
 export interface FakeKit {
@@ -41,11 +47,13 @@ export interface FakeKit {
   };
   jobs: FakeJobRecord[];
   drain(): Promise<void>;
-  evalRuns: Kit.EvalResult[];
-  /** Hashes the fake reports on EvalResult. */
+  evalRuns: Kit.EvalRun[];
+  /** Hashes the fake reports on EvalRun when runEval is given none. */
   evalHashes: { labelsHash: string; promptHash: string };
   migrationsRegistered: { name: string; ddl: string }[];
   seedTagNow(): string;
+  /** Today's AI use as the fake kit reports it. Tests change it in place. */
+  limitsInfo: Kit.LimitsInfo;
 }
 
 let usageModel = 'claude-haiku-5-5';
@@ -93,11 +101,13 @@ export function createFakeKit(opts: { sql?: FakeSql; jira?: FakeJira; now?: () =
   const calls: Kit.LlmRequest[] = [];
   const defs = new Map<string, Kit.JobStep<unknown, unknown>[]>();
   const jobs: FakeJobRecord[] = [];
-  const evalRuns: Kit.EvalResult[] = [];
+  const evalRuns: Kit.EvalRun[] = [];
   const evalHashes = { labelsHash: 'fake-labels', promptHash: 'fake-prompt' };
   const migrationsRegistered: { name: string; ddl: string }[] = [];
   const seedMap = new Map<string, { type: string; objectId: string; tag: string; parent: string | null }>();
   const serviceDesks = new Map<string, string>();
+  // The real kit's LimitsInfo shape (src/kit/types.ts), with On Notice's 400,000 limit.
+  const limitsInfo: Kit.LimitsInfo = { aiOn: true, usedTokens: 0, dailyLimit: 400000, resetsAt: '2026-12-01T00:00:00.000Z' };
   let seedTag = 'sample';
   let jobSeq = 1;
   let seedSeq = 1;
@@ -134,7 +144,7 @@ export function createFakeKit(opts: { sql?: FakeSql; jira?: FakeJira; now?: () =
     defineJob<P, S>(type: string, steps: Kit.JobStep<P, S>[]) {
       defs.set(type, steps as unknown as Kit.JobStep<unknown, unknown>[]);
     },
-    async enqueue<P>(type: string, payload: P, idemKey: string) {
+    async enqueue<P>(type: string, payload: P, idemKey: string, o?: Kit.EnqueueOptions) {
       const existing = jobs.find((j) => j.idemKey === idemKey);
       if (existing) return { jobId: existing.id };
       const steps = defs.get(type);
@@ -149,6 +159,7 @@ export function createFakeKit(opts: { sql?: FakeSql; jira?: FakeJira; now?: () =
         message: '',
         state: undefined,
         attempts: 0,
+        owner: typeof o?.owner === 'string' && o.owner !== '' ? o.owner : null,
       };
       jobs.push(job);
       return { jobId: job.id };
@@ -158,10 +169,7 @@ export function createFakeKit(opts: { sql?: FakeSql; jira?: FakeJira; now?: () =
       if (!j) return { status: 'failed', step: 0, total: 0, message: 'Job not found.' };
       return { status: j.status, step: j.step, total: j.total, message: j.message };
     },
-    async reap() {
-      return 0;
-    },
-    async runEval<I, L>(setId: string, items: { input: I; label: L }[], run: (i: I) => Promise<L>, score: Kit.Scorer<L>) {
+    async runEval<I, L>(setId: string, items: { input: I; label: L }[], run: (i: I) => Promise<L>, score: Kit.Scorer<L>, o?: Kit.EvalOptions) {
       const pairs: { predicted: L | null; label: L }[] = [];
       for (const item of items) {
         let predicted: L | null = null;
@@ -172,13 +180,14 @@ export function createFakeKit(opts: { sql?: FakeSql; jira?: FakeJira; now?: () =
         }
         pairs.push({ predicted, label: item.label });
       }
-      const result: Kit.EvalResult = {
+      const result: Kit.EvalRun = {
         setId,
         n: items.length,
         metrics: score(pairs),
-        labelsHash: evalHashes.labelsHash,
-        promptHash: evalHashes.promptHash,
+        labelsHash: o?.labelsHash ?? evalHashes.labelsHash,
+        promptHash: o?.promptHash ?? evalHashes.promptHash,
         ranAt: now(),
+        meta: { ...(o?.meta ?? {}) },
       };
       evalRuns.push(result);
       return result;
@@ -187,34 +196,7 @@ export function createFakeKit(opts: { sql?: FakeSql; jira?: FakeJira; now?: () =
       return [...evalRuns].reverse().find((r) => r.setId === setId) ?? null;
     },
     async canRerun(setId: string) {
-      return evalRuns.filter((r) => r.setId === setId).length < 2;
-    },
-    async ensureProject(key: string, name: string) {
-      const jira = requireJira();
-      if (!jira.projects.some((p) => p.key === key)) jira.projects.push({ key, name });
-      if (!seedMap.has(`project:${key}`)) await recordSeed('project', `project:${key}`, key, null);
-      return key;
-    },
-    async ensureIssue(externalKey: string, fields: Kit.IssueFields) {
-      const found = seedMap.get(externalKey);
-      if (found) return found.objectId;
-      const jira = requireJira();
-      const n = jira.issues.filter((i) => i.fields.project.key === fields.projectKey).length + 1;
-      const issue = jira.addIssue({
-        key: `${fields.projectKey}-${n}`,
-        summary: fields.summary,
-        ...(fields.description === undefined ? {} : { description: fields.description }),
-        created: now(),
-        labels: fields.labels ?? [],
-      });
-      await recordSeed('issue', externalKey, issue.key, null);
-      return issue.key;
-    },
-    async ensurePage(externalKey: string) {
-      const found = seedMap.get(externalKey);
-      if (found) return found.objectId;
-      await recordSeed('page', externalKey, `page-${seedSeq}`, null);
-      return seedMap.get(externalKey)!.objectId;
+      return evalRuns.filter((r) => r.setId === setId).length < 1;
     },
     async ensureRequest(externalKey: string, serviceDeskId: string, fields: Kit.RequestFields) {
       const found = seedMap.get(externalKey);
@@ -268,9 +250,6 @@ export function createFakeKit(opts: { sql?: FakeSql; jira?: FakeJira; now?: () =
         seedTag = prev;
       }
     },
-    async ensureSpace(key: string) {
-      return key;
-    },
     async getServiceDeskId(projectKey: string) {
       if (!serviceDesks.has(projectKey)) serviceDesks.set(projectKey, `sd-${projectKey}`);
       return serviceDesks.get(projectKey)!;
@@ -289,19 +268,31 @@ export function createFakeKit(opts: { sql?: FakeSql; jira?: FakeJira; now?: () =
       await recordSeed('comment', externalKey, c.id, parentExternalKey);
       return c.id;
     },
-    registerKitResolvers(resolver) {
-      resolver.define('kit.getJob', async (req) => api.getJob(String((req.payload as { jobId?: string }).jobId ?? '')));
-      // The real kit's LimitsInfo shape (src/kit/types.ts).
-      resolver.define('kit.limits', async () => ({ aiOn: true, usedTokens: 0, dailyLimit: 400000, resetsAt: '2026-12-01T00:00:00.000Z' }));
+    registerKitResolvers(resolver, options = {}) {
+      resolver.define('kit.getJob', async (req) => {
+        const jobId = String((req.payload as { jobId?: string } | undefined)?.jobId ?? '');
+        const status = await api.getJob(jobId);
+        const j = jobs.find((x) => x.id === jobId);
+        if (!j) return status;
+        const caller = (req.context as { accountId?: string } | undefined)?.accountId;
+        const owns = caller !== undefined && j.owner !== null && caller === j.owner;
+        const allowed = owns || (options.canViewJob ? (await options.canViewJob(req, { jobId, type: j.type, owner: j.owner })) === true : false);
+        // The real kit's progress-only reply (JOB_STATUS_ONLY_MESSAGES) for anyone else.
+        return allowed ? status : { status: status.status, step: status.step, total: status.total, message: 'Working on it.' };
+      });
+      resolver.define('kit.limits', async () => ({ ...limitsInfo }));
+      resolver.define('kit.setAiEnabled', async (req) => {
+        const enabled = (req.payload as { enabled?: unknown } | undefined)?.enabled;
+        if (typeof enabled !== 'boolean') return { ok: false };
+        // The real kit defaults to a site-admin check; the fake needs the app's isAdmin.
+        const allowed = options.isAdmin ? await options.isAdmin(req).catch(() => false) : false;
+        if (!allowed) return { ok: false };
+        limitsInfo.aiOn = enabled;
+        return { ok: true, aiOn: limitsInfo.aiOn };
+      });
     },
-    async jobConsumer() {
-      return undefined;
-    },
-    async reaperTrigger() {
-      return undefined;
-    },
-    async installTrigger() {
-      return undefined;
+    async limits() {
+      return { ...limitsInfo };
     },
   };
 
@@ -367,5 +358,6 @@ export function createFakeKit(opts: { sql?: FakeSql; jira?: FakeJira; now?: () =
     evalHashes,
     migrationsRegistered,
     seedTagNow: () => seedTag,
+    limitsInfo,
   };
 }

@@ -58,5 +58,5 @@ export async function shouldScreen(issue: TriggerIssue): Promise<boolean> {
 export async function onIssueCreated(event: IssueCreatedEvent): Promise<void> {
   if (!event?.issue?.id) return;
   if (!(await shouldScreen(event.issue))) return;
-  await enqueueScreen({ id: String(event.issue.id), key: event.issue.key }, 'desc');
+  await enqueueScreen({ id: String(event.issue.id), key: event.issue.key }, 'desc', null);
 }

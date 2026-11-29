@@ -29,6 +29,7 @@ import { countBySeedTag, deleteBySeedTag, listCases, type CaseFilter } from '../
 import { latestEvalRuns } from '../store/evalRuns';
 import { getSettings, saveSettings } from '../store/settings';
 import { toCaseRows, type ResolverCtx } from './caseRow';
+import { kitResolverOptions } from './kitAccess';
 
 export type { ResolverCtx } from './caseRow';
 
@@ -142,7 +143,7 @@ export const homeHandlers: { [K in keyof HomeApi]: (p: Parameters<HomeApi[K]>[0]
     return toCaseRows(all.filter((c) => visible.has(c.issueKey)));
   },
 
-  async startSweep() {
+  async startSweep(_p, ctx) {
     const { projectKey } = await getSettings();
     if (!projectKey) return { refused: 'no-project' };
     // Open to anyone who can browse the project (the core triage flow; the kit caps its cost).
@@ -152,7 +153,7 @@ export const homeHandlers: { [K in keyof HomeApi]: (p: Parameters<HomeApi[K]>[0]
     // One sweep per site per UTC hour: the same rule as the job's idempotency key.
     const now = nowIso();
     if (last && sweepKey(siteId(), last.startedAt) === sweepKey(siteId(), now)) return { refused: 'hourly-limit' };
-    const { jobId } = await enqueueSweep();
+    const { jobId } = await enqueueSweep(ctx.accountId || null);
     await kvs().set(LAST_SWEEP_KEY, { jobId, startedAt: now } satisfies JobRef);
     return { jobId };
   },
@@ -200,13 +201,13 @@ export const homeHandlers: { [K in keyof HomeApi]: (p: Parameters<HomeApi[K]>[0]
     };
   },
 
-  async rerunEval() {
+  async rerunEval(_p, ctx) {
     // Admin only: one on-site run uses about 220,000 of the 400,000 daily tokens.
     await requireAdmin(undefined, RERUN_ADMIN_ONLY_MESSAGE);
     const { projectKey } = await getSettings();
     if (!projectKey) return { refused: 'no-project' };
     if (!(await canRerun(EVAL_SET_ID))) return { refused: 'already-today' };
-    const { jobId } = await enqueueEval();
+    const { jobId } = await enqueueEval(ctx.accountId || null);
     await kvs().set(EVAL_RERUN_KEY, { jobId, startedAt: nowIso() } satisfies JobRef);
     return { jobId };
   },
@@ -249,11 +250,11 @@ export const homeHandlers: { [K in keyof HomeApi]: (p: Parameters<HomeApi[K]>[0]
     return out;
   },
 
-  async addSampleData() {
+  async addSampleData(_p, ctx) {
     await requireAdmin();
     const { projectKey, sampleDates } = await getSettings();
     if (!projectKey) throw kitUserError('Choose a project in Settings before adding sample data.');
-    return enqueueSeed({ demoTimeline: sampleDates === 'shifted' });
+    return enqueueSeed({ demoTimeline: sampleDates === 'shifted' }, ctx.accountId || null);
   },
 
   async removeSampleData() {
@@ -268,5 +269,5 @@ export const homeHandlers: { [K in keyof HomeApi]: (p: Parameters<HomeApi[K]>[0]
 
 /** One resolver function per HomeApi method; the function key is the method name. */
 export function createHomeResolver(): ResolverDefinitions {
-  return buildResolver(homeHandlers as unknown as Record<string, ResolverHandler>);
+  return buildResolver(homeHandlers as unknown as Record<string, ResolverHandler>, kitResolverOptions);
 }

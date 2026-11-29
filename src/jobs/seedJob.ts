@@ -51,7 +51,11 @@ export function registerSeedJob(): void {
   ]);
 }
 
-/** Starts a seed run. Re-running is safe: every kit call is idempotent by seed key. */
-export function enqueueSeed(input: SeedJobInput): Promise<{ jobId: string }> {
-  return enqueue(SEED_JOB, input, `seed:${nowIso()}`);
+/**
+ * Starts a seed run. Re-running is safe: every kit call is idempotent by seed key. `owner` is
+ * the admin who clicked (the kit shows the job's full progress only to its owner and to the
+ * admins `canViewJob` lets in, src/resolvers/kitAccess.ts).
+ */
+export function enqueueSeed(input: SeedJobInput, owner: string | null): Promise<{ jobId: string }> {
+  return enqueue(SEED_JOB, input, `seed:${nowIso()}`, { owner });
 }

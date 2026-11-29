@@ -12,8 +12,8 @@ import type { EvalSet } from '../../src/domain/types';
 import { evalItems } from '../../src/jobs/evalJob';
 import { runEval } from '../../src/kit/evals';
 
-vi.mock('@forge/kvs', async () => (await import('../fakes/kit/kvs')).kvsModule());
-vi.mock('@forge/sql', async () => (await import('../fakes/kit/sql')).sqlModule());
+vi.mock('@forge/kvs', async () => (await import('../../src/kit/testing/kvs')).kvsModule());
+vi.mock('@forge/sql', async () => (await import('../../src/kit/testing/sql')).sqlModule());
 
 const goldenBytes = readFileSync(new URL('../../eval/golden.json', import.meta.url));
 const golden = JSON.parse(goldenBytes.toString('utf8')) as EvalSet;

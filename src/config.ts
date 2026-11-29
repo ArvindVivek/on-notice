@@ -4,23 +4,14 @@
  */
 
 /**
- * Daily token cap per install, read by the kit's caps inside generateJSON (C5). Set as
- * a Forge variable `LLM_DAILY_TOKENS_PER_INSTALL=400000` instead of the kit default of
+ * Daily token cap per install, read by the kit's caps inside generateJSON (C5). On Notice gives
+ * the kit 400,000 through `init({ dailyTokens })` (src/runtime.ts) instead of the kit default of
  * 150,000, because a judge who clicks "Run it on this site" (about 220,000 tokens), runs
  * one 40-request sweep (about 60,000) and writes a few tickets of their own must still
  * fit in one day (design 2.8). Seeding spends none of it. The app never enforces this
- * itself: `applyKitEnvDefaults` (called by src/runtime.ts) puts it into the variable the
- * kit reads, so a missed `forge variables set` still gives 400,000. A Forge variable set
- * by the owner always wins.
+ * itself. A Forge variable `LLM_DAILY_TOKENS_PER_INSTALL` set by the owner always wins.
  */
 export const LLM_DAILY_TOKENS_PER_INSTALL = 400_000;
-
-/** Fills in the kit variables On Notice sets differently from the kit, only where unset. */
-export function applyKitEnvDefaults(env: Record<string, string | undefined> = process.env): void {
-  if ((env.LLM_DAILY_TOKENS_PER_INSTALL ?? '').trim() === '') {
-    env.LLM_DAILY_TOKENS_PER_INSTALL = String(LLM_DAILY_TOKENS_PER_INSTALL);
-  }
-}
 
 /**
  * Global monthly spend cap (kit default). About 160 full judge sessions at the
@@ -56,8 +47,12 @@ export const SCREEN_MAX_QUOTES = 3;
 /** Screen reason length shown at most (design 2.7). Longer reasons are cut in code. */
 export const SCREEN_MAX_REASON_CHARS = 200;
 
-/** On-site eval runs per set per UTC day; the kit's canRerun enforces it (first run plus one re-run). */
-export const EVAL_RUNS_PER_DAY = 2;
+/**
+ * On-site eval runs per set per UTC day, given to the kit's init() and enforced by its canRerun.
+ * One, because one run is about 220,000 of the 400,000 daily tokens: a second would leave too
+ * little for the judge's own tickets.
+ */
+export const EVAL_RUNS_PER_DAY = 1;
 
 /** The kit seed tag on every sample object and dz_case row, so Remove sample data deletes only what it made (design 2.6). */
 export const SAMPLE_SEED_TAG = 'dz-sample';

@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 /// <reference types="@testing-library/jest-dom/vitest" />
 // The kit's JobProgress, as the Sweep, Settings (sample data) and Check quality pages use it.
-// The words come from the job's own `ctx.progress` messages; the kit adds only "Getting
-// started", "Step N of M" and its lost-touch line (docs/STATUS.md, "Kit rc1 findings").
+// The words come from the job's own `ctx.progress` messages; the kit adds only "Step N of M"
+// and its lost-touch line. Since v0.1.0 it says nothing before the first answer (it used to say
+// "Getting started") and hands onDone the whole final status, not just 'done' or 'failed'.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { JobProgress } from '@kit/ui';
@@ -11,10 +12,11 @@ import { setInvoke } from '../../static/shared/invoke';
 afterEach(cleanup);
 
 describe('JobProgress on the home pages', () => {
-  it('says "Getting started" before the first answer', () => {
+  it('says nothing yet before the first answer, and shows no step', () => {
     setInvoke(() => new Promise(() => undefined));
     render(<JobProgress jobId="job-1" onDone={() => undefined} />);
-    expect(screen.getByRole('status')).toHaveTextContent('Getting started');
+    expect(screen.getByRole('status')).toHaveTextContent(/^$/);
+    expect(screen.getByTestId('kit-job-progress')).not.toHaveTextContent('Step');
   });
 
   it("shows the job's own message and the step it is on", async () => {
@@ -28,7 +30,7 @@ describe('JobProgress on the home pages', () => {
     const onDone = vi.fn();
     setInvoke(async () => ({ status: 'done', step: 3, total: 3, message: 'Done' }));
     render(<JobProgress jobId="job-3" onDone={onDone} />);
-    await waitFor(() => expect(onDone).toHaveBeenCalledWith('done'));
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith({ status: 'done', step: 3, total: 3, message: 'Done' }));
     expect(onDone).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('kit-job-progress')).toHaveTextContent('Step 3 of 3');
   });

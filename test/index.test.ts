@@ -1,16 +1,17 @@
 // src/index.ts is what Forge loads. This test loads it for real, with the synced kit bound by
-// src/runtime.ts and only the Forge services faked (the kit's own fakes in test/fakes/kit/),
+// src/runtime.ts and only the Forge services faked (the kit's own fakes in src/kit/testing/),
 // then checks that every function in manifest.yml points at an export that is a function.
 import { readFileSync } from 'node:fs';
 import { afterAll, describe, expect, it, vi } from 'vitest';
-import { applyKitEnvDefaults } from '../src/config';
+import { appConfig } from '../src/kit/app-config';
+import { readEnv } from '../src/kit/config';
 import { KIT_MIGRATIONS } from '../src/kit/sql/migrations';
 import { KIT_SEED_OBJECT_DDL } from './fakes';
 
-vi.mock('@forge/kvs', async () => (await import('./fakes/kit/kvs')).kvsModule());
-vi.mock('@forge/sql', async () => (await import('./fakes/kit/sql')).sqlModule());
-vi.mock('@forge/api', async () => (await import('./fakes/kit/api')).apiModule());
-vi.mock('@forge/events', async () => (await import('./fakes/kit/events')).eventsModule());
+vi.mock('@forge/kvs', async () => (await import('../src/kit/testing/kvs')).kvsModule());
+vi.mock('@forge/sql', async () => (await import('../src/kit/testing/sql')).sqlModule());
+vi.mock('@forge/api', async () => (await import('../src/kit/testing/api')).apiModule());
+vi.mock('@forge/events', async () => (await import('../src/kit/testing/events')).eventsModule());
 
 const manifest = readFileSync(new URL('../manifest.yml', import.meta.url), 'utf8');
 
@@ -51,17 +52,15 @@ describe('src/index.ts', () => {
     // Every module that names a function uses a key from the function list.
     const keys = new Set(functions.map((f) => f.key));
     for (const m of manifest.matchAll(/^\s+function:\s*([\w-]+)\s*$/gm)) expect(keys, m[1]).toContain(m[1]);
-    // The kit reads its daily cap from this variable; runtime.ts gives On Notice's 400,000 when unset.
-    expect(process.env.LLM_DAILY_TOKENS_PER_INSTALL).toBe('400000');
+    // runtime.ts gives the kit On Notice's settings through init().
+    expect(appConfig()).toEqual({ dailyTokens: 400000, evalRerunsPerDay: 1, appName: 'On Notice' });
+    expect(readEnv(process.env).dailyTokensPerInstall).toBe(400000);
   });
 
-  it('never overrides a daily cap the owner set as a Forge variable', () => {
-    const env: Record<string, string | undefined> = { LLM_DAILY_TOKENS_PER_INSTALL: '250000' };
-    applyKitEnvDefaults(env);
-    expect(env.LLM_DAILY_TOKENS_PER_INSTALL).toBe('250000');
-    const blank: Record<string, string | undefined> = { LLM_DAILY_TOKENS_PER_INSTALL: ' ' };
-    applyKitEnvDefaults(blank);
-    expect(blank.LLM_DAILY_TOKENS_PER_INSTALL).toBe('400000');
+  it('never overrides a daily cap the owner set as a Forge variable', async () => {
+    await import('../src/index');
+    expect(readEnv({ LLM_DAILY_TOKENS_PER_INSTALL: '250000' }).dailyTokensPerInstall).toBe(250000);
+    expect(readEnv({ LLM_DAILY_TOKENS_PER_INSTALL: ' ' }).dailyTokensPerInstall).toBe(400000);
   });
 
   it('keeps the test fakes on the real kit_seed_object table', () => {

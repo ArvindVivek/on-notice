@@ -248,7 +248,7 @@ describe('text without AI', () => {
 });
 
 describe('createPanelResolver', () => {
-  it('defines every PanelApi key, and no kit.getAiEnabled', async () => {
+  it('defines every PanelApi key and the kit keys, and no kit.getAiEnabled', async () => {
     const keys: string[] = [];
     const proto = Resolver.prototype as unknown as { define: (k: string, cb: unknown) => unknown };
     const original = proto.define;
@@ -269,8 +269,8 @@ describe('createPanelResolver', () => {
       'handoffSummary',
     ];
     for (const k of api) expect(keys).toContain(k);
+    for (const k of ['kit.getJob', 'kit.limits', 'kit.setAiEnabled']) expect(keys).toContain(k);
     expect(keys).not.toContain('kit.getAiEnabled');
-    expect(keys).not.toContain('kit.setAiEnabled');
 
     // Through the real Forge wrapper: the accountId comes from the principal, not the payload.
     await flagCase({ status: 'valid', dayZeroAt: DAY_ZERO, body: bodyValid() });

@@ -94,14 +94,11 @@ function DayZeroStat({ view, body, timeZone, onShowMessage }: Props) {
   if (!body.dayZero) {
     const open = DETAIL_KEYS.filter((k) => body.details[k].state === 'not-found-yet').map((k) => DETAIL_LABEL[k].toLowerCase());
     return (
-      <Stat label="Day zero" wide>
+      <Stat label="Day zero">
         <dd className="dz-stat-value" data-tone="quiet">
           Not set yet
         </dd>
-        <dd className="dz-stat-sub">
-          The legal clock starts on the day the last of the four details arrives.
-          {open.length > 0 ? ` Still open: ${listWords(open)}.` : ''}
-        </dd>
+        <dd className="dz-stat-sub">{open.length > 0 ? `Still open: ${listWords(open)}.` : 'Waiting for the last of the four details.'}</dd>
       </Stat>
     );
   }
@@ -157,7 +154,7 @@ function DueStat({ view, row, body, timeZone }: Props) {
     return (
       <Stat label="Due if serious" tip={tip}>
         <dd className="dz-stat-value">{row.dueIfSerious ? longDate(row.dueIfSerious, timeZone) : 'Not set yet'}</dd>
-        <dd className="dz-stat-sub">{other ? `Or ${longDate(other, timeZone)} if it is not serious` : spanWords(view, at, 'serious')}</dd>
+        <dd className="dz-stat-sub">{other ? `If not serious: ${longDate(other, timeZone)}` : spanWords(view, at, 'serious')}</dd>
       </Stat>
     );
   }
@@ -179,11 +176,11 @@ function DueStat({ view, row, body, timeZone }: Props) {
 function ClockStat({ view, row, body }: Props) {
   if (!body.dayZero) {
     return (
-      <Stat label="Legal clock">
+      <Stat label="Legal clock" wide>
         <dd className="dz-stat-value" data-tone="quiet">
           Not started
         </dd>
-        <dd className="dz-stat-sub">It starts at day zero.</dd>
+        <dd className="dz-stat-sub">It starts when the last of the four details arrives.</dd>
       </Stat>
     );
   }

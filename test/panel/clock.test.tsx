@@ -74,7 +74,7 @@ describe('the status and the clock', () => {
   it('shows both EU dates until a person decides, in calendar days', async () => {
     const { clock } = await clockOf(EU);
     expect(clock).toHaveTextContent('Fri, Dec 18, 2026');
-    expect(clock).toHaveTextContent('Or Wed, Mar 3, 2027 if it is not serious');
+    expect(clock).toHaveTextContent('If not serious: Wed, Mar 3, 2027');
     expect(screen.getByTestId('dz-days-left')).toHaveTextContent('Due tomorrow');
     expect(clock).toHaveTextContent('14 of 15 days used');
     expect(clock).not.toHaveTextContent('business');
@@ -83,8 +83,9 @@ describe('the status and the clock', () => {
   it('says the clock has not started when a detail is still open, and names it', async () => {
     const { clock } = await clockOf(H3);
     expect(clock).toHaveTextContent('Not set yet');
-    expect(clock).toHaveTextContent('The legal clock starts on the day the last of the four details arrives. Still open: reaction.');
+    expect(clock).toHaveTextContent('Still open: reaction.');
     expect(clock).toHaveTextContent('Not started');
+    expect(clock).toHaveTextContent('It starts when the last of the four details arrives.');
     expect(clock).not.toHaveTextContent('Due if serious');
     expect(screen.queryByTestId('dz-days-left')).toBeNull();
   });

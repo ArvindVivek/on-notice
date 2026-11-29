@@ -195,7 +195,7 @@ describe('the daily limit', () => {
     mountPanel({ ...LIMIT, limitReason: 'ai-off' }, { limits: () => ({ ...FAKE_LIMITS, aiOn: false }) });
     const limit = await screen.findByTestId('dz-limit');
     expect(AI_OFF_LINE).toBe(
-      'AI is turned off for On Notice. This request is saved. On Notice will check it by itself once an admin turns Use AI back on in Settings, oldest requests first.',
+      'AI is turned off for On Notice. This request is saved. On Notice will check it by itself, oldest first, once an admin turns Use AI back on.',
     );
     expect(limit.textContent).toBe(AI_OFF_LINE);
     expect(limit).not.toHaveTextContent('limit');

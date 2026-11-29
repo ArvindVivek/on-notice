@@ -46,7 +46,8 @@ export default tseslint.config(
         {
           patterns: [
             { group: ['@forge/*'], message: 'Use the adapters in src/platform/ instead.' },
-            { group: ['**/kit', '**/kit/**', './kit'], message: 'Import kit functions from src/platform/kit.' },
+            // The negation keeps the sanctioned adapter path (../platform/kit) allowed.
+            { group: ['**/kit', '**/kit/**', './kit', '!**/platform/kit'], message: 'Import kit functions from src/platform/kit.' },
           ],
         },
       ],

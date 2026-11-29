@@ -1,6 +1,6 @@
 {
   "_comment": "Canned answers for scripts/smoke-offline.ts. Keyed by seed externalKey (PORTAL is the hand-written portal ticket). segmentId values are seed refs (desc, m2); the smoke maps them to real message ids. promptHash must equal PROMPT_HASH from src/ai/prompts.ts: when a prompt or schema changes, review these answers and update promptHash.",
-  "promptHash": "30c42dc2cebf559f1b626f2a887d3a187d3e86053dd61bd2b6c85ae3b21e3698",
+  "promptHash": "fb94650f594f844abafeb8a98b4b137588a46f16f341159b2bd865693178e117",
   "tickets": {
     "H1": {
       "dz.screen": {

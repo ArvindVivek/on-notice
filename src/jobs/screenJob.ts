@@ -28,6 +28,7 @@ import { APP_ACTOR } from '../platform/context';
 import { defineJob, enqueue } from '../platform/kit';
 import { nowIso } from '../platform/time';
 import { appendAudit } from '../store/audit';
+import { rowId } from '../store/sqlValues';
 import { getCase, upsertCase } from '../store/cases';
 import { getSettings } from '../store/settings';
 import { enqueueExtract, segmentsHash } from './extractJob';
@@ -130,7 +131,7 @@ export function registerScreenJob(): void {
         if (s.outcome === 'flagged' && s.record && !(await getCase(ctx.payload.issueKey))) {
           await upsertCase(s.record);
           await appendAudit({
-            id: `${ctx.jobId}:flagged`,
+            id: rowId(ctx.jobId, 'flagged'),
             issueKey: ctx.payload.issueKey,
             at: s.record.flaggedAt,
             actor: APP_ACTOR,

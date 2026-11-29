@@ -34,6 +34,7 @@ import { siteId } from '../platform/context';
 import { defineJob, enqueue, kitUserError, runEval } from '../platform/kit';
 import { nowIso } from '../platform/time';
 import { insertEvalRun } from '../store/evalRuns';
+import { rowId } from '../store/sqlValues';
 import { defaultSettings } from '../store/settings';
 
 export const EVAL_JOB = 'dz.eval';
@@ -242,7 +243,7 @@ export function registerEvalJob(): void {
         const { tickets } = await loadGolden();
         const row = scoreRow({ variant: 'dayzero', tickets, runs: state.runs, ranAt: state.startedAt, stopped: state.stopped });
         await insertEvalRun(
-          rowToRecord(row, { id: `${ctx.jobId}:dayzero`, siteId: siteId(), variant: 'dayzero', labelsHash: state.labelsHash, promptHash: state.promptHash }, tickets, state.runs),
+          rowToRecord(row, { id: rowId(ctx.jobId, 'dayzero'), siteId: siteId(), variant: 'dayzero', labelsHash: state.labelsHash, promptHash: state.promptHash }, tickets, state.runs),
         );
         return state;
       },
@@ -254,7 +255,7 @@ export function registerEvalJob(): void {
         const { tickets } = await loadGolden();
         const row = scoreRow({ variant: 'plain', tickets, runs: state.runs, ranAt: state.startedAt, stopped: state.stopped });
         await insertEvalRun(
-          rowToRecord(row, { id: `${ctx.jobId}:baseline`, siteId: siteId(), variant: 'baseline', labelsHash: state.labelsHash, promptHash: state.promptHash }, tickets, state.runs),
+          rowToRecord(row, { id: rowId(ctx.jobId, 'baseline'), siteId: siteId(), variant: 'baseline', labelsHash: state.labelsHash, promptHash: state.promptHash }, tickets, state.runs),
         );
         if (state.stopped) {
           await ctx.progress(`Stopped: the daily limit was reached after ${row.ticketsChecked ?? 0} of ${tickets.length} tickets.`);

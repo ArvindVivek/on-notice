@@ -21,6 +21,7 @@ import { APP_ACTOR } from '../platform/context';
 import { defineJob, enqueue } from '../platform/kit';
 import { nowIso } from '../platform/time';
 import { appendAudit } from '../store/audit';
+import { rowId } from '../store/sqlValues';
 import { getCase, upsertCase } from '../store/cases';
 import { getSettings } from '../store/settings';
 
@@ -139,7 +140,7 @@ export function registerExtractJob(): void {
         await upsertCase(record);
 
         const audit = (action: AuditRow['action'], before: AuditRow['before']): AuditRow => ({
-          id: `${ctx.jobId}:${action}`,
+          id: rowId(ctx.jobId, action),
           issueKey,
           at,
           actor: APP_ACTOR,

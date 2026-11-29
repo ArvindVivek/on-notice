@@ -2,7 +2,7 @@
 import type { EvalRunRecord } from '../domain/types';
 import { siteId } from '../platform/context';
 import { execute } from '../platform/sql';
-import { fromSqlDateTime, nullable, parseJson, toSqlDateTime } from './sqlValues';
+import { checkRowId, fromSqlDateTime, nullable, parseJson, toSqlDateTime } from './sqlValues';
 
 const VARIANTS: EvalRunRecord['variant'][] = ['dayzero', 'baseline'];
 
@@ -10,7 +10,7 @@ export async function insertEvalRun(r: EvalRunRecord): Promise<void> {
   await execute(
     'INSERT INTO dz_eval_run (id, site_id, started_at, variant, status, recall_num, recall_den, flagged, false_alarms, traps_handled, traps_total, traps_wrongly_cleared, day_zero_correct, quotes_shown, quotes_in_text, quotes_dropped, labels_hash, prompt_hash, per_ticket_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     [
-      r.id,
+      checkRowId(r.id),
       r.siteId,
       toSqlDateTime(r.startedAt),
       r.variant,

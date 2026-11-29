@@ -4,13 +4,13 @@
  */
 import type { AuditAction, AuditRow, CaseBody } from '../domain/types';
 import { execute } from '../platform/sql';
-import { fromSqlDateTime, nullable, parseJson, toSqlDateTime } from './sqlValues';
+import { checkRowId, fromSqlDateTime, nullable, parseJson, toSqlDateTime } from './sqlValues';
 
 export async function appendAudit(row: AuditRow): Promise<void> {
   await execute(
     'INSERT INTO dz_audit (id, issue_key, at, actor, action, before_json, after_json, model, tokens) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
     [
-      row.id,
+      checkRowId(row.id),
       row.issueKey,
       toSqlDateTime(row.at),
       row.actor,

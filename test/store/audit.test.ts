@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { appendAudit, listAudit } from '../../src/store/audit';
 import { DZ_MIGRATIONS } from '../../src/store/migrations';
+import { ROW_ID_MAX, rowId } from '../../src/store/sqlValues';
 import { setupFakes, type Fakes } from '../fakes';
 import { makeAudit, makeBody } from './helpers';
 
@@ -31,5 +32,29 @@ describe('dz_audit', () => {
     const touching = f.sql.log.filter((l) => /dz_audit/i.test(l.statement) && !/^\s*CREATE/i.test(l.statement));
     expect(touching.length).toBeGreaterThan(0);
     for (const l of touching) expect(l.statement).toMatch(/^\s*(INSERT|SELECT)\b/i);
+  });
+});
+
+describe('row ids fit id VARCHAR(36)', () => {
+  const uuidJob = '3f2b8c1e-9a4d-4e7f-8b6a-1c2d3e4f5a6b';
+
+  it('refuses an id the column would reject, such as a UUID job id joined with an action', async () => {
+    await expect(appendAudit(makeAudit({ id: `${uuidJob}:flagged` }))).rejects.toThrow(/1 to 36 characters/);
+    await expect(appendAudit(makeAudit({ id: '' }))).rejects.toThrow(/1 to 36 characters/);
+  });
+
+  it('rowId is 36 characters, stable across retries, and distinct per part', () => {
+    const id = rowId(uuidJob, 'flagged');
+    expect(id).toHaveLength(ROW_ID_MAX);
+    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+    expect(rowId(uuidJob, 'flagged')).toBe(id);
+    expect(rowId(uuidJob, 'confirmed')).not.toBe(id);
+    // Parts are joined with a separator that cannot appear in ids, so ('a:b','c') differs from ('a','b:c').
+    expect(rowId('a:b', 'c')).not.toBe(rowId('a', 'b:c'));
+  });
+
+  it('accepts a rowId built from a UUID job id', async () => {
+    await appendAudit(makeAudit({ id: rowId(uuidJob, 'flagged') }));
+    expect(await listAudit('CF-1')).toHaveLength(1);
   });
 });

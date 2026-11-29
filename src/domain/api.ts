@@ -7,7 +7,10 @@ import type { CaseBody, DetailKey, Seriousness, NotACaseReason, Mode } from './t
 export interface CaseRow {
   issueKey: string;
   summary: string;
+  /** The product's name from Settings when the customer's words point at one; else their own words. Null until a product is found. */
   product: string | null;
+  /** False when Settings has a product list and the customer's words match nothing on it. Absent with no list or no product. */
+  productMatched?: boolean;
   status: CaseStatus;
   dayZero: string | null;
   due: string | null;

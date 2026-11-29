@@ -41,4 +41,35 @@ describe('toCaseRow', () => {
     body.details.product = { ...body.details.product, state: 'not-found-yet', quote: null };
     expect(toCaseRow(caseRecord({ body }), base).product).toBeNull();
   });
+
+  it('shows the product name from the Settings list in place of the customer words', () => {
+    const products = [
+      { name: 'Restwell Sleep Gummies', nicknames: ['the gummies'] },
+      { name: 'Fernlight Retinol Night Serum', nicknames: ['the serum'] },
+    ];
+    const saying = (quote: string) => {
+      const body = bodyValid();
+      body.details.product = { ...body.details.product, quote };
+      return toCaseRow(caseRecord({ body }), { ...base, products });
+    };
+    expect(saying('the gummies')).toMatchObject({ product: 'Restwell Sleep Gummies', productMatched: true });
+    expect(saying('the serum')).toMatchObject({ product: 'Fernlight Retinol Night Serum', productMatched: true });
+    // No match: the customer's own words, marked, never a guess.
+    expect(saying('the face cream')).toMatchObject({ product: 'the face cream', productMatched: false });
+    // The case itself keeps the customer's words: only the row is changed.
+    const body = bodyValid();
+    body.details.product = { ...body.details.product, quote: 'the gummies' };
+    toCaseRow(caseRecord({ body }), { ...base, products });
+    expect(body.details.product.quote).toBe('the gummies');
+  });
+
+  it('marks nothing when there is no product list or no product', () => {
+    expect(toCaseRow(caseRecord(), base)).not.toHaveProperty('productMatched');
+    expect(toCaseRow(caseRecord(), { ...base, products: [] })).not.toHaveProperty('productMatched');
+    const body = bodyValid();
+    body.details.product = { ...body.details.product, state: 'not-found-yet', quote: null };
+    const row = toCaseRow(caseRecord({ body }), { ...base, products: [{ name: 'Restwell Sleep Gummies', nicknames: [] }] });
+    expect(row.product).toBeNull();
+    expect(row).not.toHaveProperty('productMatched');
+  });
 });

@@ -3,7 +3,8 @@
  * (days left, days in review, the demo timeline flag). Pure except `toCaseRows`, which
  * reads settings and the demo timeline property.
  */
-import type { CaseRow } from '../domain/api';
+import { productShown } from '../ai/aliases';
+import type { CaseRow, Settings } from '../domain/api';
 import { daysLeft, HolidayTableExpired, localDate } from '../domain/clock';
 import type { CaseRecord } from '../domain/types';
 import { DETAIL_KEYS } from '../domain/types';
@@ -43,7 +44,7 @@ function daysInReview(c: CaseRecord, now: string, timeZone: string, demoTimeline
   return Math.max(0, Math.round(n));
 }
 
-export function toCaseRow(c: CaseRecord, o: { now: string; timeZone: string; demoTimeline: boolean }): CaseRow {
+export function toCaseRow(c: CaseRecord, o: { now: string; timeZone: string; demoTimeline: boolean; products?: Settings['products'] }): CaseRow {
   let left: CaseRow['daysLeft'] = null;
   const deadline = workingDeadline(c);
   if (deadline) {
@@ -58,7 +59,7 @@ export function toCaseRow(c: CaseRecord, o: { now: string; timeZone: string; dem
   return {
     issueKey: c.issueKey,
     summary: c.summary,
-    product: product.state === 'found' ? product.quote : null,
+    ...productShown(product.state === 'found' ? product.quote : null, o.products),
     status: c.status,
     dayZero: c.dayZeroAt,
     due: c.dueDate,
@@ -82,8 +83,8 @@ async function hasDemoTimeline(c: CaseRecord): Promise<boolean> {
 
 export async function toCaseRows(cases: CaseRecord[]): Promise<CaseRow[]> {
   if (cases.length === 0) return [];
-  const { timeZone } = await getSettings();
+  const { timeZone, products } = await getSettings();
   const now = nowIso();
   const flags = await Promise.all(cases.map(hasDemoTimeline));
-  return cases.map((c, i) => toCaseRow(c, { now, timeZone, demoTimeline: flags[i] === true }));
+  return cases.map((c, i) => toCaseRow(c, { now, timeZone, demoTimeline: flags[i] === true, products }));
 }

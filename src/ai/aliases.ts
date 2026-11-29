@@ -10,7 +10,7 @@
  * and it proposes no quotes. Precision comes after it: the extract and the rules still need a
  * verified quote before On Notice shows a reaction.
  */
-import type { Settings } from '../domain/api';
+import type { CaseRow, Settings } from '../domain/api';
 import type { Segment } from '../domain/types';
 
 type Products = Settings['products'];
@@ -94,6 +94,84 @@ export function productsMentioned(text: string, products: Products): string[] {
     if (byBrand || byForm) found.push(a.name);
   }
   return found;
+}
+
+/** Leading words that say nothing about which product it is ("the gummies", "my serum"). */
+const LEAD_WORDS = new Set(['the', 'a', 'an', 'my', 'your', 'our', 'his', 'her', 'their', 'this', 'that', 'these', 'those', 'some']);
+
+/** The words of a phrase without its leading "the" or "my"; a phrase of one word keeps it. */
+function coreWords(phrase: string): string[] {
+  const w = words(phrase);
+  let i = 0;
+  while (i < w.length - 1 && LEAD_WORDS.has(w[i]!)) i++;
+  return w.slice(i);
+}
+
+/** True when `part` appears in `all` as a run of whole words. */
+function hasRun(all: readonly string[], part: readonly string[]): boolean {
+  if (part.length === 0 || part.length > all.length) return false;
+  for (let at = 0; at + part.length <= all.length; at++) {
+    if (part.every((x, i) => all[at + i] === x)) return true;
+  }
+  return false;
+}
+
+/**
+ * The product on the Settings list that a customer's words point at, for lists that show one
+ * clean name per request (the Cases table). Code only, most certain try first:
+ *   1. the words hold a product's name or nickname ("the gummies"), or are part of its name
+ *      ("night serum"); the longest name or nickname held wins;
+ *   2. a brand word, with the spelling allowance ("polenward");
+ *   3. a form word ("the allergy tabs").
+ * A try that points at two products leaves the next try to pick between those two ("the gummies"
+ * fits two products, "the Calmwell gummies" only one). If no try settles on one product the
+ * answer is null, and the list shows the customer's own words instead of a guess. The verified
+ * quote on the case never changes.
+ */
+export function productNamed(phrase: string, products: Products): string | null {
+  const said = coreWords(phrase);
+  if (said.length === 0) return null;
+  const candidates = [...said, ...said.slice(1).map((x, i) => said[i]! + x)];
+  const table = productAliases(products);
+
+  /** How many words of the product's name or a nickname the customer's words hold; 0 for none. */
+  const held = (p: Products[number]): number => {
+    let score = 0;
+    for (const alias of [p.name, ...p.nicknames]) {
+      const core = coreWords(alias);
+      if (hasRun(said, core)) score = Math.max(score, core.length);
+    }
+    // Two words or more of the full name, in order, are that product ("sleep gummies").
+    if (said.length >= 2 && hasRun(words(p.name), said)) score = Math.max(score, said.length);
+    return score;
+  };
+  const longest = Math.max(0, ...products.map(held));
+  const tries: ((i: number) => boolean)[] = [
+    (i) => longest > 0 && held(products[i]!) === longest,
+    (i) => table[i]!.brands.some((b) => candidates.some((c) => c.length >= 4 && distanceAtMost(c, b, allowance(b)))),
+    (i) => table[i]!.forms.some((f) => said.includes(f)),
+  ];
+
+  let pool = products.map((_, i) => i);
+  for (const fits of tries) {
+    const hit = pool.filter(fits);
+    if (hit.length === 1) return products[hit[0]!]!.name;
+    if (hit.length > 1) pool = hit;
+  }
+  return null;
+}
+
+/**
+ * What a list's Product column shows (`CaseRow.product` and `productMatched`). The case keeps
+ * the customer's own words ("the gummies"); a list reads better with one clean name per product,
+ * so the words are matched to the Settings list (`productNamed`). With no match the words are
+ * shown as they are and marked, never replaced by a guess. With no list there is nothing to
+ * match against, so nothing is marked.
+ */
+export function productShown(quote: string | null, products: Products | undefined): Pick<CaseRow, 'product' | 'productMatched'> {
+  if (quote === null || !products || products.length === 0) return { product: quote };
+  const name = productNamed(quote, products);
+  return { product: name ?? quote, productMatched: name !== null };
 }
 
 /**

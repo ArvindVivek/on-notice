@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mentionsBodyOutcome, productAliases, productMention, productsMentioned, recallNet } from '../../src/ai/aliases';
+import { mentionsBodyOutcome, productAliases, productMention, productNamed, productsMentioned, recallNet } from '../../src/ai/aliases';
 import { SAMPLE_PRODUCTS } from '../../src/config';
 import type { Segment } from '../../src/domain/types';
 
@@ -38,6 +38,41 @@ describe('product aliases', () => {
       segmentId: 'c1',
     });
     expect(productMention([seg('a1', 'Restwell case opened', 'app'), seg('c1', 'my rash is better')], PRODUCTS)).toBeNull();
+  });
+});
+
+describe('the product a customer means', () => {
+  it('gives the product name for a name, a nickname, or part of the name', () => {
+    expect(productNamed('Restwell Sleep Gummies', PRODUCTS)).toBe('Restwell Sleep Gummies');
+    expect(productNamed('the gummies', PRODUCTS)).toBe('Restwell Sleep Gummies');
+    expect(productNamed('my Gummies', PRODUCTS)).toBe('Restwell Sleep Gummies');
+    expect(productNamed('the serum', PRODUCTS)).toBe('Fernlight Retinol Night Serum');
+    expect(productNamed('night serum', PRODUCTS)).toBe('Fernlight Retinol Night Serum');
+    expect(productNamed('Pollenward', PRODUCTS)).toBe('Pollenward Allergy 24');
+    expect(productNamed('the allergy pills', PRODUCTS)).toBe('Pollenward Allergy 24');
+  });
+
+  it('allows a misspelled brand, a split brand and another form word', () => {
+    expect(productNamed('polenward', PRODUCTS)).toBe('Pollenward Allergy 24');
+    expect(productNamed('fern light', PRODUCTS)).toBe('Fernlight Retinol Night Serum');
+    expect(productNamed('allergy tabs', PRODUCTS)).toBe('Pollenward Allergy 24');
+    expect(productNamed('a gummy', PRODUCTS)).toBe('Restwell Sleep Gummies');
+  });
+
+  it('gives no name when the words match nothing, or point at two products', () => {
+    expect(productNamed('the face cream', PRODUCTS)).toBeNull();
+    expect(productNamed('the', PRODUCTS)).toBeNull();
+    expect(productNamed('', PRODUCTS)).toBeNull();
+    expect(productNamed('the gummies', [])).toBeNull();
+    expect(productNamed('the gummies and the serum', PRODUCTS)).toBeNull();
+    const twoGummies = [
+      { name: 'Restwell Sleep Gummies', nicknames: ['the gummies'] },
+      { name: 'Calmwell Day Gummies', nicknames: ['the gummies'] },
+    ];
+    expect(productNamed('the gummies', twoGummies)).toBeNull();
+    // A brand word or a longer part of the name settles it.
+    expect(productNamed('the Calmwell gummies', twoGummies)).toBe('Calmwell Day Gummies');
+    expect(productNamed('day gummies', twoGummies)).toBe('Calmwell Day Gummies');
   });
 });
 

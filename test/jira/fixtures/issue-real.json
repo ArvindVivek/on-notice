@@ -1,0 +1,60 @@
+{
+  "expand": "renderedFields,names,schema,operations,editmeta,changelog,versionedRepresentations",
+  "id": "10107",
+  "self": "https://example.atlassian.net/rest/api/3/issue/10107",
+  "key": "SUP-7",
+  "fields": {
+    "summary": "Box arrived crushed",
+    "created": "2026-12-03T09:30:00.000+0000",
+    "labels": [],
+    "project": {
+      "self": "https://example.atlassian.net/rest/api/3/project/10001",
+      "id": "10001",
+      "key": "SUP",
+      "name": "SUP support",
+      "projectTypeKey": "service_desk"
+    },
+    "issuetype": { "id": "10010", "name": "Get help" },
+    "reporter": {
+      "accountId": "cust-77",
+      "displayName": "Robin Ames",
+      "accountType": "customer",
+      "active": true
+    },
+    "description": {
+      "type": "doc",
+      "version": 1,
+      "content": [
+        { "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "Order problem" }] },
+        {
+          "type": "paragraph",
+          "content": [
+            { "type": "text", "text": "Hi " },
+            { "type": "mention", "attrs": { "id": "agent-5", "text": "@Dana Lee", "accessLevel": "" } },
+            { "type": "text", "text": ", my order   #4411 arrived" },
+            { "type": "hardBreak" },
+            { "type": "text", "text": "late.", "marks": [{ "type": "strong" }] }
+          ]
+        },
+        {
+          "type": "bulletList",
+          "content": [
+            { "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "box was crushed" }] }] },
+            { "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "two gummies missing" }] }] }
+          ]
+        },
+        {
+          "type": "orderedList",
+          "attrs": { "order": 3 },
+          "content": [
+            { "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "refund" }] }] },
+            { "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "reship" }] }] }
+          ]
+        },
+        { "type": "codeBlock", "attrs": { "language": "text" }, "content": [{ "type": "text", "text": "ORDER-4411\nSKU  RW-30" }] },
+        { "type": "rule" },
+        { "type": "paragraph", "content": [] }
+      ]
+    }
+  }
+}

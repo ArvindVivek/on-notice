@@ -4,7 +4,7 @@ import { DETAIL_KEYS } from '../../src/domain/types';
 import { DZ_MIGRATIONS } from '../../src/store/migrations';
 import { upsertCase } from '../../src/store/cases';
 import { defaultSettings, saveSettings } from '../../src/store/settings';
-import { setupFakes, type Fakes } from '../fakes';
+import { KIT_SEED_OBJECT_DDL, setupFakes, type Fakes } from '../fakes';
 import type { FakeIssue } from '../fakes/jira';
 
 export const NOW = '2026-12-17T15:00:00.000Z';
@@ -83,9 +83,7 @@ export async function setupSite(): Promise<Site> {
   await f.kit.api.runMigrations(DZ_MIGRATIONS);
   await saveSettings({ ...defaultSettings(), projectKey: 'CF' });
   // The kit creates this table on its first seed; the segment reader looks the request up in it.
-  await f.sql.execute(
-    'CREATE TABLE IF NOT EXISTS kit_seed_object (type VARCHAR(16), object_id VARCHAR(64), seed_tag VARCHAR(32), external_key VARCHAR(128), product VARCHAR(16), parent_key VARCHAR(128), seq INT, created_at DATETIME, PRIMARY KEY (external_key))',
-  );
+  await f.sql.execute(KIT_SEED_OBJECT_DDL);
   const issue = f.jira.addIssue({ key: 'CF-1', summary: 'Rash after gummies', description: DESC, created: DAY_ZERO });
   return { f, issue };
 }

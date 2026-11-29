@@ -67,6 +67,19 @@ export function setFakeUsageModel(model: string): void {
   usageModel = model;
 }
 
+/**
+ * The kit's own `kit_seed_object` DDL (src/kit/sql/migrations.ts, `kit_v1_seed_object`),
+ * copied so the offline smoke script can use it without loading `@forge/sql`.
+ * test/fakes/fakes.test.ts fails if it drifts from the synced kit.
+ */
+export const KIT_SEED_OBJECT_DDL = `CREATE TABLE IF NOT EXISTS kit_seed_object (
+  id VARCHAR(36) PRIMARY KEY, seed_tag VARCHAR(64) NOT NULL, product VARCHAR(16) NOT NULL,
+  type VARCHAR(32) NOT NULL, external_key VARCHAR(191) NOT NULL, object_id VARCHAR(64) NOT NULL,
+  parent_key VARCHAR(191) NULL, seq INT NULL,
+  created_at DATETIME(3) NOT NULL, UNIQUE KEY kit_seed_tag_ext (seed_tag, external_key),
+  KEY kit_seed_parent (seed_tag, parent_key, seq)
+)`;
+
 class FakeKitUserError extends Error {
   constructor(message?: string) {
     super(message);
@@ -90,17 +103,17 @@ export function createFakeKit(opts: { sql?: FakeSql; jira?: FakeJira; now?: () =
   let seedSeq = 1;
 
   async function seedTable(): Promise<void> {
-    await opts.sql?.execute(
-      'CREATE TABLE IF NOT EXISTS kit_seed_object (type VARCHAR(16), object_id VARCHAR(64), seed_tag VARCHAR(32), external_key VARCHAR(128), product VARCHAR(16), parent_key VARCHAR(128), seq INT, created_at DATETIME, PRIMARY KEY (external_key))',
-    );
+    await opts.sql?.execute(KIT_SEED_OBJECT_DDL);
   }
 
   async function recordSeed(type: string, externalKey: string, objectId: string, parent: string | null) {
     seedMap.set(externalKey, { type, objectId, tag: seedTag, parent });
     await seedTable();
+    // Day Zero seeds only service requests and their comments, which the kit files as 'jsm'.
+    const product = type === 'request' || type === 'comment' ? 'jsm' : 'jira';
     await opts.sql?.execute(
-      'INSERT INTO kit_seed_object (type, object_id, seed_tag, external_key, product, parent_key, seq, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      [type, objectId, seedTag, externalKey, 'jira', parent, seedSeq++, now()],
+      'INSERT INTO kit_seed_object (id, seed_tag, product, type, external_key, object_id, parent_key, seq, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [`seed-${seedSeq}`, seedTag, product, type, externalKey, objectId, parent, seedSeq++, now()],
     );
   }
 
@@ -278,7 +291,8 @@ export function createFakeKit(opts: { sql?: FakeSql; jira?: FakeJira; now?: () =
     },
     registerKitResolvers(resolver) {
       resolver.define('kit.getJob', async (req) => api.getJob(String((req.payload as { jobId?: string }).jobId ?? '')));
-      resolver.define('kit.limits', async () => ({ capReached: false }));
+      // The real kit's LimitsInfo shape (src/kit/types.ts).
+      resolver.define('kit.limits', async () => ({ aiOn: true, usedTokens: 0, dailyLimit: 400000, resetsAt: '2026-12-01T00:00:00.000Z' }));
     },
     async jobConsumer() {
       return undefined;

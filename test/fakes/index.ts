@@ -52,6 +52,6 @@ export function setupFakes(opts: { now?: string; siteId?: string } = {}): Fakes 
 }
 
 export { adf, createFakeJira } from './jira';
-export { createFakeKit, llmFail, llmOk } from './kit';
+export { KIT_SEED_OBJECT_DDL, createFakeKit, llmFail, llmOk } from './kit';
 export { createFakeKvs } from './kvs';
 export { createFakeSql } from './sql';

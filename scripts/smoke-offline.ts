@@ -11,7 +11,7 @@
  */
 import fixtureFile from '../test/fixtures/smoke-llm.json';
 import seedFile from '../seed/requests.json';
-import { setupFakes, llmFail, llmOk, type Fakes } from '../test/fakes';
+import { KIT_SEED_OBJECT_DDL, setupFakes, llmFail, llmOk, type Fakes } from '../test/fakes';
 import { PROMPT_HASH, PROMPT_PARTS } from '../src/ai/prompts';
 import { unescapeText } from '../src/ai/format';
 import { setGoldenLoader } from '../src/jobs/evalJob';
@@ -147,9 +147,7 @@ async function freshWorld(): Promise<Fakes> {
   await f.kit.api.runMigrations(DZ_MIGRATIONS);
   registerJobs();
   // The kit creates this table on its first seed; the segment reader looks every request up in it.
-  await f.sql.execute(
-    'CREATE TABLE IF NOT EXISTS kit_seed_object (type VARCHAR(16), object_id VARCHAR(64), seed_tag VARCHAR(32), external_key VARCHAR(128), product VARCHAR(16), parent_key VARCHAR(128), seq INT, created_at DATETIME, PRIMARY KEY (external_key))',
-  );
+  await f.sql.execute(KIT_SEED_OBJECT_DDL);
   await homeHandlers.saveSettings({ ...defaultSettings(), projectKey: PROJECT }, ctx);
   return f;
 }

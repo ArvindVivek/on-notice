@@ -760,6 +760,30 @@
   gap: 4px 16px;
 }
 
+/*
+ * Five plain options in two columns leave the last one alone in its row, so they go three
+ * across (criteriaColumns in Seriousness.tsx). The columns take the width of their labels and
+ * share what is left, because "Other important medical event" does not fit an equal third.
+ * 660px is where the three labels still fit on one line each; a narrower panel keeps two columns.
+ */
+@media (min-width: 660px) {
+  .dz-criteria[data-columns='3'] {
+    grid-template-columns: repeat(3, auto);
+  }
+
+  /* The second option of a last row of two spans what is left of the row (Seriousness.tsx). */
+  .dz-criteria[data-columns='3'] > .dz-criterion[data-wide] {
+    grid-column: span 2;
+  }
+
+  /* A full-row option must not size the columns: a long quote would squeeze the labels. */
+  .dz-criteria[data-columns='3'] > .dz-criterion[data-suggested],
+  .dz-criteria[data-columns='3'] > .dz-criterion[data-evidence],
+  .dz-criteria[data-columns='3'] > .dz-criterion[data-none] {
+    contain: inline-size;
+  }
+}
+
 .dz-criterion {
   padding: 4px 8px;
   border: 1px dashed transparent;

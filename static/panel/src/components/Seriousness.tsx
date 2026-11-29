@@ -42,6 +42,16 @@ function savedSelection(body: CaseBody): Selection {
   return { ticks: [...decided], none: false };
 }
 
+/**
+ * How many columns the plain options (the ones with no quote under them) lay out in. Two is
+ * the default. An odd count would leave the last option alone in its row: five of them, which
+ * is every request with one suggestion, go three across (3 + 2), and three fill one row.
+ * Seven would still end on a lone option either way, so they stay in two columns.
+ */
+export function criteriaColumns(plain: number): 2 | 3 {
+  return plain % 2 === 1 && plain % 3 !== 1 ? 3 : 2;
+}
+
 function sameChoice(a: Selection, b: Selection): boolean {
   return a.none === b.none && a.ticks.length === b.ticks.length && a.ticks.every((t) => b.ticks.includes(t));
 }
@@ -173,6 +183,12 @@ export function Seriousness(props: {
   // Suggestions first: they are what a person needs to check.
   const ordered = [...shown.filter(isSuggested), ...shown.filter((c) => !isSuggested(c))];
 
+  const plain = shown.filter((c) => !isSuggested(c));
+  const columns = criteriaColumns(plain.length);
+  // In a last row of two, the second option takes both columns that are left. No track is then
+  // sized by the longest label alone, so the three columns come out about even.
+  const wide = columns === 3 && plain.length % 3 === 2 ? plain[plain.length - 1] : undefined;
+
   const changed = decided === null || !sameChoice(choice, saved);
   const empty = choice.ticks.length === 0 && !choice.none;
   const canSave = !busy && (decided === null ? !empty : changed);
@@ -199,13 +215,13 @@ export function Seriousness(props: {
       {head}
       <fieldset>
         <legend className="dz-sr">What makes this report serious</legend>
-        <div className="dz-criteria">
+        <div className="dz-criteria" data-columns={columns} data-testid="dz-criteria">
           {ordered.map((c) => {
             const hints = hintsFor(c);
             // Dashed only while nobody has decided. After that the words are evidence, not a suggestion.
             const state = hints.length === 0 ? {} : decided === null ? { 'data-suggested': '' } : { 'data-evidence': '' };
             return (
-              <div key={c} className="dz-criterion" {...state} data-testid={`dz-criterion-${c}`}>
+              <div key={c} className="dz-criterion" {...state} data-wide={c === wide ? '' : undefined} data-testid={`dz-criterion-${c}`}>
                 <Checkbox
                   label={SERIOUSNESS_LABEL[c]}
                   name="dz-serious"

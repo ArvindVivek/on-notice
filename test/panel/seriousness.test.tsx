@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import { KEEP_RECORD, NO_US_DEADLINE } from '../../static/panel/src/components/ClockBlock';
-import { COSMETIC_NOTE, NOT_SERIOUS_LABEL, SERIOUS_HINT, SUGGESTIONS_NOTE } from '../../static/panel/src/components/Seriousness';
+import { COSMETIC_NOTE, NOT_SERIOUS_LABEL, SERIOUS_HINT, SUGGESTIONS_NOTE, criteriaColumns } from '../../static/panel/src/components/Seriousness';
 import { H1, H1_CONFIRMED, H1_DECIDED, H2, H2_CLOSED, LATE } from '../../static/panel/src/dev/fixtures';
 import { mountPanel, readPanelCss, resetPanel, withDisfigurementSuggestion } from './helpers';
 
@@ -89,6 +89,34 @@ describe('seriousness suggestions', () => {
     // A closed case shows the decision as text, with no list to explain.
     await mount(H2_CLOSED);
     expect(screen.queryByTestId('dz-cosmetic-note')).toBeNull();
+  });
+
+  it('leave no option alone in its row: five plain options go three across', async () => {
+    // Two columns unless that strands the last option; seven end on a lone option either way.
+    expect([1, 2, 3, 4, 5, 6, 7, 8].map(criteriaColumns)).toEqual([2, 2, 3, 2, 3, 2, 2, 2]);
+
+    // One suggestion takes its own row and leaves five plain options (H1 and H3 both).
+    const one = await mount(H1);
+    expect(screen.getByTestId('dz-criteria')).toHaveAttribute('data-columns', '3');
+    // The last of the five takes the two columns left in its row, so the columns come out even.
+    expect(criterion('important-medical-event')).toHaveAttribute('data-wide');
+    expect(document.querySelectorAll('[data-testid="dz-criteria"] [data-wide]')).toHaveLength(1);
+    // A saved decision keeps the quote on its own row, so the count does not change.
+    await one.user.click(saveButton());
+    await waitFor(() => expect(criterion('hospitalization')).toHaveAttribute('data-evidence'));
+    expect(screen.getByTestId('dz-criteria')).toHaveAttribute('data-columns', '3');
+    one.unmount();
+
+    // No suggestion: six plain options, three rows of two.
+    await mount(LATE);
+    expect(screen.getByTestId('dz-criteria')).toHaveAttribute('data-columns', '2');
+    expect(document.querySelector('[data-testid="dz-criteria"] [data-wide]')).toBeNull();
+
+    // Three across only where the panel is wide enough, and a full-row option never sizes the columns.
+    const css = readPanelCss();
+    expect(css).toMatch(/@media \(min-width: 660px\) \{\s*\.dz-criteria\[data-columns='3'\] \{\s*grid-template-columns: repeat\(3, auto\);/);
+    expect(css).toMatch(/\.dz-criterion\[data-none\] \{\s*contain: inline-size;/);
+    expect(css).toMatch(/\.dz-criteria\[data-columns='3'\] > \.dz-criterion\[data-wide\] \{\s*grid-column: span 2;/);
   });
 
   it('link to the message they came from', async () => {

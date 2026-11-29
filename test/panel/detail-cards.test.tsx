@@ -7,7 +7,7 @@ import { ASK_FIRST, REQUESTER_TEXT } from '../../static/panel/src/components/Det
 import { H1, H3, H3_ASKED, SAM } from '../../static/panel/src/dev/fixtures';
 import { mountPanel, readPanelCss, resetPanel, withBody } from './helpers';
 
-vi.mock('@forge/bridge', () => ({ view: { theme: { enable: () => Promise.resolve() } } }));
+// `@forge/bridge` is the shared fake (vitest.config.ts): the kit UI answers from setInvoke.
 
 afterEach(resetPanel);
 

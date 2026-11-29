@@ -9,7 +9,7 @@ import { stillOpen } from '../../static/panel/src/components/Actions';
 import { H1, H1_CONFIRMED, H1_DECIDED, H2, H2_CLOSED, H3, H3_MISSING } from '../../static/panel/src/dev/fixtures';
 import { bodyOf, mountPanel, readPanelCss, resetPanel } from './helpers';
 
-vi.mock('@forge/bridge', () => ({ view: { theme: { enable: () => Promise.resolve() } } }));
+// `@forge/bridge` is the shared fake (vitest.config.ts): the kit UI answers from setInvoke.
 
 afterEach(resetPanel);
 

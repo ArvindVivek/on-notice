@@ -7,7 +7,7 @@ import { NOT_SERIOUS_LABEL, SUGGESTIONS_NOTE } from '../../static/panel/src/comp
 import { H1, H1_CONFIRMED, H1_DECIDED, H2, H2_CLOSED, LATE } from '../../static/panel/src/dev/fixtures';
 import { mountPanel, readPanelCss, resetPanel } from './helpers';
 
-vi.mock('@forge/bridge', () => ({ view: { theme: { enable: () => Promise.resolve() } } }));
+// `@forge/bridge` is the shared fake (vitest.config.ts): the kit UI answers from setInvoke.
 
 afterEach(resetPanel);
 

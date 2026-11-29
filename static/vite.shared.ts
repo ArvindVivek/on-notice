@@ -5,8 +5,7 @@ import type { UserConfig } from 'vite';
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
 /**
- * One Vite config for both Custom UI bundles. `@kit/ui` points at the local
- * stand-in until the kit is synced into src/kit/ (then it points at src/kit/ui).
+ * One Vite config for both Custom UI bundles. `@kit/ui` is the synced kit's UI (src/kit/ui).
  */
 export function customUiConfig(app: 'panel' | 'home'): UserConfig {
   return {
@@ -15,7 +14,7 @@ export function customUiConfig(app: 'panel' | 'home'): UserConfig {
     plugins: [react()],
     resolve: {
       alias: {
-        '@kit/ui': here('./shared/kit-ui/index.tsx'),
+        '@kit/ui': here('../src/kit/ui/index.ts'),
       },
     },
     build: {

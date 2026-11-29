@@ -14,8 +14,8 @@
     "isolatedModules": true,
     "noEmit": true,
     "paths": {
-      "@kit/ui": ["./shared/kit-ui/index.tsx"]
+      "@kit/ui": ["../src/kit/ui/index.ts"]
     }
   },
-  "include": ["panel/src", "home/src", "shared", "../test/panel", "../test/home", "../src/brand.ts", "../src/domain/types.ts", "../src/domain/api.ts"]
+  "include": ["panel/src", "home/src", "shared", "../src/kit/ui", "../src/kit/types.ts","../test/panel", "../test/home", "../src/brand.ts", "../src/domain/types.ts", "../src/domain/api.ts"]
 }

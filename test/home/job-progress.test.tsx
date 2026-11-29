@@ -1,0 +1,35 @@
+// @vitest-environment happy-dom
+/// <reference types="@testing-library/jest-dom/vitest" />
+// The kit's JobProgress, as the Sweep, Settings (sample data) and Check quality pages use it.
+// The words come from the job's own `ctx.progress` messages; the kit adds only "Getting
+// started", "Step N of M" and its lost-touch line (docs/STATUS.md, "Kit rc1 findings").
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { JobProgress } from '@kit/ui';
+import { setInvoke } from '../../static/shared/invoke';
+
+afterEach(cleanup);
+
+describe('JobProgress on the home pages', () => {
+  it('says "Getting started" before the first answer', () => {
+    setInvoke(() => new Promise(() => undefined));
+    render(<JobProgress jobId="job-1" onDone={() => undefined} />);
+    expect(screen.getByRole('status')).toHaveTextContent('Getting started');
+  });
+
+  it("shows the job's own message and the step it is on", async () => {
+    setInvoke(async () => ({ status: 'running', step: 1, total: 3, message: 'Checking 40 requests' }));
+    render(<JobProgress jobId="job-2" onDone={() => undefined} />);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Checking 40 requests'));
+    expect(screen.getByTestId('kit-job-progress')).toHaveTextContent('Step 1 of 3');
+  });
+
+  it('reports the end once, with the outcome', async () => {
+    const onDone = vi.fn();
+    setInvoke(async () => ({ status: 'done', step: 3, total: 3, message: 'Done' }));
+    render(<JobProgress jobId="job-3" onDone={onDone} />);
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith('done'));
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('kit-job-progress')).toHaveTextContent('Step 3 of 3');
+  });
+});

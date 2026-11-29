@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
 /// <reference types="@testing-library/jest-dom/vitest" />
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import type { PanelView } from '../../src/domain/api';
 import { DEMO_LINE, POSSIBLE_HELP, URGENT_ASKED_LINE, URGENT_LINE } from '../../static/panel/src/components/ClockBlock';
 import { EU, H1, H1_CONFIRMED, H2, H2_CLOSED, H3, H3_ASKED, H3_MISSING, LATE } from '../../static/panel/src/dev/fixtures';
 import { bodyOf, mountPanel, resetPanel, withBody } from './helpers';
 
-vi.mock('@forge/bridge', () => ({ view: { theme: { enable: () => Promise.resolve() } } }));
+// `@forge/bridge` is the shared fake (vitest.config.ts): the kit UI answers from setInvoke.
 
 afterEach(resetPanel);
 

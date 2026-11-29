@@ -8,7 +8,7 @@ import { CHECKING_LINE, CLEAR_RESULT, ERROR_LINE, LIMIT_LINE, NOT_CHECKED_LINE }
 import { CHECKING, CLEAR, ERROR, H1, H3, LIMIT, NOT_CHECKED } from '../../static/panel/src/dev/fixtures';
 import { mountPanel, resetPanel } from './helpers';
 
-vi.mock('@forge/bridge', () => ({ view: { theme: { enable: () => Promise.resolve() } } }));
+// `@forge/bridge` is the shared fake (vitest.config.ts): the kit UI answers from setInvoke.
 
 afterEach(resetPanel);
 

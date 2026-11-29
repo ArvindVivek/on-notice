@@ -149,7 +149,8 @@ export function registerSweepJob(): void {
         const issues = found ?? [];
         const screenJobIds: string[] = [];
         for (const [n, issue] of issues.entries()) {
-          if (n % 20 === 0) await ctx.progress(`Queuing checks: ${n} of ${issues.length}`);
+          // The Sweep page shows this line as its headline, so it is in the page's own plain words.
+          if (n % 20 === 0) await ctx.progress(`Starting the checks: ${n} of ${issues.length} requests`);
           const segmentId = await latestTriggerSegmentId(issue.id);
           const { jobId } = await enqueueScreen(issue, segmentId, null);
           screenJobIds.push(jobId);

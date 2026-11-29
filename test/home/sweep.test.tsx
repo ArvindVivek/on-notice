@@ -5,6 +5,8 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import type { CaseRow } from '../../src/domain/api';
 import Sweep, {
+  BEFORE_COUNT_TEXT,
+  JOB_POLL_MS,
   REFUSAL_TEXT,
   RESULT_POLL_MAX,
   RESULT_POLL_MS,
@@ -84,6 +86,26 @@ describe('Sweep page', () => {
     expect(screen.queryByRole('button', { name: 'Check the last 30 days' })).toBeNull();
   });
 
+  it('holds every part of the page in its skeleton: the head with its sentence slot, the button and the three steps', async () => {
+    // The parts whose place and size static/home/scripts/skeletons.mjs measures on the built page.
+    const parts = ['.dz-page-head > *', '.dz-page-head > div > *', '.dz-sub-stack > *', '.dz-steps', '.dz-step', '.dz-step > *'];
+    const count = () => Object.fromEntries(parts.map((p) => [p, document.querySelectorAll(p).length]));
+    let release: (v: unknown) => void = () => undefined;
+    mock({ ...base, getSettings: () => new Promise((r) => (release = r)) });
+    render(<Sweep />);
+    const skeleton = document.querySelector('[data-layout="cards"]') as HTMLElement;
+    const whileLoading = count();
+    expect(whileLoading['.dz-step']).toBe(3);
+    // The slot under the title keeps room for the subtitle and each refusal, as the page does.
+    expect(whileLoading['.dz-sub-stack > *']).toBe(4);
+    // Its words are there for their size only: nothing to read, to find or to tab to.
+    expect(skeleton.textContent).toBe('');
+    expect(skeleton.querySelectorAll('button, a[href]')).toHaveLength(0);
+    release(SETTINGS);
+    await screen.findByRole('button', { name: 'Check the last 30 days' });
+    expect(count()).toEqual(whileLoading);
+  });
+
   it('shows the button and a subtitle that names the project', async () => {
     mock(base);
     render(<Sweep />);
@@ -150,6 +172,63 @@ describe('Sweep page', () => {
 
   it('uses a different sentence for each refusal', () => {
     expect(new Set(Object.values(REFUSAL_TEXT)).size).toBe(3);
+  });
+
+  it('shows a refusal in the place of the subtitle, so nothing under the head moves', async () => {
+    let answer: (v: { refused: 'running' }) => void = () => undefined;
+    mock({
+      ...base,
+      startSweep: () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    });
+    const user = userEvent.setup();
+    render(<Sweep />);
+    const button = await screen.findByRole('button', { name: 'Check the last 30 days' });
+    const subtitle = screen.getByText('Reads every request in Calder Support created in the last 30 days, up to 200 requests.');
+    const slot = subtitle.parentElement as HTMLElement;
+    const head = slot.closest('.dz-page-head') as HTMLElement;
+    const steps = screen.getByRole('list', { name: 'What the check does' });
+    // Every sentence the slot can show is already laid out in it, hidden: that is what holds its height.
+    for (const text of Object.values(REFUSAL_TEXT)) expect(within(slot).getByText(text)).toHaveAttribute('aria-hidden', 'true');
+    expect(subtitle).not.toHaveAttribute('aria-hidden');
+    expect(screen.queryByTestId('dz-sweep-refusal')).toBeNull();
+    expect(head.nextElementSibling).toBe(steps);
+
+    // Until the site answers, the page stays as it is: no progress box replaces the steps.
+    await user.click(button);
+    expect(screen.getByRole('list', { name: 'What the check does' })).toBe(steps);
+    expect(screen.queryByTestId('dz-sweep-run')).toBeNull();
+
+    answer({ refused: 'running' });
+    const refusal = await screen.findByTestId('dz-sweep-refusal');
+    expect(refusal).toHaveTextContent(REFUSAL_TEXT.running);
+    expect(refusal.parentElement).toBe(slot);
+    expect(refusal).toHaveAttribute('role', 'status');
+    expect(refusal).not.toHaveAttribute('aria-hidden');
+    expect(subtitle).toHaveAttribute('aria-hidden', 'true');
+    // The same steps, still straight after the head: nothing was put between them.
+    expect(screen.getByRole('list', { name: 'What the check does' })).toBe(steps);
+    expect(head.nextElementSibling).toBe(steps);
+  });
+
+  it('clears the refusal when the check is started again', async () => {
+    let refuse = true;
+    mock({
+      ...base,
+      startSweep: () => (refuse ? { refused: 'hourly-limit' } : { jobId: 'job-1' }),
+      'kit.getJob': () => ({ status: 'running', step: 1, total: 2, message: 'Finding requests from the last 30 days' }),
+    });
+    const user = userEvent.setup();
+    render(<Sweep />);
+    await user.click(await screen.findByRole('button', { name: 'Check the last 30 days' }));
+    await screen.findByTestId('dz-sweep-refusal');
+    refuse = false;
+    await user.click(screen.getByRole('button', { name: 'Check the last 30 days' }));
+    await screen.findByTestId('dz-sweep-run');
+    expect(screen.queryByTestId('dz-sweep-refusal')).toBeNull();
+    expect(screen.getByText('Reads every request in Calder Support created in the last 30 days, up to 200 requests.')).not.toHaveAttribute('aria-hidden');
   });
 
   it('runs a sweep: progress, then the earliest day zero and its quote above the cases', async () => {
@@ -242,7 +321,7 @@ describe('Sweep page while the checks run', () => {
   const queued: Handlers = {
     ...base,
     startSweep: () => ({ jobId: 'job-9' }),
-    'kit.getJob': () => ({ status: 'done', step: 2, total: 2, message: 'Queuing checks: 40 of 40' }),
+    'kit.getJob': () => ({ status: 'done', step: 2, total: 2, message: 'Starting the checks: 40 of 40 requests' }),
   };
   const EARLIEST = { issueKey: 'SUP-7', dayZero: '2026-12-03', quote: 'My rash came back after the third gummy.' };
 
@@ -266,6 +345,8 @@ describe('Sweep page while the checks run', () => {
   it('reads the count every 3 seconds, for 10 minutes at most', () => {
     expect(RESULT_POLL_MS).toBe(3000);
     expect(RESULT_POLL_MS * RESULT_POLL_MAX).toBe(10 * 60 * 1000);
+    // The sweep job, before the count, is asked at the kit's own pace.
+    expect(JOB_POLL_MS).toBe(1500);
   });
 
   it('shows the count and the cases found so far, then the result when nothing is pending', async () => {
@@ -296,6 +377,74 @@ describe('Sweep page while the checks run', () => {
     const reads = sweepResult.mock.calls.length;
     await new Promise((r) => setTimeout(r, 40));
     expect(sweepResult.mock.calls.length).toBe(reads);
+  });
+
+  it('keeps one progress box and one bar from the start of the run to its result', async () => {
+    let job: unknown = { status: 'running', step: 1, total: 2, message: 'Finding requests from the last 30 days' };
+    let pending = 17;
+    mock({ ...queued, 'kit.getJob': () => job, sweepResult: () => result({ pending }) });
+    render(<Sweep pollMs={5} jobPollMs={5} />);
+    await startSweep();
+
+    // The sweep job is finding the requests: its own line is the headline, and the bar is at its start.
+    expect(await screen.findByText('Finding requests from the last 30 days')).toBe(screen.getByTestId('dz-sweep-headline'));
+    const box = screen.getByTestId('dz-sweep-run');
+    const bar = screen.getByRole('progressbar');
+    expect(box).toHaveAttribute('data-watch', 'queueing');
+    expect(bar).toHaveAttribute('aria-valuenow', '0');
+    expect(bar).toHaveAttribute('data-busy', 'true');
+    expect(screen.getByTestId('dz-sweep-sub')).toHaveTextContent(BEFORE_COUNT_TEXT);
+    expect(screen.getByRole('button', { name: 'Check the last 30 days' })).toBeDisabled();
+    // The kit's own job box, with a bar of another kind, is not on this page.
+    expect(screen.queryByTestId('kit-job-progress')).toBeNull();
+    expect(screen.queryByText(/Step \d of \d/)).toBeNull();
+
+    job = { status: 'running', step: 2, total: 2, message: 'Starting the checks: 20 of 40 requests' };
+    expect(await screen.findByText('Starting the checks: 20 of 40 requests')).toBe(screen.getByTestId('dz-sweep-headline'));
+    expect(screen.getByRole('progressbar')).toBe(bar);
+
+    // The job is done, and the count takes over in the same box, on the same bar.
+    job = { status: 'done', step: 2, total: 2, message: 'Done' };
+    expect(await screen.findByText('Checked 23 of 40 requests')).toBe(screen.getByTestId('dz-sweep-headline'));
+    expect(screen.getByTestId('dz-sweep-run')).toBe(box);
+    expect(screen.getByRole('progressbar')).toBe(bar);
+    expect(bar).toHaveAttribute('aria-valuenow', String(23 / 40));
+    expect(bar).toHaveAttribute('data-busy', 'true');
+    expect(screen.queryByText('Done')).toBeNull();
+
+    pending = 0;
+    expect(await screen.findByText('Checked 40 requests. No possible side effects found.')).toBeInTheDocument();
+    expect(screen.getByTestId('dz-sweep-run')).toBe(box);
+    expect(screen.getByRole('progressbar')).toBe(bar);
+    expect(bar).toHaveAttribute('aria-valuenow', '1');
+    expect(bar).toHaveAttribute('data-tone', 'success');
+    expect(bar).not.toHaveAttribute('data-busy');
+  });
+
+  it('follows the sweep job through a failed read, and gives up after five in a row', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    let n = 0;
+    const blip = vi.fn(() => {
+      n += 1;
+      if (n === 2) throw new Error('raw: job store blip');
+      return { status: 'running', step: 1, total: 2, message: `Finding requests, read ${n}` };
+    });
+    mock({ ...queued, 'kit.getJob': blip });
+    const first = render(<Sweep jobPollMs={5} />);
+    await startSweep();
+    expect(await screen.findByText('Finding requests, read 3')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+    first.unmount();
+
+    const down = vi.fn(() => {
+      throw new Error('raw: job store down');
+    });
+    mock({ ...queued, 'kit.getJob': down });
+    render(<Sweep jobPollMs={5} />);
+    await startSweep();
+    expect(await screen.findByRole('alert')).toHaveTextContent('The check did not finish.');
+    expect(down).toHaveBeenCalledTimes(5);
+    expect(screen.queryByText(/raw: job store down/)).toBeNull();
   });
 
   it('says how many wait for the AI limit and how many could not be checked', async () => {

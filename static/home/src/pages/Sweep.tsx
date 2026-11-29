@@ -1,32 +1,46 @@
 /**
  * The Sweep tab (design 1.3 C): one button reads the last 30 days of requests in the picked
- * project. Progress comes in two parts, in one box that never moves. First the kit's job
- * progress, while the sweep job finds the requests and queues one check each. That job ends
- * there, so the page then reads `sweepResult` every few seconds: "Checked 23 of 40 requests",
- * with the cases listed below as they are found. The box turns into the result line when
- * nothing is pending. The top card says when the clock started for the earliest case.
+ * project. A run has two parts on the server and one progress box on the page, with one bar
+ * from the click to the result. First the sweep job finds the requests and starts one check
+ * each; the page reads `kit.getJob` and shows the job's own line. That job ends there, so the
+ * page then reads `sweepResult` every few seconds: "Checked 23 of 40 requests", with the cases
+ * listed below as they are found. The box turns into the result line when nothing is pending.
+ * The top card says when the clock started for the earliest case.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Button from '@atlaskit/button/new';
-import ProgressBar from '@atlaskit/progress-bar';
-import { JobProgress } from '@kit/ui';
+import type { JobStatus } from '@kit/ui';
 import type { HomeApi } from '../../../../src/domain/api';
 import { CheckCircleIcon, ClockIcon, WarningIcon } from '../../../shared/icons';
-import { api } from '../api';
+import { api, call } from '../api';
 import { SweepSkeleton } from '../components/Skeletons';
 import { Failed } from '../components/States';
 import { useOpenTab } from '../nav';
+import { REFUSAL_TEXT, SWEEP_BUTTON, SWEEP_STEPS, SWEEP_TITLE, sweepSubtitle, type SweepRefusal as Refusal } from '../pageText';
 import { CaseTable, longDate } from './Cases';
 
-type Refusal = 'running' | 'hourly-limit' | 'no-project';
 export type SweepResult = Awaited<ReturnType<HomeApi['sweepResult']>>;
 
-/** One plain sentence per refusal. */
-export const REFUSAL_TEXT: Record<Refusal, string> = {
-  running: 'A check is already running on this site. Wait for it to finish, then try again.',
-  'hourly-limit': 'On Notice checks the last 30 days once an hour, and one has already started this hour. Try again in the next hour.',
-  'no-project': 'Pick a service project in Settings first. On Notice reads nothing until you do.',
-};
+/** One plain sentence per refusal; the words are in pageText.ts, where the loading skeleton reads them too. */
+export { REFUSAL_TEXT };
+const REFUSALS = Object.keys(REFUSAL_TEXT) as Refusal[];
+
+/**
+ * How often the page asks how the sweep job is doing while it finds the requests and starts
+ * their checks. The kit's own pace for a job: live enough, without a resolver call every moment.
+ */
+export const JOB_POLL_MS = 1500;
+/** A few failed reads in a row is a blip; this many means the job cannot be reached, and the page says the check did not finish. */
+const JOB_MISSES_ALLOWED = 5;
+
+/** Under the headline until the first count arrives, so the wait is explained. */
+export const BEFORE_COUNT_TEXT = 'Each request gets its own check. This can take a few minutes.';
+
+function isJobStatus(v: unknown): v is JobStatus {
+  if (typeof v !== 'object' || v === null) return false;
+  const s = v as Record<string, unknown>;
+  return (s.status === 'queued' || s.status === 'running' || s.status === 'done' || s.status === 'failed') && typeof s.message === 'string';
+}
 
 /**
  * How often the page reads the count while checks are pending. One check takes a few seconds
@@ -88,7 +102,7 @@ type Head = { state: 'loading' } | { state: 'error' } | { state: 'ready'; projec
 
 type Run =
   | { phase: 'idle' }
-  /** The sweep job is finding the requests and queuing a check for each. */
+  /** The sweep job is finding the requests and starting a check for each. */
   | { phase: 'queueing'; jobId: string }
   /**
    * The checks are running or done. `polling` reads the count until nothing is pending,
@@ -122,22 +136,55 @@ export function resultHeadline(result: SweepResult): string {
   return `${checked} ${found === 0 ? 'No possible side effects found.' : `${plural(found, 'possible side effect', 'possible side effects')} found.`}`;
 }
 
-/** The progress and result box. Three rows in every state (a line, a small line, the bar), so it keeps its height. */
-function RunBox({ run, starting }: { run: Extract<Run, { phase: 'watching' }> | null; starting: boolean }) {
+/**
+ * The one bar of a run: the share of the requests checked, from 0 at the click to full at the
+ * result. It is the same element in every stage, so it only grows; it is never swapped for
+ * another kind of bar. Size and colors are the Atlaskit bar's (home.css).
+ */
+function RunBar({ share, complete, busy }: { share: number; complete: boolean; busy: boolean }) {
+  const value = Math.min(1, Math.max(0, share));
+  return (
+    <div
+      className="dz-bar"
+      role="progressbar"
+      aria-label="Progress"
+      aria-valuemin={0}
+      aria-valuemax={1}
+      aria-valuenow={value}
+      data-tone={complete ? 'success' : undefined}
+      data-busy={busy ? 'true' : undefined}
+    >
+      <span className="dz-bar-fill" style={{ width: `${value * 100}%` }} />
+    </div>
+  );
+}
+
+type Watching = Extract<Run, { phase: 'watching' }>;
+
+/**
+ * The progress and result box, the same one from the start of a run to its result. Three rows
+ * in every state (a line, a small line, the bar), so it keeps its height. `run` is null while
+ * the sweep job is still finding the requests and starting their checks; `line` is that job's
+ * latest line.
+ */
+function RunBox({ run, line }: { run: Watching | null; line: string }) {
   const r = run?.result ?? null;
   let icon = null;
   let head: string;
   let sub: string[] = [];
-  let bar;
+  let share = 0;
+  let complete = false;
 
   if (!run || !r) {
-    head = starting ? 'Starting the check' : 'Checking the requests';
-    bar = <ProgressBar ariaLabel="Progress" isIndeterminate />;
+    // No count yet. The sweep job's own line leads once it has one, and stays until the count takes over.
+    head = line || (run ? 'Checking the requests' : 'Starting the check');
+    sub = [BEFORE_COUNT_TEXT];
   } else if (run.watch === 'done') {
     // The run is over, but a request with no answer keeps the box from looking like a clean finish:
     // the bar stops at the answered share and the tick becomes a warning sign.
     const answered = r.checked - r.waiting - r.failed;
-    const complete = answered >= r.total;
+    complete = answered >= r.total;
+    share = complete ? 1 : r.total > 0 ? answered / r.total : 0;
     icon = (
       <span className="dz-progress-icon" data-tone={complete ? undefined : 'warning'} aria-hidden="true">
         {complete ? <CheckCircleIcon label="" /> : <WarningIcon label="" />}
@@ -147,11 +194,6 @@ function RunBox({ run, starting }: { run: Extract<Run, { phase: 'watching' }> | 
     if (r.cases.length > 0) sub.push('A person decides on each one.');
     else if (r.total > 0 && complete) sub.push('Nothing in the last 30 days needs a look.');
     sub = [...sub, ...leftOverText(r)];
-    bar = complete ? (
-      <ProgressBar ariaLabel="Progress" value={1} appearance="success" />
-    ) : (
-      <ProgressBar ariaLabel="Progress" value={r.total > 0 ? answered / r.total : 0} />
-    );
   } else {
     const found = r.cases.length;
     const soFar = found === 0 ? 'No possible side effects found so far.' : `${plural(found, 'possible side effect', 'possible side effects')} found so far.`;
@@ -167,7 +209,7 @@ function RunBox({ run, starting }: { run: Extract<Run, { phase: 'watching' }> | 
       head = `Checked ${r.checked} of ${plural(r.total, 'request', 'requests')}`;
       sub = [soFar, ...leftOverText(r)];
     }
-    bar = <ProgressBar ariaLabel="Progress" value={r.total > 0 ? r.checked / r.total : 0} />;
+    share = r.total > 0 ? r.checked / r.total : 0;
   }
   if (run?.startedAt && r && run.watch !== 'polling') {
     const day = localDay(run.startedAt);
@@ -175,7 +217,7 @@ function RunBox({ run, starting }: { run: Extract<Run, { phase: 'watching' }> | 
   }
 
   return (
-    <div className="dz-card dz-progress" data-testid="dz-sweep-run" data-watch={run?.watch ?? 'starting'}>
+    <div className="dz-card dz-progress" data-testid="dz-sweep-run" data-watch={run?.watch ?? 'queueing'}>
       <div className="dz-progress-head">
         {icon}
         <p role="status" aria-live="polite" data-testid="dz-sweep-headline">
@@ -185,7 +227,7 @@ function RunBox({ run, starting }: { run: Extract<Run, { phase: 'watching' }> | 
       <p className="dz-progress-sub" data-testid="dz-sweep-sub">
         {sub.join(' ')}
       </p>
-      <div className="dz-progress-bar">{bar}</div>
+      <RunBar share={share} complete={complete} busy={!run || run.watch === 'polling'} />
     </div>
   );
 }
@@ -210,24 +252,22 @@ function Found({ result }: { result: SweepResult }) {
   );
 }
 
-const STEPS: { title: string; text: string }[] = [
-  { title: '1. Reads each request', text: 'The description and every comment, for requests created in the last 30 days.' },
-  { title: '2. Flags possible side effects', text: "Each flag comes with the customer's own words, checked against the text." },
-  { title: '3. Starts the clock', text: 'At the message that completed the report, not on the day someone noticed it.' },
-];
-
 export interface SweepProps {
   /** Milliseconds between reads of the count. Tests pass a short one. */
   pollMs?: number;
   /** Reads before the page stops and says the check is still running. */
   maxPolls?: number;
+  /** Milliseconds between reads of the sweep job, before the count. Tests pass a short one. */
+  jobPollMs?: number;
 }
 
-export default function Sweep({ pollMs = RESULT_POLL_MS, maxPolls = RESULT_POLL_MAX }: SweepProps = {}) {
+export default function Sweep({ pollMs = RESULT_POLL_MS, maxPolls = RESULT_POLL_MAX, jobPollMs = JOB_POLL_MS }: SweepProps = {}) {
   const [head, setHead] = useState<Head>({ state: 'loading' });
   const [run, setRun] = useState<Run>({ phase: 'idle' });
   const [starting, setStarting] = useState(false);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
+  /** The sweep job's latest line ("Finding requests from the last 30 days"), shown until the first count. */
+  const [jobLine, setJobLine] = useState('');
   const openTab = useOpenTab();
   /** The job whose first count came with the page load, so the first read can wait one interval. */
   const countedJob = useRef<string | null>(null);
@@ -262,6 +302,7 @@ export default function Sweep({ pollMs = RESULT_POLL_MS, maxPolls = RESULT_POLL_
   const start = useCallback(async () => {
     setStarting(true);
     setRefusal(null);
+    setJobLine('');
     setRun((prev) => (prev.phase === 'error' ? { phase: 'idle' } : prev));
     const result = await api.startSweep();
     setStarting(false);
@@ -285,6 +326,42 @@ export default function Sweep({ pollMs = RESULT_POLL_MS, maxPolls = RESULT_POLL_
     setRun({ phase: 'watching', jobId, watch: 'polling', result: null, startedAt: null });
   }, []);
 
+  // Follows the sweep job while it finds the requests and starts their checks. Only its line
+  // changes on the page: the progress box and its bar stay as they are. A failed job's own
+  // message is never shown (it is in the console); the page says the check did not finish.
+  const queueingJob = run.phase === 'queueing' ? run.jobId : null;
+  useEffect(() => {
+    if (!queueingJob) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let misses = 0;
+    const read = async (): Promise<void> => {
+      const answer = await call<unknown>('kit.getJob', { jobId: queueingJob });
+      if (cancelled) return;
+      const job = answer.ok && isJobStatus(answer.data) ? answer.data : null;
+      if (job) {
+        misses = 0;
+        if (job.status === 'done' || job.status === 'failed') {
+          queued(queueingJob, job.status === 'done');
+          return;
+        }
+        if (job.message) setJobLine(job.message);
+      } else {
+        misses += 1;
+        if (misses >= JOB_MISSES_ALLOWED) {
+          queued(queueingJob, false);
+          return;
+        }
+      }
+      timer = setTimeout(() => void read(), jobPollMs);
+    };
+    void read();
+    return () => {
+      cancelled = true;
+      if (timer !== undefined) clearTimeout(timer);
+    };
+  }, [queueingJob, jobPollMs, queued]);
+
   // Reads the count until nothing is pending. Keyed by the job, so a new count does not restart it.
   const pollingJob = run.phase === 'watching' && run.watch === 'polling' ? run.jobId : null;
   useEffect(() => {
@@ -293,7 +370,6 @@ export default function Sweep({ pollMs = RESULT_POLL_MS, maxPolls = RESULT_POLL_
     let timer: ReturnType<typeof setTimeout> | undefined;
     let reads = 0;
     let misses = 0;
-    type Watching = Extract<Run, { phase: 'watching' }>;
     const update = (change: (prev: Watching) => Watching): void => {
       setRun((prev) => (prev.phase === 'watching' && prev.jobId === pollingJob ? change(prev) : prev));
     };
@@ -337,39 +413,37 @@ export default function Sweep({ pollMs = RESULT_POLL_MS, maxPolls = RESULT_POLL_
     return <Failed title="On Notice could not load the sweep." onRetry={() => void loadHead()} />;
   }
 
-  const subtitle = head.projectName
-    ? `Reads every request in ${head.projectName} created in the last 30 days, up to 200 requests.`
-    : 'Pick a service project in Settings first. Nothing is read until you do.';
-  const busy = starting || run.phase === 'queueing' || (run.phase === 'watching' && run.watch === 'polling');
+  const subtitle = sweepSubtitle(head.projectName);
+  const watching = run.phase === 'watching' ? run : null;
+  /** One sweep at a time: the button is off from the start of a run until nothing is pending. */
+  const checking = run.phase === 'queueing' || watching?.watch === 'polling';
 
   let below;
-  if (run.phase === 'queueing') {
-    const { jobId } = run;
-    below = <JobProgress jobId={jobId} onDone={(job) => queued(jobId, job.status === 'done')} />;
-  } else if (run.phase === 'watching' && run.watch === 'unread') {
-    const again = run;
+  if (watching?.watch === 'unread') {
     below = (
       <Failed
         title="On Notice could not load the result."
         body="The check keeps running by itself. Try again in a moment."
-        onRetry={() => setRun({ ...again, watch: 'polling' })}
+        onRetry={() => {
+          setJobLine('');
+          setRun({ ...watching, watch: 'polling' });
+        }}
       />
-    );
-  } else if (run.phase === 'watching') {
-    below = (
-      <>
-        <RunBox run={run} starting={false} />
-        {run.result ? <Found result={run.result} /> : null}
-      </>
     );
   } else if (run.phase === 'error') {
     below = <Failed title="The check did not finish." onRetry={() => setRun({ phase: 'idle' })} />;
-  } else if (starting) {
-    below = <RunBox run={null} starting />;
+  } else if (run.phase === 'queueing' || watching) {
+    // One box in the same place from the start of the run to its result, so its bar is one element throughout.
+    below = (
+      <>
+        <RunBox run={watching} line={jobLine} />
+        {watching?.result ? <Found result={watching.result} /> : null}
+      </>
+    );
   } else {
     below = (
       <ol className="dz-card dz-steps" aria-label="What the check does">
-        {STEPS.map((s) => (
+        {SWEEP_STEPS.map((s) => (
           <li className="dz-step" key={s.title}>
             <p className="dz-step-title">{s.title}</p>
             <p className="dz-step-text">{s.text}</p>
@@ -383,8 +457,29 @@ export default function Sweep({ pollMs = RESULT_POLL_MS, maxPolls = RESULT_POLL_
     <>
       <div className="dz-page-head">
         <div>
-          <h2 className="dz-page-title">Look back over older requests</h2>
-          <p className="dz-page-sub">{subtitle}</p>
+          <h2 className="dz-page-title">{SWEEP_TITLE}</h2>
+          {/* A refusal takes the subtitle's place, next to the button that was pressed. Every sentence
+              that can show here sits in one grid cell (the unused ones hidden), so the slot is always as
+              tall as the tallest and nothing under the head moves when one appears. */}
+          <div className="dz-sub-stack">
+            <p className="dz-page-sub" aria-hidden={refusal ? true : undefined}>
+              {subtitle}
+            </p>
+            {REFUSALS.map((r) => (
+              <p
+                key={r}
+                className="dz-refusal"
+                role={r === refusal ? 'status' : undefined}
+                aria-hidden={r === refusal ? undefined : true}
+                data-testid={r === refusal ? 'dz-sweep-refusal' : undefined}
+              >
+                <span aria-hidden="true">
+                  <WarningIcon label="" />
+                </span>
+                {REFUSAL_TEXT[r]}
+              </p>
+            ))}
+          </div>
         </div>
         {/* With no project picked the check would only be refused, so the one action is the way to fix that. */}
         {head.projectName === null && openTab ? (
@@ -392,21 +487,13 @@ export default function Sweep({ pollMs = RESULT_POLL_MS, maxPolls = RESULT_POLL_
             Open Settings
           </Button>
         ) : (
-          <Button appearance="primary" isDisabled={busy} onClick={() => void start()}>
-            Check the last 30 days
+          // Until the site answers the click the page stays as it is and the button shows it is working:
+          // a refused check then changes one sentence and nothing else.
+          <Button appearance="primary" isDisabled={checking} isLoading={starting} onClick={() => void start()}>
+            {SWEEP_BUTTON}
           </Button>
         )}
       </div>
-      {refusal ? (
-        <div className="dz-note" data-tone="warning">
-          <span aria-hidden="true">
-            <WarningIcon label="" />
-          </span>
-          <p role="status" data-testid="dz-sweep-refusal">
-            {REFUSAL_TEXT[refusal]}
-          </p>
-        </div>
-      ) : null}
       {below}
     </>
   );

@@ -52,7 +52,7 @@ Day Zero is a Forge app for Jira Service Management. It reads support requests, 
 - `src/jobs/`, `src/triggers/`, `src/resolvers/` and `src/rovo/`.
 - `src/kit/`: **synced from the shared kit; never edit**.
 - `seed/requests.json`: 40 made-up requests for "Calder & Finch Consumer Health".
-- `eval/`: golden (100), tuning (30), the label hash, the scorer and the reference result.
+- `eval/`: golden (100), tuning (44; t-031 to t-044 added for the recall fix), the label hash, the scorer and the reference result.
 - `static/panel`: the issue panel (the hero screen).
 - `static/home`: the global page with Cases, Sweep, Check quality and Settings.
 - `test/`: mirrors `src/`.
@@ -103,6 +103,10 @@ The frozen kit contract (types, function signatures, tables, env vars and adapte
 - **`src/index.ts` cannot load offline** (it imports `./runtime`, which binds the unsynced kit). Tests and `scripts/smoke-offline.ts` import the handlers directly.
 - **The smoke fixture is keyed by `PROMPT_HASH`.** Any prompt change fails `npm run smoke` until `test/fixtures/smoke-llm.json` is refreshed.
 - **Labels are frozen before prompts exist.** Never read or tune on `eval/golden.json` in WP5. Tune on `eval/tuning.json` only.
+- **Agent call notes are evidence; app messages never are.** Design 2.6 and `rules.ts` always accepted agent quotes, but until the recall fix the prompts and `keepVerifiedQuotes`/`cleanExtract` dropped them, so "Customer called, says the gummies gave her a rash" was missed (tuning t-037). Keep all three in step.
+- **The recall net (`src/ai/aliases.ts`) overrules a screen "no"** when a customer or agent message names a body outcome and a message names a product (alias table: brand words with a spelling allowance, split brands, form words like "tabs"). It never clears anything and proposes no quotes. Its regex stems must not over-match: `numb\w*` matched "lot number" and flipped seed O13 in the smoke test. Run the smoke and the offline seed check after any change to it.
+- **The eval flags an outcome-only request without a reaction** (a verified seriousness quote plus `outcomeOnly`), and a failed extract after a screen flag stays flagged, as in the app. The app still makes a case on every screen flag, so the net can add in-app `needs-details` cases the eval does not count (2 of 31 tuning negatives, 0 of 34 seed negatives).
+- **A screen-clear test fake on a side-effect text is now unrealistic**: the net flags it. Tests that need a clear screen use a text with no health word or no product (`SHIPPING`, `NO_PRODUCT` in the job and Rovo tests).
 
 ## Status (update at every milestone)
 
@@ -110,4 +114,5 @@ The frozen kit contract (types, function signatures, tables, env vars and adapte
 - 2026-11-28: advisor review applied (13 changes; build-plan section 12). Docs only; nothing was run.
 - Labels hash (frozen 2026-11-28 after the WP3b review, before any prompt exists): `24c2880b0df6e3ecdc17546857b7f600d98456eabcf6d423f9e9ceb05a19a0ce` (`eval/LABELS.sha256`).
 - 2026-11-28: offline core built (WP0 to WP10, WP12 to WP15, WP18, WP19s; local commits only). WP11 and WP17 are stubs for the Fable passes. Reference run done (`eval/reference-result.json`, about $0.06 spent). Details and blockers: `docs/STATUS.md`.
-- Last gate: 2026-11-28, `npm run gate:offline` only: tests 509/509, smoke 10/10, typecheck clean, lint clean, build ok. The full `npm run gate` waits on the kit sync and `forge lint`.
+- 2026-11-28: recall fix (round 4, tuning only, `PROMPT_HASH` `fb94650f...e117`). Tuning set 44 tickets: Day Zero 13/13 found, 0 false alarms, start date 13/13 (was 10/13, 0, 10/13); plain prompt 12/13, 0. `eval/reference-result.json` is from the old prompts and is stale until Main reruns it on golden-v2. About $0.10 spent. Details: `docs/STATUS.md`.
+- Last gate: 2026-11-28, `npm run gate:offline` only: tests 540/540, smoke 10/10, backend typecheck clean, build ok. The UI typecheck and lint fail only in uncommitted `static/panel` files of the WP11 pass in progress. The full `npm run gate` waits on the kit sync and `forge lint`.

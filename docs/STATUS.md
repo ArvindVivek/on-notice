@@ -5,12 +5,14 @@ shared kit runtime nor a live Atlassian site. The repo is local only (no remote,
 
 ## Gate
 
-`npm run gate:offline` (test, smoke, typecheck, lint, build) on the last commit:
+`npm run gate:offline` (test, smoke, typecheck, lint, build) after the recall fix, on the working
+tree (Sat, Nov 28, 2026):
 
-- Tests: 509/509 passed (42 files)
+- Tests: 540/540 passed (43 files)
 - Smoke: "smoke: 10/10 checks ok" (acceptance checks 1 to 6 and 8 to 11)
-- Typecheck: clean (backend and both UIs)
-- Lint: clean (0 warnings)
+- Typecheck: backend clean. The UI step fails in `static/panel/src/dev/fakeApi.ts` (line 98), an
+  uncommitted file of the WP11 panel pass still in progress, not part of the recall fix.
+- Lint: 1 error, in `static/panel/src/format.ts` (irregular whitespace), the same in-progress pass.
 - Build: panel and home bundles built
 - Limits line: `node scripts/check-limits-line.mjs` prints "limits line: all 9 screens"
 
@@ -26,7 +28,7 @@ last, `forge lint`, both need the kit and the Forge CLI login.
 | WP2 | Quote verifier and rules engine | Pure, no AI |
 | WP3s, WP3a, WP3b | Scenarios, golden (100) and tuning (30) sets, independent label review | Labels hash frozen before any prompt: `24c2880b...a0ce` |
 | WP4 | 40 sample requests and the idempotent seeder | |
-| WP5 | Screen, extract, plain and careful prompts with offline guards | Tuned on `eval/tuning.json` only; `PROMPT_HASH` `30c42dc2...3698` is pinned in a test |
+| WP5 | Screen, extract, plain and careful prompts with offline guards | Tuned on `eval/tuning.json` only; `PROMPT_HASH` `fb94650f...e117` (round 4, recall fix) is pinned in a test |
 | WP6 | Jira adapters: segments, replies, issue properties | |
 | WP7 | Store: cases, audit (INSERT-only), eval runs, settings | |
 | WP8 | Screen, extract and sweep jobs; issue and comment triggers | Wired into `src/index.ts`; triggers use `ignoreSelf` |
@@ -63,6 +65,45 @@ date, verified quotes and the traps, not recall. Retuning on the golden set is n
 any recall fix must be tuned on `eval/tuning.json` (or a new tuning set), and then needs a fresh
 golden set or a stated note that the reference was rerun after tuning.
 
+## The recall fix (round 4, tuning set only)
+
+Tuned on `eval/tuning.json`, grown from 30 to 44 tickets (t-031 to t-044, listed in
+`eval/REVIEW.md` under "Tuning additions"). The golden files were not opened or run. The
+reference result above is from the old prompts (`30c42dc2`) and is now stale: Main reruns it on
+golden-v2.
+
+| Tuning set, 44 tickets | Found | False alarms (31 negatives) | Start date right | Quotes in the text | Traps wrongly cleared |
+| --- | --- | --- | --- | --- | --- |
+| Day Zero before (`30c42dc2`) | 10/13 | 0 | 10/13 | 49/49 | 1/11 |
+| Day Zero after (`fb94650f`, three runs with the product fallback, the last on the final code) | 13/13 | 0 | 13/13 | 60/60 to 61/61 | 0/11 |
+| Plain prompt (each run) | 12/13 | 0 | cannot give a date | no quotes | 1/11 |
+
+Root causes, each seen in a per-ticket run before the fix:
+- t-031 (outcome only): the screen said "no health effect is described"; it had no outcome-only rule.
+- t-032 (outcome only): the screen flagged it, but the eval's flag rule needed a verified reaction,
+  and an outcome-only report has none by definition.
+- t-037 (agent call note): the prompts and the code (`keepVerifiedQuotes`, `cleanExtract`) treated
+  agent messages as never evidence, although `rules.ts` and design 2.6 accept them.
+- t-034 in round 4a (nickname; two runs before the product fallback, start date 12/13): the product quote did not verify, so the product detail and the
+  start date were lost.
+
+What changed:
+1. Screen prompt: an outcome-only rule (a death, a hospital, ER or ICU stay, or a pregnancy or birth
+   problem in someone who used a product counts), misspellings count, and a death or hospital stay
+   not linked to a product does not. Extract prompt: health words used as a figure of speech are not
+   reactions, and an unlinked death or hospital stay is not outcome only.
+2. Agent call notes are evidence in the prompts and in code (app messages never are).
+3. `src/ai/aliases.ts` (code, no AI): the product alias table (brand words with a spelling allowance,
+   split brands, form words such as "tabs"), and the recall net. The net turns a screen "no" into a
+   flag when a customer or agent message names a body outcome and a message names a product.
+   `withProductFallback` (`src/ai/extract.ts`) uses the first product mention code finds when the
+   model's product quote is missing or not in the text.
+4. Eval flag rule (`summarizeDayZero`): an outcome-only request with a verified seriousness quote is
+   flagged without a reaction, and a failed extract after a flag stays flagged, as in the app.
+
+Spend: about $0.10 in total for this fix (seven tuning runs at about $0.013 to $0.015 each, plus two per-ticket
+runs).
+
 ## Waiting on the kit (`src/kit/` not synced yet)
 
 - `src/runtime.ts` binds `./kit`, which resolves to the type-only `src/kit.d.ts`, so the app cannot run.
@@ -93,6 +134,14 @@ golden set or a stated note that the reference was rerun after tuning.
 - A new case stores an empty segments hash, so a capped extract is retried.
 - `provider_error` and `cap_reached` leave a request "Not checked yet"; a timeout retries.
 - The trap table leaves out T5. T7 and T8 are n/a for both baselines; T1 is n/a for the plain prompt.
+- The eval and the app count "flagged" differently. The eval needs a verified reaction (or, for
+  outcome only, a verified seriousness quote). The app makes a case on every screen flag and shows
+  `needs-details` when no reaction verifies. So the recall net can add in-app `needs-details` cases
+  that the eval never counts as false alarms: offline, the net alone fires on 2 of 31 tuning
+  negatives (t-038 planned surgery, t-044 an unrelated death) and on 0 of 34 seed negatives.
+- A not-a-case request whose thread names a body outcome and a product is flagged again by the net
+  on every new message, so it re-runs the extract each time (rules rule 5 keeps it not-a-case unless
+  a new verified reaction arrives). The real screen model would usually flag such a thread anyway.
 - `src/ai/promptText.ts` holds the prompt texts with no imports, so the browser bundle can show
   them; `src/ai/prompts.ts` uses `node:crypto` and cannot be imported there.
 - Design 3.3 gives a shorter limits text for the Rovo output; the code uses the full limits line.

@@ -1,0 +1,62 @@
+/**
+ * Env reading and cap values. Every cap says why it has that value (CLAUDE.md rule).
+ * Pure: reads `process.env` only when a getter is called, so tests can set it.
+ */
+
+/**
+ * Daily token cap per install, read by the kit's caps inside generateJSON (C5). Set as
+ * a Forge variable `LLM_DAILY_TOKENS_PER_INSTALL=400000` instead of the kit default of
+ * 150,000, because a judge who clicks "Run it on this site" (about 220,000 tokens), runs
+ * one 40-request sweep (about 60,000) and writes a few tickets of their own must still
+ * fit in one day (design 2.8). Seeding spends none of it. The app never reads or
+ * enforces this itself; it is recorded here so the number has one home.
+ */
+export const LLM_DAILY_TOKENS_PER_INSTALL = 400_000;
+
+/**
+ * Global monthly spend cap (kit default). About 160 full judge sessions at the
+ * smart-tier worst case; the Console workspace spend limit is the second stop.
+ */
+export const LLM_MONTHLY_USD_GLOBAL = 40;
+
+/**
+ * Most requests one sweep checks. 200 screens are about 240,000 tokens, which with the
+ * extracts still fits one day's cap only if nothing else ran, so the sweep stops at 200
+ * and says so rather than starving the panel (design 2.8).
+ */
+export const SWEEP_MAX_REQUESTS = 200;
+
+/** One sweep per hour per site, so a double click or a curious judge cannot drain the day's cap. */
+export const SWEEP_MIN_INTERVAL_MS = 60 * 60 * 1000;
+
+/** Screen output budget: 3 short quotes plus a 200-character reason fit in about 250 tokens; 600 leaves headroom. */
+export const SCREEN_MAX_OUTPUT_TOKENS = 600;
+
+/** Extract output budget: four details, a few reactions and hints fit in about 400; 1,500 covers long threads. */
+export const EXTRACT_MAX_OUTPUT_TOKENS = 1500;
+
+/** Baseline answers one word in a one-field object. */
+export const BASELINE_MAX_OUTPUT_TOKENS = 50;
+
+/** Careful baseline: a date, a message id and up to a few quotes. */
+export const CAREFUL_MAX_OUTPUT_TOKENS = 800;
+
+/** Screen quotes shown at most (design 2.7: "1 to 3 short quotes"). Extra quotes are cut in code. */
+export const SCREEN_MAX_QUOTES = 3;
+
+/** Screen reason length shown at most (design 2.7). Longer reasons are cut in code. */
+export const SCREEN_MAX_REASON_CHARS = 200;
+
+/** On-site eval runs per set per UTC day; the kit's canRerun enforces it (first run plus one re-run). */
+export const EVAL_RUNS_PER_DAY = 2;
+
+/** The kit seed tag on every sample object and dz_case row, so Remove sample data deletes only what it made (design 2.6). */
+export const SAMPLE_SEED_TAG = 'dz-sample';
+
+/** The Jira label on sample requests. Triggers skip it; the Sweep finds it. */
+export const SAMPLE_LABEL = 'dz-sample';
+
+/** Which extract tier to use (env `LLM_TIER_EXTRACT`): 'fast' by default (cost, design 2.8); 'smart' only if the eval shows fast fails the traps. */
+export function extractTier(): 'fast' | 'smart' {
+  return process.env.LLM_TIER_EXTRACT === 'smart' ? 'smart' : 'fast';
+}

@@ -17,7 +17,7 @@ import { SCREEN_SYSTEM } from './prompts';
 import { SCREEN_SCHEMA, matchesSchema } from './schemas';
 
 /** Shown when the model refused or gave an unreadable answer (design 2.7 guardrails). */
-export const SCREEN_FAILSAFE_REASON = 'Day Zero could not read this request. A person should look.';
+export const SCREEN_FAILSAFE_REASON = 'On Notice could not read this request. A person should look.';
 
 /** The `model` on a fail-safe result, where no model answer was used. */
 export const SCREEN_FAILSAFE_MODEL = 'none';
@@ -44,7 +44,7 @@ export function keepVerifiedQuotes(
   let dropped = 0;
   for (const q of proposed) {
     const seg = byId.get(q.segmentId);
-    // Day Zero's own (app) messages are never evidence.
+    // On Notice's own (app) messages are never evidence.
     if (!seg || seg.authorRole === 'app') {
       dropped++;
       continue;

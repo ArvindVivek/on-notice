@@ -23,7 +23,7 @@ async function mount(...args: Parameters<typeof mountPanel>) {
 }
 
 describe('seriousness suggestions', () => {
-  it('are dashed, say "Suggested", and show the words Day Zero read', async () => {
+  it('are dashed, say "Suggested", and show the words On Notice read', async () => {
     await mount(H1);
     const hospital = criterion('hospitalization');
     expect(hospital).toHaveAttribute('data-suggested');
@@ -51,7 +51,7 @@ describe('seriousness suggestions', () => {
     expect(box(NOT_SERIOUS_LABEL).checked).toBe(false);
   });
 
-  it('are not shown when Day Zero has none, and nothing can be saved until a person ticks a box', async () => {
+  it('are not shown when On Notice has none, and nothing can be saved until a person ticks a box', async () => {
     const { user } = await mount(LATE);
     expect(screen.getByTestId('dz-seriousness').querySelector('[data-suggested]')).toBeNull();
     expect(status()).toHaveTextContent('Not decided yet.');

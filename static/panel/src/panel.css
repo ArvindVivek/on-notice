@@ -104,7 +104,7 @@
   background: var(--dz-neutral);
 }
 
-/* Links speak in Day Zero's teal, so Atlaskit blue is left for the one primary button. */
+/* Links speak in On Notice's teal, so Atlaskit blue is left for the one primary button. */
 .dz-link {
   color: var(--dz-accent-text);
   font-weight: 600;

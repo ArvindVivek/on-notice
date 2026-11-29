@@ -116,7 +116,7 @@ interface SeedInfo {
 /**
  * Finds the request's kit_seed_object row (by key or id) and its seeded comments. A
  * missing table means nothing was ever seeded, so the request is treated as real: the
- * safe direction, because Day Zero never shifts dates on a real request.
+ * safe direction, because On Notice never shifts dates on a real request.
  */
 async function lookupSeed(issueKey: string, issueId: string): Promise<SeedInfo | null> {
   let rows: Record<string, unknown>[];
@@ -125,7 +125,7 @@ async function lookupSeed(issueKey: string, issueId: string): Promise<SeedInfo |
       await execute('SELECT type, seed_tag, external_key FROM kit_seed_object WHERE object_id IN (?, ?)', [issueKey, issueId])
     ).rows;
   } catch (err) {
-    console.warn('day-zero: seed lookup failed; treating the request as real', err);
+    console.warn('on-notice: seed lookup failed; treating the request as real', err);
     return null;
   }
   const row = rows.find((r) => r.type === 'request' || r.type === 'issue');
@@ -299,7 +299,7 @@ export async function loadSegments(issueIdOrKey: string): Promise<{
     const ref = seedKey !== undefined && seed ? refFromSeedKey(seedKey, seed.externalKey) : undefined;
     const seedSegment = ref !== undefined ? seedRequest?.segments.find((s) => s.ref === ref || s.ref === seedKey) : undefined;
     if (seedKey !== undefined && !seedSegment) {
-      console.warn(`day-zero: seeded comment ${id} has no seed file entry; using its Jira author`);
+      console.warn(`on-notice: seeded comment ${id} has no seed file entry; using its Jira author`);
     }
     segments.push({
       id,

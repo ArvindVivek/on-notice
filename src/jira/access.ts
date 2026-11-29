@@ -5,7 +5,7 @@
  * - `visibleIssueKeys`: the subset of issue keys the person can browse. Every resolver
  *   that returns issue keys, summaries or quotes from more than one request filters
  *   through it (CLAUDE.md gotcha). It throws on any Jira error so callers fail closed.
- * - `canAdministerDayZero`: Jira admin, or project admin on the configured project(s).
+ * - `canAdministerOnNotice`: Jira admin, or project admin on the configured project(s).
  * - `canBrowseProject`: browse access to a project (the sweep needs it).
  */
 import { jira, jiraOk } from '../platform/jira';
@@ -65,18 +65,18 @@ export async function canBrowseProject(projectKey: string): Promise<boolean> {
   try {
     return await hasPermission('BROWSE_PROJECTS', projectKey);
   } catch (err) {
-    console.error('day-zero: could not check project access', err instanceof Error ? err.message : String(err));
+    console.error('on-notice: could not check project access', err instanceof Error ? err.message : String(err));
     return false;
   }
 }
 
 /**
- * True when the person may change Day Zero's site settings and sample data: a Jira
+ * True when the person may change On Notice's site settings and sample data: a Jira
  * admin, or a project admin on every key in `projectKeys` (the configured project, plus
  * the new one when Settings switch projects). With no project keys only a Jira admin
  * qualifies. Fails closed: any error means false, logged to the console only.
  */
-export async function canAdministerDayZero(projectKeys: readonly string[]): Promise<boolean> {
+export async function canAdministerOnNotice(projectKeys: readonly string[]): Promise<boolean> {
   try {
     if (await hasPermission('ADMINISTER')) return true;
     const keys = [...new Set(projectKeys.filter((k) => k !== ''))];
@@ -84,7 +84,7 @@ export async function canAdministerDayZero(projectKeys: readonly string[]): Prom
     for (const key of keys) if (!(await hasPermission('ADMINISTER_PROJECTS', key))) return false;
     return true;
   } catch (err) {
-    console.error('day-zero: could not check admin permission', err instanceof Error ? err.message : String(err));
+    console.error('on-notice: could not check admin permission', err instanceof Error ? err.message : String(err));
     return false;
   }
 }

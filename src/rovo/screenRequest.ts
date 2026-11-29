@@ -47,7 +47,7 @@ export const NOT_CHECKED_REASON = `${BRAND.name} could not check this request ri
 
 export const VERDICT_DO_NOT_CLOSE = 'Do not close without review';
 export const VERDICT_CLEAR = 'No possible side effect found';
-/** Reports a person's decision; Day Zero itself never says a request is or is not a case. */
+/** Reports a person's decision; On Notice itself never says a request is or is not a case. */
 export const VERDICT_REVIEWED = `A person reviewed this request in ${BRAND.name} and marked it not a case`;
 
 /**

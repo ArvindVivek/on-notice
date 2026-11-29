@@ -22,7 +22,7 @@ describe('dz_audit', () => {
 
     const rows = await listAudit('CF-1');
     expect(rows.map((r) => r.id)).toEqual(['a1', 'a2']);
-    expect(rows[0]).toMatchObject({ before: null, after: null, model: null, tokens: null, actor: 'day-zero' });
+    expect(rows[0]).toMatchObject({ before: null, after: null, model: null, tokens: null, actor: 'on-notice' });
     expect(rows[1]).toMatchObject({ action: 'details-updated', before, after, tokens: 1200 });
   });
 

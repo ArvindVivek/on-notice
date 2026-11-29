@@ -10,7 +10,7 @@ import type { CaseBody } from '../../../../src/domain/types';
 import { DETAIL_LABEL, dateTime } from '../format';
 import { highlight, marksFor, type MarkKind, type Piece } from '../highlight';
 
-const ROLE_LABEL: Record<string, string> = { customer: 'Customer', agent: 'Support agent', app: 'Day Zero' };
+const ROLE_LABEL: Record<string, string> = { customer: 'Customer', agent: 'Support agent', app: 'On Notice' };
 
 const KIND_LABEL: Record<MarkKind, string> = {
   ...DETAIL_LABEL,

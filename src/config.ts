@@ -15,7 +15,7 @@
  */
 export const LLM_DAILY_TOKENS_PER_INSTALL = 400_000;
 
-/** Fills in the kit variables Day Zero sets differently from the kit, only where unset. */
+/** Fills in the kit variables On Notice sets differently from the kit, only where unset. */
 export function applyKitEnvDefaults(env: Record<string, string | undefined> = process.env): void {
   if ((env.LLM_DAILY_TOKENS_PER_INSTALL ?? '').trim() === '') {
     env.LLM_DAILY_TOKENS_PER_INSTALL = String(LLM_DAILY_TOKENS_PER_INSTALL);

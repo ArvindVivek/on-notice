@@ -1,5 +1,5 @@
 /**
- * The issue panel (design 1.3 A): Day Zero inside one request. It loads the panel view for
+ * The issue panel (design 1.3 A): On Notice inside one request. It loads the panel view for
  * the request it sits in, keeps looking while a check runs, and shows one of six states:
  * not checked yet, checking, clear, a case, the daily limit, or an error. Until the first
  * answer arrives it shows a skeleton in the layout the answer will most likely have, so the
@@ -103,7 +103,7 @@ export function App(props: PanelProps) {
   useEffect(() => {
     if (!ctxReady) return;
     if (!issueKey) {
-      console.error('Day Zero: the panel was opened outside a request');
+      console.error('On Notice: the panel was opened outside a request');
       setLoad({ phase: 'failed' });
       return;
     }
@@ -128,7 +128,7 @@ export function App(props: PanelProps) {
       }
       // A failed look is not shown: the next one may work. Give up only after the full wait.
       if (polls >= MAX_POLLS) {
-        console.error('Day Zero: the check did not finish in time');
+        console.error('On Notice: the check did not finish in time');
         setLoad({ phase: 'failed' });
         return;
       }

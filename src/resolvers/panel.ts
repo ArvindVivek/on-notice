@@ -30,7 +30,7 @@ import { toCaseRows, type ResolverCtx } from './caseRow';
 export type { ResolverCtx } from './caseRow';
 
 const NO_ACCESS = "You don't have access to that request.";
-const NOT_FLAGGED = 'Day Zero has not flagged this request yet. Use "Check now" first.';
+const NOT_FLAGGED = 'On Notice has not flagged this request yet. Use "Check now" first.';
 const NO_ACTOR = 'We could not tell who you are. Reload the page and try again.';
 
 const NOT_A_CASE_REASONS: readonly NotACaseReason[] = ['no-health-effect', 'not-our-product', 'duplicate', 'test-or-spam', 'other'];
@@ -80,7 +80,7 @@ function ruleTextFor(record: CaseRecord | null, settings: { mode: CaseRecord['mo
       seriousness: record?.body.seriousness.decided ?? null,
     }).rule;
   } catch (err) {
-    console.error('day-zero: could not build the rule text', err);
+    console.error('on-notice: could not build the rule text', err);
     return '';
   }
 }
@@ -156,7 +156,7 @@ async function viewAfterWrite(issueKey: string): Promise<PanelView> {
   try {
     return await buildView(issueKey);
   } catch (err) {
-    console.error('day-zero: could not rebuild the panel after a change', err);
+    console.error('on-notice: could not rebuild the panel after a change', err);
     return errorView();
   }
 }
@@ -208,7 +208,7 @@ export const panelHandlers: { [K in keyof PanelApi]: (p: Parameters<PanelApi[K]>
     try {
       return await buildView(issueKey);
     } catch (err) {
-      console.error('day-zero: getPanel failed', err);
+      console.error('on-notice: getPanel failed', err);
       return errorView();
     }
   },
@@ -250,8 +250,8 @@ export const panelHandlers: { [K in keyof PanelApi]: (p: Parameters<PanelApi[K]>
         const due = computeDue({ mode: record.mode, dayZeroAt: record.dayZeroAt, timeZone: (await getSettings()).timeZone, seriousness: decided });
         patch = { dueDate: due.due, dueIfSerious: due.dueIfSerious };
       } catch (err) {
-        console.error('day-zero: could not compute the due date', err);
-        throw kitUserError('Day Zero cannot work out a due date for that day yet, because it falls outside the holiday table.');
+        console.error('on-notice: could not compute the due date', err);
+        throw kitUserError('On Notice cannot work out a due date for that day yet, because it falls outside the holiday table.');
       }
     }
     await commit(record, body, 'seriousness-decided', actor, at, patch);

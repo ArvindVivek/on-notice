@@ -4,7 +4,7 @@
  */
 import { jiraOk } from '../platform/jira';
 
-/** One comment as Jira Cloud REST v3 returns it (only the fields Day Zero reads). */
+/** One comment as Jira Cloud REST v3 returns it (only the fields On Notice reads). */
 export interface JiraComment {
   id: string;
   author?: { accountId?: string; displayName?: string; accountType?: string } | null;

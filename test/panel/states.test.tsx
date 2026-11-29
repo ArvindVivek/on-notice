@@ -137,7 +137,7 @@ describe('clear', () => {
     mountPanel(CLEAR);
     const clear = await screen.findByTestId('dz-clear');
     expect(panel()).toHaveAttribute('data-state', 'clear');
-    expect(clear).toHaveTextContent(`Day Zero checked this request on Thu, Dec 3, 2026 at 10:15 am. ${CLEAR_RESULT}`);
+    expect(clear).toHaveTextContent(`On Notice checked this request on Thu, Dec 3, 2026 at 10:15 am. ${CLEAR_RESULT}`);
     expect(clear).toHaveTextContent('A new message is checked when it arrives.');
   });
 
@@ -219,7 +219,7 @@ describe('the limits line', () => {
   it.each(everyState)('is on the %s state, word for word', async (state, view) => {
     mountPanel(view);
     await waitFor(() => expect(panel()).toHaveAttribute('data-state', state));
-    expect(LIMITS_LINE).toBe('Triage aid, not a validated system of record. Sample data is made up. A person confirms every case. Day Zero never files a report.');
+    expect(LIMITS_LINE).toBe('Triage aid, not a validated system of record. Sample data is made up. A person confirms every case. On Notice never files a report.');
     expect(screen.getByTestId('dz-limits-line')).toHaveTextContent(LIMITS_LINE);
     expect(await screen.findByTestId('kit-limits-line')).toHaveTextContent('AI used today: 12,400 of 400,000 sample tokens');
   });

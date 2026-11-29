@@ -5,18 +5,19 @@
  *
  * Access: every handler that returns issue data filters it to the requests the person
  * can browse (`visibleIssueKeys`, run as the user), and fails closed. Settings, sample
- * data and the quality re-run need a Jira admin or a project admin (`canAdministerDayZero`);
+ * data and the quality re-run need a Jira admin or a project admin (`canAdministerOnNotice`);
  * a sweep needs browse access to the configured project.
  */
 import reference from '../../eval/reference-result.json';
 import { recordToRow } from '../../eval/score';
+import { BRAND } from '../brand';
 import { SAMPLE_SEED_TAG } from '../config';
 import type { EvalRow, HomeApi, QualityView, Settings } from '../domain/api';
 import type { CaseRecord } from '../domain/types';
 import { EVAL_SET_ID, enqueueEval } from '../jobs/evalJob';
 import { enqueueSeed } from '../jobs/seedJob';
 import { enqueueSweep, getSweepRun, sweepKey } from '../jobs/sweepJob';
-import { canAdministerDayZero, canBrowseProject, visibleIssueKeys } from '../jira/access';
+import { canAdministerOnNotice, canBrowseProject, visibleIssueKeys } from '../jira/access';
 import { siteId } from '../platform/context';
 import { jiraOk } from '../platform/jira';
 import { canRerun, getJob, kitUserError } from '../platform/kit';
@@ -53,15 +54,22 @@ interface ReferenceResult {
 
 const REFERENCE = reference as unknown as ReferenceResult;
 
+/**
+ * The scorer and the bundled reference live in eval/, which is frozen, and still label the
+ * app's own rows with the product's first name ("Day Zero"). A row leaves this resolver
+ * under the current name.
+ */
+const branded = (row: EvalRow): EvalRow => ({ ...row, label: BRAND.name });
+
 const MODES: readonly Settings['mode'][] = ['us-consumer', 'eu-medicine'];
 const PRODUCT_TYPES: readonly Settings['productType'][] = ['supplement', 'otc-drug', 'cosmetic', 'medicine'];
 const SAMPLE_DATES: readonly Settings['sampleDates'][] = ['shifted', 'real'];
 const FILTERS: readonly CaseFilter[] = ['open', 'confirmed', 'not-a-case', 'all'];
 
-export const ADMIN_ONLY_MESSAGE = 'Only a Jira admin can change Day Zero settings.';
+export const ADMIN_ONLY_MESSAGE = 'Only a Jira admin can change On Notice settings.';
 export const RERUN_ADMIN_ONLY_MESSAGE = 'Only a Jira admin can run the quality check on this site.';
 export const SWEEP_NO_ACCESS_MESSAGE = 'You need access to the service project in Settings to run a sweep.';
-export const VISIBILITY_FAILED_MESSAGE = 'Day Zero could not check which requests you can see. Try again.';
+export const VISIBILITY_FAILED_MESSAGE = 'On Notice could not check which requests you can see. Try again.';
 
 /**
  * The person's visible subset of `keys`. Fails closed: if Jira cannot answer, nothing is
@@ -72,7 +80,7 @@ async function visibleOrFail(keys: readonly string[]): Promise<Set<string>> {
   try {
     return await visibleIssueKeys(keys);
   } catch (err) {
-    console.error('day-zero: could not check request visibility', err instanceof Error ? err.message : String(err));
+    console.error('on-notice: could not check request visibility', err instanceof Error ? err.message : String(err));
     throw kitUserError(VISIBILITY_FAILED_MESSAGE);
   }
 }
@@ -86,7 +94,7 @@ async function adminProjectKeys(nextProjectKey?: string | null): Promise<string[
 }
 
 async function requireAdmin(nextProjectKey?: string | null, message = ADMIN_ONLY_MESSAGE): Promise<void> {
-  if (!(await canAdministerDayZero(await adminProjectKeys(nextProjectKey)))) throw kitUserError(message);
+  if (!(await canAdministerOnNotice(await adminProjectKeys(nextProjectKey)))) throw kitUserError(message);
 }
 
 async function isActive(ref: JobRef | undefined): Promise<boolean> {
@@ -173,13 +181,13 @@ export const homeHandlers: { [K in keyof HomeApi]: (p: Parameters<HomeApi[K]>[0]
 
   async getQuality() {
     const runs = await latestEvalRuns();
-    const site = runs.dayzero ? recordToRow(runs.dayzero) : null;
+    const site = runs.dayzero ? branded(recordToRow(runs.dayzero)) : null;
     const siteBaseline = runs.baseline ? recordToRow(runs.baseline) : null;
     // The site's plain-prompt run replaces the reference one only when it is newer.
     const baseline = siteBaseline && Date.parse(siteBaseline.ranAt) > Date.parse(REFERENCE.baseline.ranAt) ? siteBaseline : REFERENCE.baseline;
     const eval_ = await kvs().get<JobRef>(EVAL_RERUN_KEY);
     return {
-      reference: REFERENCE.reference,
+      reference: branded(REFERENCE.reference),
       site,
       baseline,
       careful: REFERENCE.careful,
@@ -187,7 +195,7 @@ export const homeHandlers: { [K in keyof HomeApi]: (p: Parameters<HomeApi[K]>[0]
       labelsHash: REFERENCE.labelsHash,
       promptHash: REFERENCE.promptHash,
       canRerun: await canRerun(EVAL_SET_ID),
-      isAdmin: await canAdministerDayZero(await adminProjectKeys()),
+      isAdmin: await canAdministerOnNotice(await adminProjectKeys()),
       ...(eval_ && (await isActive(eval_)) ? { jobId: eval_.jobId } : {}),
     };
   },
@@ -208,7 +216,7 @@ export const homeHandlers: { [K in keyof HomeApi]: (p: Parameters<HomeApi[K]>[0]
     return {
       ...settings,
       sampleCount: await countBySeedTag(SAMPLE_SEED_TAG),
-      canEdit: await canAdministerDayZero(settings.projectKey ? [settings.projectKey] : []),
+      canEdit: await canAdministerOnNotice(settings.projectKey ? [settings.projectKey] : []),
     };
   },
 

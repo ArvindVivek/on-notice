@@ -33,7 +33,7 @@
     {
       "self": "https://example.atlassian.net/rest/api/3/issue/10107/comment/30004",
       "id": "30004",
-      "author": { "accountId": "app-dayzero", "displayName": "Day Zero", "accountType": "app", "active": true },
+      "author": { "accountId": "app-dayzero", "displayName": "On Notice", "accountType": "app", "active": true },
       "body": { "type": "doc", "version": 1, "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Could you tell us who had the reaction?" }] }] },
       "created": "2026-12-03T17:00:00.000+0000",
       "updated": "2026-12-03T17:00:00.000+0000",

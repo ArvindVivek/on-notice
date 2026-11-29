@@ -15,4 +15,4 @@ export function siteId(): string {
 }
 
 /** The actor recorded in dz_audit for changes the app makes on its own. */
-export const APP_ACTOR = 'day-zero';
+export const APP_ACTOR = 'on-notice';

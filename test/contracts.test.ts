@@ -18,7 +18,7 @@ describe('contracts', () => {
 
   it('builds the limits line from the brand name', () => {
     expect(LIMITS_LINE).toBe(
-      'Triage aid, not a validated system of record. Sample data is made up. A person confirms every case. Day Zero never files a report.',
+      'Triage aid, not a validated system of record. Sample data is made up. A person confirms every case. On Notice never files a report.',
     );
     expect(BRAND.accent.light).toBe('#0F766E');
     expect(BRAND.accent.dark).toBe('#2DD4BF');

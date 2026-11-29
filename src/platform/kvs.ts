@@ -1,6 +1,6 @@
 /**
  * Key-value storage adapter (Forge KVS in production, test/fakes/kvs.ts in tests).
- * Day Zero keys start with `dz:` (settings, the sweep rate limit, the eval job id).
+ * On Notice keys start with `dz:` (settings, the sweep rate limit, the eval job id).
  */
 export interface KvsClient {
   get<T>(key: string): Promise<T | undefined>;

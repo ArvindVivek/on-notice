@@ -17,8 +17,8 @@ type SweepResult = Awaited<ReturnType<HomeApi['sweepResult']>>;
 /** One plain sentence per refusal. */
 export const REFUSAL_TEXT: Record<Refusal, string> = {
   running: 'A check is already running on this site. Wait for it to finish, then try again.',
-  'hourly-limit': 'Day Zero checks the last 30 days once an hour, and one has already started this hour. Try again in the next hour.',
-  'no-project': 'Pick a service project in Settings first. Day Zero reads nothing until you do.',
+  'hourly-limit': 'On Notice checks the last 30 days once an hour, and one has already started this hour. Try again in the next hour.',
+  'no-project': 'Pick a service project in Settings first. On Notice reads nothing until you do.',
 };
 
 type Head = { state: 'loading' } | { state: 'error' } | { state: 'ready'; projectName: string | null };
@@ -117,7 +117,7 @@ export default function Sweep() {
 
   if (head.state === 'loading') return <LoadingState layout="cards" rows={3} />;
   if (head.state === 'error') {
-    return <ErrorState title="Day Zero could not load the sweep." onRetry={() => void loadHead()} />;
+    return <ErrorState title="On Notice could not load the sweep." onRetry={() => void loadHead()} />;
   }
 
   const subtitle = head.projectName

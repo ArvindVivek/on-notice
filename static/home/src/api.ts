@@ -18,7 +18,7 @@ export async function call<T>(functionKey: string, payload?: object): Promise<Ap
     const data = await invoke<T>(functionKey, payload as Record<string, unknown> | undefined);
     return { ok: true, data };
   } catch (err) {
-    console.error(`Day Zero: ${functionKey} failed`, err);
+    console.error(`On Notice: ${functionKey} failed`, err);
     return { ok: false, error: 'error' };
   }
 }

@@ -15,8 +15,8 @@ import { DetailCardsSkeleton } from './DetailCards';
 export const NOT_CHECKED_LINE = 'Not checked yet.';
 export const CLEAR_RESULT = 'No possible side effect found.';
 export const LIMIT_LINE =
-  "Day Zero has used today's checking limit. This request is saved and will be checked tomorrow, or when you run a sweep.";
-export const ERROR_LINE = 'Day Zero could not check this request just now. It will try again in a few minutes. Nothing was lost.';
+  "On Notice has used today's checking limit. This request is saved and will be checked tomorrow, or when you run a sweep.";
+export const ERROR_LINE = 'On Notice could not check this request just now. It will try again in a few minutes. Nothing was lost.';
 export const CHECKING_LINE = 'Checking this request. This usually takes a few seconds.';
 
 function Quiet(props: { icon: ReactNode; testId: string; children: ReactNode }) {
@@ -42,7 +42,7 @@ export function NotChecked(props: { busy: boolean; failed: boolean; onCheck: () 
   return (
     <Quiet icon={<ClockIcon label="" />} testId="dz-not-checked">
       <p>{NOT_CHECKED_LINE}</p>
-      <p>Day Zero has not read this request. It may be from before the app was installed.</p>
+      <p>On Notice has not read this request. It may be from before the app was installed.</p>
       <Button isLoading={props.busy} onClick={props.onCheck} testId="dz-check-now">
         Check now
       </Button>
@@ -58,7 +58,7 @@ export function Clear(props: { checkedAt: string | undefined; timeZone: string; 
   return (
     <Quiet icon={<CheckCircleIcon label="" />} testId="dz-clear">
       <p>
-        Day Zero checked this request{when}. {CLEAR_RESULT}
+        On Notice checked this request{when}. {CLEAR_RESULT}
       </p>
       <p>
         A new message is checked when it arrives.{' '}

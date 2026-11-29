@@ -2,7 +2,7 @@
  * The two comparison prompts on Check quality (design 2.7). Both are scored as written by
  * the eval (WP14): no quote verification, no repair.
  * - `baseline`: the plain one-line question, eval only.
- * - `careful`: the strongest single prompt without Day Zero's code, reference run only.
+ * - `careful`: the strongest single prompt without On Notice's code, reference run only.
  */
 import type { Settings } from '../domain/api';
 import type { CarefulResult, Segment } from '../domain/types';

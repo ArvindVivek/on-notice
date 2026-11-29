@@ -1,5 +1,5 @@
 /**
- * "Is it serious? A person decides." (design 1.3 A). Day Zero only suggests: a suggested
+ * "Is it serious? A person decides." (design 1.3 A). On Notice only suggests: a suggested
  * criterion is pre-ticked with a dashed outline, the label "Suggested" and the words it came
  * from. Nothing counts until a person saves, and saving records who decided and when. Once a
  * person has decided, the dashes go: the ticks are then that person's, and the words stay as
@@ -30,7 +30,7 @@ interface Selection {
 function savedSelection(body: CaseBody): Selection {
   const decided = body.seriousness.decided;
   if (decided === 'not-serious') return { ticks: [], none: true };
-  // Until a person decides, the ticks are Day Zero's suggestions.
+  // Until a person decides, the ticks are On Notice's suggestions.
   if (decided === null) return { ticks: [...new Set(body.seriousness.suggested.map((s) => s.criterion))], none: false };
   return { ticks: [...decided], none: false };
 }
@@ -103,7 +103,7 @@ export function Seriousness(props: {
 
   const hintsFor = (c: Criterion) => suggested.filter((s) => s.criterion === c);
   const isSuggested = (c: Criterion) => hintsFor(c).length > 0;
-  const head = <SectionHead id="dz-h-serious" title="Is it serious?" hint="A person decides. Day Zero only suggests, and shows the words it read." />;
+  const head = <SectionHead id="dz-h-serious" title="Is it serious?" hint="A person decides. On Notice only suggests, and shows the words it read." />;
 
   if (readOnly) {
     // Suggestions a person never acted on are still only suggestions, and say so.

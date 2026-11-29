@@ -17,7 +17,7 @@ const SEGMENTS: Segment[] = [
   },
   { id: '10023', authorRole: 'agent', createdAt: '2026-12-03T16:00:00Z', text: 'Sorry to hear your eyelids puffed up.' },
   { id: '10024', authorRole: 'customer', createdAt: '2026-12-04T09:00:00Z', text: 'Also a rash on my neck & chin.' },
-  { id: '10025', authorRole: 'app', createdAt: '2026-12-04T10:00:00Z', text: 'Day Zero: reaction "eyelids puffed up" found.' },
+  { id: '10025', authorRole: 'app', createdAt: '2026-12-04T10:00:00Z', text: 'On Notice: reaction "eyelids puffed up" found.' },
 ];
 
 /** A request with no health word and no product: the recall net stays out of it. */
@@ -137,7 +137,7 @@ describe('screen', () => {
     f.kit.llm.on('dz.screen', () => llmFail(reason));
     const r = await screen(SEGMENTS, PRODUCTS);
     expect(r).toMatchObject({ ok: true, flagged: true, failSafe: true, quotes: [], reason: SCREEN_FAILSAFE_REASON, quotesDropped: 0 });
-    expect(SCREEN_FAILSAFE_REASON).toBe('Day Zero could not read this request. A person should look.');
+    expect(SCREEN_FAILSAFE_REASON).toBe('On Notice could not read this request. A person should look.');
   });
 
   it('a malformed answer that slipped past the kit also fails safe', async () => {

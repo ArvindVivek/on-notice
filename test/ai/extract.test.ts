@@ -70,7 +70,7 @@ describe('extract', () => {
   });
 
   it('never takes evidence from an app message or an unknown message', () => {
-    const app: Segment = { id: 'a1', authorRole: 'app', createdAt: '2026-12-04T10:00:00Z', text: 'Day Zero: patient 38, hospital stay.' };
+    const app: Segment = { id: 'a1', authorRole: 'app', createdAt: '2026-12-04T10:00:00Z', text: 'On Notice: patient 38, hospital stay.' };
     const data = cleanExtract(
       output({
         patient: { found: true, quote: 'patient 38', segmentId: 'a1' },

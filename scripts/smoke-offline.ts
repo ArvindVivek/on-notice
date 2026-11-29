@@ -39,7 +39,7 @@ const PORTAL_KEY = 'CF-100';
 const PORTAL_TEXT = 'I took two Restwell gummies and woke up with hives, my daughter is 9';
 /** Written out here, not imported, so the check still fails if someone edits the line in src/brand.ts. */
 const LIMITS =
-  'Triage aid, not a validated system of record. Sample data is made up. A person confirms every case. Day Zero never files a report.';
+  'Triage aid, not a validated system of record. Sample data is made up. A person confirms every case. On Notice never files a report.';
 const TOTAL_CHECKS = 10;
 
 // ---------------------------------------------------------------- the fake model

@@ -1,4 +1,4 @@
-# Day Zero manifest (design 2.2). Keys marked "kit block" are pasted as is from the
+# On Notice manifest (design 2.2). Keys marked "kit block" are pasted as is from the
 # kit design section 10. Run `forge lint` after every change; it is part of the gate.
 # The product name appears in titles below; src/brand.ts is the source of truth for it
 # and a rename must update both (YAML cannot import TypeScript).
@@ -28,7 +28,7 @@ modules:
       events:
         - avi:forge:installed:app
         - avi:forge:upgraded:app
-  consumer:                       # kit block: one queue for every Day Zero job
+  consumer:                       # kit block: one queue for every On Notice job
     - key: kit-jobs-consumer
       queue: kit-jobs
       function: kit-job
@@ -39,13 +39,13 @@ modules:
   jira:issuePanel:
     # Custom UI (static/panel), so no `render: native` (that key is for UI Kit).
     - key: dz-evidence
-      title: Day Zero
+      title: On Notice
       resource: panel
       resolver:
         function: panelResolver
   jira:globalPage:
     - key: dz-home
-      title: Day Zero
+      title: On Notice
       resource: home
       resolver:
         function: homeResolver
@@ -61,8 +61,8 @@ modules:
           type: date
           searchAlias: dayzeroDue
   rovo:agent:
-    - key: day-zero-agent
-      name: Day Zero
+    - key: on-notice-agent
+      name: On Notice
       description: Checks support requests for possible side effects before they are closed.
       prompt: resource:agent-prompt;agent-prompt.md
       conversationStarters:

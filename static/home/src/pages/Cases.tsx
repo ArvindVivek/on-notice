@@ -1,5 +1,5 @@
 /**
- * The Cases tab (design 1.3 B): every request Day Zero flagged, with a filter, rows sorted by
+ * The Cases tab (design 1.3 B): every request On Notice flagged, with a filter, rows sorted by
  * due date, and computed "days left" and "days in review" text. The Sweep tab reuses the table
  * and the text helpers exported here.
  */
@@ -20,7 +20,7 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'all', label: 'All' },
 ];
 
-/** What a person reads on the status pill. Day Zero never says a request is a case; a person does. */
+/** What a person reads on the status pill. On Notice never says a request is a case; a person does. */
 const STATUS_LABEL: Record<CaseStatus, string> = {
   possible: 'Needs a look',
   'needs-details': 'Missing details',
@@ -168,7 +168,7 @@ function emptyCopy(filter: Filter): { title: string; body: string } {
   }
   return {
     title: 'No possible cases yet',
-    body: 'Day Zero checks new requests as they arrive. To look back over older requests, open Sweep.',
+    body: 'On Notice checks new requests as they arrive. To look back over older requests, open Sweep.',
   };
 }
 
@@ -193,7 +193,7 @@ export default function Cases() {
   if (load.state === 'loading') {
     body = <LoadingState layout="table" rows={5} />;
   } else if (load.state === 'error') {
-    body = <ErrorState title="Day Zero could not load the cases." onRetry={() => void fetchRows(filter)} />;
+    body = <ErrorState title="On Notice could not load the cases." onRetry={() => void fetchRows(filter)} />;
   } else if (load.rows.length === 0) {
     const copy = emptyCopy(filter);
     body = <EmptyState title={copy.title} body={copy.body} />;

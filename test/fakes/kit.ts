@@ -109,7 +109,7 @@ export function createFakeKit(opts: { sql?: FakeSql; jira?: FakeJira; now?: () =
   async function recordSeed(type: string, externalKey: string, objectId: string, parent: string | null) {
     seedMap.set(externalKey, { type, objectId, tag: seedTag, parent });
     await seedTable();
-    // Day Zero seeds only service requests and their comments, which the kit files as 'jsm'.
+    // On Notice seeds only service requests and their comments, which the kit files as 'jsm'.
     const product = type === 'request' || type === 'comment' ? 'jsm' : 'jira';
     await opts.sql?.execute(
       'INSERT INTO kit_seed_object (id, seed_tag, product, type, external_key, object_id, parent_key, seq, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',

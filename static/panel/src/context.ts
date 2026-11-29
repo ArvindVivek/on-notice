@@ -39,7 +39,7 @@ export async function readContext(): Promise<PanelContext> {
       timeZone: ctx.timezone || browserTimeZone(),
     };
   } catch (err) {
-    console.error('Day Zero: could not read the Jira context', err);
+    console.error('On Notice: could not read the Jira context', err);
     return { issueKey: null, accountId: null, timeZone: browserTimeZone() };
   }
 }
@@ -55,7 +55,7 @@ export async function jiraDisplayName(accountId: string): Promise<string | null>
     const json = (await res.json()) as { displayName?: unknown };
     return typeof json.displayName === 'string' && json.displayName.trim() !== '' ? json.displayName : null;
   } catch (err) {
-    console.error('Day Zero: could not look up a name', err);
+    console.error('On Notice: could not look up a name', err);
     return null;
   }
 }

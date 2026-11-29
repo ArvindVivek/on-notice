@@ -75,7 +75,7 @@ async function hasDemoTimeline(c: CaseRecord): Promise<boolean> {
   try {
     return (await getDemoTimeline(c.issueKey)) !== null;
   } catch (err) {
-    console.error('day-zero: could not read the demo timeline', err);
+    console.error('on-notice: could not read the demo timeline', err);
     return false;
   }
 }

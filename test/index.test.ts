@@ -51,7 +51,7 @@ describe('src/index.ts', () => {
     // Every module that names a function uses a key from the function list.
     const keys = new Set(functions.map((f) => f.key));
     for (const m of manifest.matchAll(/^\s+function:\s*([\w-]+)\s*$/gm)) expect(keys, m[1]).toContain(m[1]);
-    // The kit reads its daily cap from this variable; runtime.ts gives Day Zero's 400,000 when unset.
+    // The kit reads its daily cap from this variable; runtime.ts gives On Notice's 400,000 when unset.
     expect(process.env.LLM_DAILY_TOKENS_PER_INSTALL).toBe('400000');
   });
 

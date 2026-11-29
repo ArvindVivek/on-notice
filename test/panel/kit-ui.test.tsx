@@ -34,12 +34,12 @@ describe('the panel door to the kit', () => {
 describe('AppShell', () => {
   it('shows the title, passes the accent down, and turns the Atlaskit theme on', async () => {
     render(
-      <PanelKit.AppShell accent="var(--dz-accent)" title="Day Zero" actions={<button type="button">Help</button>}>
+      <PanelKit.AppShell accent="var(--dz-accent)" title="On Notice" actions={<button type="button">Help</button>}>
         <p>content</p>
       </PanelKit.AppShell>,
     );
     const shell = screen.getByTestId('kit-app-shell');
-    expect(within(shell).getByRole('heading', { level: 1, name: 'Day Zero' })).toBeInTheDocument();
+    expect(within(shell).getByRole('heading', { level: 1, name: 'On Notice' })).toBeInTheDocument();
     expect(shell.style.getPropertyValue('--app-accent')).toBe('var(--dz-accent)');
     expect(within(shell).getByRole('main')).toHaveTextContent('content');
     expect(within(shell).getByRole('button', { name: 'Help' })).toBeInTheDocument();
@@ -49,8 +49,8 @@ describe('AppShell', () => {
   it('still renders, and logs, when the theme cannot be turned on', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     bridge.enable.mockRejectedValueOnce(new Error('no bridge here'));
-    render(<PanelKit.AppShell accent="teal" title="Day Zero" />);
-    expect(screen.getByRole('heading', { name: 'Day Zero' })).toBeInTheDocument();
+    render(<PanelKit.AppShell accent="teal" title="On Notice" />);
+    expect(screen.getByRole('heading', { name: 'On Notice' })).toBeInTheDocument();
     await waitFor(() => expect(logged).toHaveBeenCalled());
     expect(document.body).not.toHaveTextContent('no bridge here');
   });
@@ -77,9 +77,9 @@ describe('LoadingState', () => {
 describe('ErrorState', () => {
   it('shows plain copy and a way to try again', async () => {
     const onRetry = vi.fn();
-    render(<PanelKit.ErrorState title="Day Zero could not load this." onRetry={onRetry} />);
+    render(<PanelKit.ErrorState title="On Notice could not load this." onRetry={onRetry} />);
     const error = screen.getByRole('alert');
-    expect(error).toHaveTextContent('Day Zero could not load this.');
+    expect(error).toHaveTextContent('On Notice could not load this.');
     await userEvent.setup().click(within(error).getByRole('button', { name: 'Try again' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
     // The click event is not handed to the callback.

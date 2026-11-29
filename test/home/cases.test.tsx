@@ -139,7 +139,7 @@ describe('Cases page', () => {
     render(<Cases />);
     expect(await screen.findByText('No possible cases yet')).toBeInTheDocument();
     expect(
-      screen.getByText('Day Zero checks new requests as they arrive. To look back over older requests, open Sweep.'),
+      screen.getByText('On Notice checks new requests as they arrive. To look back over older requests, open Sweep.'),
     ).toBeInTheDocument();
   });
 
@@ -152,7 +152,7 @@ describe('Cases page', () => {
     });
     const user = userEvent.setup();
     render(<Cases />);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Day Zero could not load the cases.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('On Notice could not load the cases.');
     expect(screen.queryByText(/raw resolver text/)).toBeNull();
     expect(consoleError).toHaveBeenCalled();
     fail = false;

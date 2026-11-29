@@ -8,7 +8,7 @@
  * name, nickname, a misspelling or a form word like "tabs"), the request is flagged anyway. It
  * only ever turns a "no" into a "yes" (failures fail toward flagging); it never clears anything,
  * and it proposes no quotes. Precision comes after it: the extract and the rules still need a
- * verified quote before Day Zero shows a reaction.
+ * verified quote before On Notice shows a reaction.
  */
 import type { Settings } from '../domain/api';
 import type { Segment } from '../domain/types';

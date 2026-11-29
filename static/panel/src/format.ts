@@ -33,7 +33,7 @@ export const NOT_A_CASE_REASONS: readonly { id: NotACaseReason; label: string }[
   { id: 'other', label: 'Other' },
 ];
 
-/** What a person reads on the status pill. Day Zero never says a request is a case; a person does. */
+/** What a person reads on the status pill. On Notice never says a request is a case; a person does. */
 export const STATUS_LABEL: Record<CaseStatus, string> = {
   possible: 'Possible case',
   'needs-details': 'Possible case',
@@ -96,7 +96,7 @@ export function daysLeftText(d: DaysLeft): string {
   return `${dayCount(d.n, d.unit)} left`;
 }
 
-/** "description, 2 comments": where Day Zero looked for a detail it did not find. */
+/** "description, 2 comments": where On Notice looked for a detail it did not find. */
 export function lookedIn(searchedSegmentIds: readonly string[]): string {
   const comments = searchedSegmentIds.filter((id) => id !== 'desc').length;
   const parts: string[] = [];

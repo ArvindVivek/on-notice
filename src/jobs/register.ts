@@ -1,5 +1,5 @@
 /**
- * Defines every Day Zero job with the kit. Called once at handler load (src/index.ts),
+ * Defines every On Notice job with the kit. Called once at handler load (src/index.ts),
  * after src/runtime.ts has bound the kit. Nothing runs at module load.
  */
 import { registerEvalJob } from './evalJob';

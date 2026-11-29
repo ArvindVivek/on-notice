@@ -89,7 +89,7 @@ describe('Sweep page', () => {
       },
     });
     render(<Sweep />);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Day Zero could not load the sweep.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('On Notice could not load the sweep.');
     expect(screen.queryByText(/raw: settings down/)).toBeNull();
     expect(consoleError).toHaveBeenCalled();
   });

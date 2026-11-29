@@ -1,5 +1,5 @@
 /**
- * Day Zero's issue properties (design 2.3). All are written and read as the app.
+ * On Notice's issue properties (design 2.3). All are written and read as the app.
  * - `dayzero`: `{ status, due }`, so JQL can find open cases and sort by due date.
  * - `dayzero.demoTimeline`: sample data only; business-day offsets per segment ref.
  * - `dayzero.checkedAt`: when a request was screened and not flagged.

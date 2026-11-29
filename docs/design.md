@@ -1,4 +1,4 @@
-# Day Zero: design
+# On Notice: design
 
 `docs/build-plan.md` is the source of truth for scope and order. This file says **what** gets built and **why it looks and behaves that way**. Facts about Forge limits come from the kit contract (planning repo `docs/10-final-ideas.md` section 5) and from Forge docs read in the earlier passes. Any value marked **confirm** must be checked with `forge lint` or a spike before anyone relies on it.
 
@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | Support agent (the main user) | Has a request open in the JSM agent view | To see at a glance that "this one may be a side effect", why, and what to ask the customer next |
 | Safety or quality lead (the buyer) | Starts the morning, or prepares for an audit | One list of every possible case across the support project, sorted by how close each is to its legal deadline |
-| Another Rovo agent or an Automation rule | Is about to close a request on its own | A yes or no: "is this safe to close?", with the quote that made Day Zero say no |
+| Another Rovo agent or an Automation rule | Is about to close a request on its own | A yes or no: "is this safe to close?", with the quote that made On Notice say no |
 | Judge | Has 5 minutes | Sample data, one sweep, one flagged ticket, their own ticket, and a quality score they can trust |
 
 ### 1.2 Words the product uses
@@ -23,7 +23,7 @@ These words are taught once and used everywhere. No other jargon appears in the 
 | **Side effect** | Used instead of "adverse event" in all UI text. The handoff summary also prints the regulatory term once: "side effect (adverse event)" |
 | **Day zero** | "The day your company received the report. The legal clock starts here, even if nobody had read it yet." |
 | **The four details** | "A report counts once it names a patient, a reporter, a reaction and a product." |
-| **Not found yet** | "Day Zero looked through every message and did not find this. Ask the customer." |
+| **Not found yet** | "On Notice looked through every message and did not find this. Ask the customer." |
 | **Confirmed missing** | "You asked the customer and they could not or would not say. Allowed only after a follow-up is logged." |
 | **Due** | "The last day to report it, if it is serious." The rule is shown in the tooltip, for example "15 business days after day zero (US rule for supplements, OTC medicines and cosmetics). Weekends and US federal holidays are skipped." |
 
@@ -32,19 +32,19 @@ These words are taught once and used everywhere. No other jargon appears in the 
 - Plain US English, short sentences, and no emojis. Icons come from `@atlaskit/icon`.
 - Dates are always written out, for example "Thu, Dec 3, 2026".
 - Counts are always computed, for example "5 business days left". Never show a bare number like "D+10".
-- Day Zero never says "this is a case" or "this is not a case". A person does. The model's output is always worded as "may" or "Day Zero found".
-- The limits line appears in the footer of every screen and in every Rovo answer: **"Triage aid, not a validated system of record. Sample data is made up. A person confirms every case. Day Zero never files a report."**
+- On Notice never says "this is a case" or "this is not a case". A person does. The model's output is always worded as "may" or "On Notice found".
+- The limits line appears in the footer of every screen and in every Rovo answer: **"Triage aid, not a validated system of record. Sample data is made up. A person confirms every case. On Notice never files a report."**
 
 ### 1.3 Screens
 
 There are two surfaces:
 
 - **The issue panel** (`jira:issuePanel`, key `dz-evidence`) inside each request.
-- **The Day Zero global page** (`jira:globalPage`, key `dz-home`), with four tabs: **Cases**, **Sweep**, **Check quality** and **Settings**.
+- **The On Notice global page** (`jira:globalPage`, key `dz-home`), with four tabs: **Cases**, **Sweep**, **Check quality** and **Settings**.
 
 Both use Custom UI with Atlaskit inside the kit `AppShell`. The accent is teal `#0F766E` (dark mode `#2DD4BF`). This app's look is not shared with StillTrue, Closeout or Same Cause.
 
-#### A. Issue panel: "Day Zero" (the hero screen)
+#### A. Issue panel: "On Notice" (the hero screen)
 
 ```
 +---------------------------------------------------------------------------+
@@ -98,15 +98,15 @@ Other parts of the panel:
   - Reaction (E.i)
   - Product (G.k)
 
-  Also: the receipt date (C.1.4, which is day zero) and "Narrative (H.1): see quotes". The summary says "Prepared by Day Zero for review. Not a submission."
+  Also: the receipt date (C.1.4, which is day zero) and "Narrative (H.1): see quotes". The summary says "Prepared by On Notice for review. Not a submission."
 
 **Panel states:**
 
-- **Not flagged:** a single quiet line, "Day Zero checked this request on Dec 3 at 10:15 am. No possible side effect found." plus a small "Check again" link.
+- **Not flagged:** a single quiet line, "On Notice checked this request on Dec 3 at 10:15 am. No possible side effect found." plus a small "Check again" link.
 - **Not checked yet**, for example a request from before install: "Not checked yet. [Check now]".
 - **Checking:** the kit `LoadingState` skeleton in the final four-card layout.
-- **AI off or cap reached:** the kit `SampleLimitReached` reads "Day Zero has used today's checking limit. This request is saved and will be checked tomorrow, or when you run a sweep." No raw error.
-- **Error:** the kit `ErrorState` reads "Day Zero could not check this request just now. It will try again in a few minutes. Nothing was lost." Details go to the console only.
+- **AI off or cap reached:** the kit `SampleLimitReached` reads "On Notice has used today's checking limit. This request is saved and will be checked tomorrow, or when you run a sweep." No raw error.
+- **Error:** the kit `ErrorState` reads "On Notice could not check this request just now. It will try again in a few minutes. Nothing was lost." Details go to the console only.
 - **Demo timeline:** when the issue has the property `dayzero.demoTimeline`, an amber badge reads "Demo timeline: sample dates are shifted back so you can see a late case". It is shown next to day zero.
 
 #### B. Global page, Cases tab
@@ -121,7 +121,7 @@ Other parts of the panel:
   - **Days in review**: days since the case was flagged without a person confirming or closing it. This is the "#1334278 sat in review for 7 weeks" trap.
 - **Default sort:** past due first, then fewest days left.
 - **Filters:** Open (default), Confirmed, Closed as not a case, All.
-- **Empty state:** "No possible cases yet. Day Zero checks new requests as they arrive. To look back over older requests, open Sweep."
+- **Empty state:** "No possible cases yet. On Notice checks new requests as they arrive. To look back over older requests, open Sweep."
 - **Loading:** table skeleton rows.
 
 #### C. Global page, Sweep tab
@@ -134,14 +134,14 @@ Other parts of the panel:
 
 #### D. Global page, Check quality tab
 
-- **Title:** "How well does Day Zero find side effects?"
-- **Subtitle:** "100 made-up support tickets. The right answers were written and locked before Day Zero's instructions were tuned."
+- **Title:** "How well does On Notice find side effects?"
+- **Subtitle:** "100 made-up support tickets. The right answers were written and locked before On Notice's instructions were tuned."
 - **The table has four rows,** all on the same fast model:
-  - "Day Zero (measured when built)", read from `eval/reference-result.json`, which ships in the app bundle. It shows at once on every site, with no AI call.
-  - "Day Zero (measured on your site, <date>)". Until it has run, this row shows a **Run it on this site** button and the line "Takes about 10 minutes and uses about half of today's AI limit." Seeding never starts it.
+  - "On Notice (measured when built)", read from `eval/reference-result.json`, which ships in the app bundle. It shows at once on every site, with no AI call.
+  - "On Notice (measured on your site, <date>)". Until it has run, this row shows a **Run it on this site** button and the line "Takes about 10 minutes and uses about half of today's AI limit." Seeding never starts it.
   - "Plain prompt (one line)". This row shows the prompt text in full: "Does this support ticket mention a possible side effect? Answer yes or no."
   - "Careful prompt". A strong single prompt on the same model: it explains the four details, the reporter's-opinion rule and the 15-business-day rule, and asks for a yes or no, a start date and quotes. Its full text opens from "Show prompt". It exists so the comparison is not against a weak straw man.
-- **Columns, in this order.** The first three are the ones a single prompt cannot fill reliably, because code does that work in Day Zero:
+- **Columns, in this order.** The first three are the ones a single prompt cannot fill reliably, because code does that work in On Notice:
   - **Gives a start date** ("18 of 20 right"; the plain row shows "Cannot give a date"; the careful row is scored on the date it wrote)
   - **Quotes checked against the text** ("All 74 checked word for word"; the plain row shows "No quotes"; the careful row shows how many of its quotes were really in the ticket, for example "51 of 60 were in the text")
   - **Trap tickets wrongly cleared** ("1 of 12"; lower is better). A trap is a ticket built to catch a known mistake, such as "the customer said it's unrelated"
@@ -165,8 +165,8 @@ Other parts of the panel:
 - **Time zone** for day zero dates. The default is `America/New_York`.
 - **Products:** names and nicknames, one per line. The seeder fills in the three sample products.
 - **Sample data:** **Add sample data** and **Remove sample data**, with counts.
-- **"What Day Zero sends outside Atlassian"**, in plain words: "The text of requests and comments in <project> goes to Anthropic (api.anthropic.com) to be checked. Day Zero does not add names, emails or attachments. Anthropic does not train on API data by default." **Confirm the training statement against Anthropic's commercial terms before the submission; if it can't be confirmed, drop that sentence.**
-- **"Your data" paragraph.** One plain paragraph sits above the AI switch, and the judge guide repeats it word for word: "Day Zero sends only the text of request descriptions and comments in the project you picked, and only to check them for side effects. It never sends names, emails, attachments or other projects. When **Use AI** below is off, nothing is sent; requests are then saved and wait for a person or for AI to be turned back on. Teams that need text to stay inside Atlassian can switch Day Zero to Atlassian-hosted models (Forge LLMs), which run on the Atlassian platform; this option is off by default and is not yet tested at full quality." The **Use AI** switch shows the kit's on/off state for this install (`kit.limits` `aiOn`). Kit rc1 has no runtime setter, so the switch is read-only and says "Only the person who installed Day Zero can change this." (the owner sets the `LLM_PROVIDER=off` Forge variable and redeploys).
+- **"What On Notice sends outside Atlassian"**, in plain words: "The text of requests and comments in <project> goes to Anthropic (api.anthropic.com) to be checked. On Notice does not add names, emails or attachments. Anthropic does not train on API data by default." **Confirm the training statement against Anthropic's commercial terms before the submission; if it can't be confirmed, drop that sentence.**
+- **"Your data" paragraph.** One plain paragraph sits above the AI switch, and the judge guide repeats it word for word: "On Notice sends only the text of request descriptions and comments in the project you picked, and only to check them for side effects. It never sends names, emails, attachments or other projects. When **Use AI** below is off, nothing is sent; requests are then saved and wait for a person or for AI to be turned back on. Teams that need text to stay inside Atlassian can switch On Notice to Atlassian-hosted models (Forge LLMs), which run on the Atlassian platform; this option is off by default and is not yet tested at full quality." The **Use AI** switch shows the kit's on/off state for this install (`kit.limits` `aiOn`). Kit rc1 has no runtime setter, so the switch is read-only and says "Only the person who installed On Notice can change this." (the owner sets the `LLM_PROVIDER=off` Forge variable and redeploys).
 
 ### 1.4 Hero moment
 
@@ -211,7 +211,7 @@ modules:
     - key: kit-install          # kit block (kit design section 10), pasted as is
       function: kit-install
       events: [avi:forge:installed:app, avi:forge:upgraded:app]
-  consumer:                     # kit block: one queue for every Day Zero job
+  consumer:                     # kit block: one queue for every On Notice job
     - key: kit-jobs-consumer
       queue: kit-jobs
       function: kit-job
@@ -221,13 +221,13 @@ modules:
       interval: fiveMinute
   jira:issuePanel:
     - key: dz-evidence
-      title: Day Zero
+      title: On Notice
       resource: panel
       resolver: { function: panelResolver }
       render: native            # confirm: omit for Custom UI if forge lint rejects
   jira:globalPage:
     - key: dz-home
-      title: Day Zero
+      title: On Notice
       resource: home
       resolver: { function: homeResolver }
   jira:entityProperty:          # JQL fallback if custom fields fail spike S4
@@ -242,8 +242,8 @@ modules:
           type: date
           searchAlias: dayzeroDue
   rovo:agent:
-    - key: day-zero-agent
-      name: Day Zero
+    - key: on-notice-agent
+      name: On Notice
       description: Checks support requests for possible side effects before they are closed.
       prompt: resource:agent-prompt;prompt.md
       conversationStarters:
@@ -357,7 +357,7 @@ CREATE TABLE IF NOT EXISTS dz_audit (      -- append-only; no UPDATE or DELETE i
   id VARCHAR(36) PRIMARY KEY,
   issue_key VARCHAR(32) NOT NULL,
   at DATETIME NOT NULL,
-  actor VARCHAR(128) NOT NULL,             -- accountId, or 'day-zero' for the app
+  actor VARCHAR(128) NOT NULL,             -- accountId, or 'on-notice' for the app
   action VARCHAR(48) NOT NULL,             -- flagged | details-updated | seriousness-decided | follow-up-sent | confirmed-missing | confirmed | not-a-case | reopened
   before_json JSON NULL,
   after_json JSON NULL,
@@ -377,7 +377,7 @@ CREATE TABLE IF NOT EXISTS dz_eval_run (
   traps_wrongly_cleared INT NOT NULL,
   day_zero_correct INT NULL,               -- NULL for baseline: it cannot give a date
   quotes_shown INT NULL, quotes_in_text INT NULL,  -- NULL for baseline: it gives no quotes
-  quotes_dropped INT NULL,                 -- model quotes code threw away (Day Zero only)
+  quotes_dropped INT NULL,                 -- model quotes code threw away (On Notice only)
   labels_hash CHAR(64) NOT NULL,
   prompt_hash CHAR(64) NOT NULL,
   per_ticket_json JSON NOT NULL
@@ -583,7 +583,7 @@ The schema has `patient`, `reporter` and `product` each as `{found: boolean, quo
 
 **`careful` (reference run only; fast tier, `maxOutputTokens` 800)**
 
-- The strongest single prompt we can write without Day Zero's code: it defines a side effect as the `screen` prompt does, lists the four details, says the customer's opinion never clears a case, explains the 15-business-day rule from the day of receipt, and asks for `{possibleSideEffect, startDate, startMessageId, quotes[]}`.
+- The strongest single prompt we can write without On Notice's code: it defines a side effect as the `screen` prompt does, lists the four details, says the customer's opinion never clears a case, explains the 15-business-day rule from the day of receipt, and asks for `{possibleSideEffect, startDate, startMessageId, quotes[]}`.
 - Code scores it but does not repair it: its `startDate` is compared to the label as written, and its quotes are counted as "in the text" or not, never dropped. That is the difference the Check quality columns show.
 - It runs only in `npm run eval:local -- --set golden --write-reference`, so its row comes from `eval/reference-result.json`. A judge's on-site run does not repeat it (cost, 2.8).
 
@@ -592,7 +592,7 @@ The schema has `patient`, `reporter` and `product` each as `{found: boolean, quo
 - There is no AI in the clock, the rules, the status, the follow-up draft or the Not-a-case dialog.
 - Unverifiable quotes are dropped, never shown.
 - The model can't take actions; it returns JSON only.
-- A `refused` or `invalid_output` result on `screen` is treated as **flagged**, with the reason "Day Zero could not read this request. A person should look." A miss is the worse error, so failures fail toward flagging.
+- A `refused` or `invalid_output` result on `screen` is treated as **flagged**, with the reason "On Notice could not read this request. A person should look." A miss is the worse error, so failures fail toward flagging.
 - `cap_reached` and `ai_off` leave the request in a "Not checked yet" state. The next sweep or comment retries it.
 
 ### 2.8 Cost caps
@@ -613,7 +613,7 @@ The schema has `patient`, `reporter` and `product` each as `{found: boolean, quo
 
 **Caps:**
 
-- **Daily cap per install:** set `LLM_DAILY_TOKENS_PER_INSTALL=400000` for Day Zero, instead of the kit default of 150,000. The reason: a judge who clicks **Run it on this site** (about 220,000) and runs one 40-request sweep (about 60,000) and writes their own tickets must still fit in one day. Seeding never spends any of it. A comment in `src/config.ts` records this.
+- **Daily cap per install:** set `LLM_DAILY_TOKENS_PER_INSTALL=400000` for On Notice, instead of the kit default of 150,000. The reason: a judge who clicks **Run it on this site** (about 220,000) and runs one 40-request sweep (about 60,000) and writes their own tickets must still fit in one day. Seeding never spends any of it. A comment in `src/config.ts` records this.
 - **Global monthly cap:** `LLM_MONTHLY_USD_GLOBAL=40` (kit default) covers about 160 full judge sessions at the smart-tier worst case. The Claude Console workspace spend limit is a second stop; at the limit it returns HTTP 400, which the adapter maps to `provider_error`, and the UI shows `SampleLimitReached`.
 - **Sweep:** at most 200 requests per sweep and one sweep per hour per site.
 - **Eval re-run:** at most one per site per day (`canRerun`).
@@ -622,9 +622,9 @@ The schema has `patient`, `reporter` and `product` each as `{found: boolean, quo
 
 ### 3.1 What makes it a reusable agent, not a chat wrapper
 
-The point of the Rovo work is a **pre-close guard** that any automated closer can use: a Rovo agent, an Automation rule, or a person. Atlassian's own June 2026 post describes agents that resolve requests with "No human involved". Day Zero's `screen-request` action is the check those agents should run before they close a request.
+The point of the Rovo work is a **pre-close guard** that any automated closer can use: a Rovo agent, an Automation rule, or a person. Atlassian's own June 2026 post describes agents that resolve requests with "No human involved". On Notice's `screen-request` action is the check those agents should run before they close a request.
 
-### 3.2 Agent: `day-zero-agent`
+### 3.2 Agent: `on-notice-agent`
 
 Prompt file: `src/rovo/agent-prompt.md`, sketched below. It is kept short and neutral; see the risk in build-plan section 8, because CounterSign's agent was blocked at deploy with "Agent not allowed".
 
@@ -633,11 +633,11 @@ You help support teams at consumer health brands make sure possible side effects
 in support requests are not missed.
 When asked to check, close, resolve or review a request, call screen-request with
 its key first. Report the result in this order:
-1. Whether Day Zero flagged it, in one sentence.
-2. The exact quotes Day Zero returned, in quotation marks.
+1. Whether On Notice flagged it, in one sentence.
+2. The exact quotes On Notice returned, in quotation marks.
 3. Which of the four details (patient, reporter, reaction, product) were found.
 4. If flagged: "Do not close this request until a person has reviewed it in the
-   Day Zero panel."
+   On Notice panel."
 When asked why a request was flagged, call get-case-evidence and explain the
 quotes, day zero and the due date in plain words.
 Never say a request is or is not a side-effect case; a person decides.
@@ -663,7 +663,7 @@ In the judge guide, the seeder's hero request is always given the same summary, 
 2. **Load segments** as the app and compute `segments_hash`.
 3. **If a case exists with the same hash**, return it (cached). Typical time: under 1 s.
 4. **Otherwise run `screen` synchronously** on the fast tier only. The handler is wrapped in the kit's `runInRovoAction` (C7): each fast-tier attempt gets up to 40 s, the one retry runs only if 8 s are left, and the whole call ends 45 s after the wrapper started, inside the 55 s Rovo limit. The smart tier is refused there. Unwrapped, the kit would allow only 18 s. If flagged, upsert the case as `possible` and enqueue `dz.extract` (extract never runs inside the action). Return within the time limit.
-5. **On a timeout or AI failure**, return flagged with the reason "Day Zero could not finish checking in time. Treat it as not safe to close." This fails safe.
+5. **On a timeout or AI failure**, return flagged with the reason "On Notice could not finish checking in time. Treat it as not safe to close." This fails safe.
 
 **Output** (returned as JSON text; the agent formats it):
 
@@ -695,11 +695,11 @@ In the judge guide, the seeder's hero request is always given the same summary, 
 S5 is a **required** spike: the Best Rovo Agent claim leads with this reusable action, so the plan must prove that another agent, or an Automation "Use Rovo agent" step, can call `screen-request`. The judge guide gives this rule as a step:
 
 - **Trigger:** "Work item transitioned to Resolved".
-- **Action:** "Use Rovo agent: Day Zero" with the prompt "Check {{issue.key}} before close".
+- **Action:** "Use Rovo agent: On Notice" with the prompt "Check {{issue.key}} before close".
 - **Condition:** `{{agentResponse}}` contains "Do not close".
-- **Action:** transition back to "Waiting for support" and add the comment "Reopened: Day Zero found a possible side effect. Review the Day Zero panel."
+- **Action:** transition back to "Waiting for support" and add the comment "Reopened: On Notice found a possible side effect. Review the On Notice panel."
 
-If S5 shows Automation can't read the agent's answer, the guide keeps only the agent-to-action call (a second Rovo agent calling `screen-request`), and the video shows that. If neither path works, the bonus claim falls back to Day Zero's own agent (build-plan section 2). **Stretch:** `rovo:mcp`, exposing `screen_request` to outside agents.
+If S5 shows Automation can't read the agent's answer, the guide keeps only the agent-to-action call (a second Rovo agent calling `screen-request`), and the video shows that. If neither path works, the bonus claim falls back to On Notice's own agent (build-plan section 2). **Stretch:** `rovo:mcp`, exposing `screen_request` to outside agents.
 
 ## 4. Seeder and sample data
 
@@ -720,7 +720,7 @@ If S5 shows Automation can't read the agent's answer, the guide keeps only the a
 **Timestamps:**
 
 - **Owner's video site.** Seeded once, on **Thu Dec 3, 2026**, and never re-seeded. Real timestamps; no demo timeline. On Dec 17, H1 reads "Received 14 days ago. Nobody has opened it. Due in 5 business days." (2.5).
-- **Judges' sites.** Seeded whenever the judge clicks the button. The REST API can't set `created` (spike S3, expected no, JRACLOUD-38572). The seeder therefore writes `dayzero.demoTimeline` offsets: H1's message 1 at -14 business days, message 2 at -13; H5 at -17, so it shows "2 business days past due"; the others spread across 2 to 10 days back. The clock uses these offsets only for requests that carry the `dz-sample` seed tag. Every date derived from them shows the amber "Demo timeline" badge. **Day Zero never shifts dates on a real request.**
+- **Judges' sites.** Seeded whenever the judge clicks the button. The REST API can't set `created` (spike S3, expected no, JRACLOUD-38572). The seeder therefore writes `dayzero.demoTimeline` offsets: H1's message 1 at -14 business days, message 2 at -13; H5 at -17, so it shows "2 business days past due"; the others spread across 2 to 10 days back. The clock uses these offsets only for requests that carry the `dz-sample` seed tag. Every date derived from them shows the amber "Demo timeline" badge. **On Notice never shifts dates on a real request.**
 
 **Other seeding rules:**
 
@@ -739,7 +739,7 @@ If S5 shows Automation can't read the agent's answer, the guide keeps only the a
 | `eval/golden.json` | 100 tickets: 20 cases, 15 near-misses, 65 ordinary; 12 traps among them | Scoring only, never tuning | WP3a: a **different model** from the one that writes the prompts (Sonnet writes the labels; Opus writes the prompts) |
 | `eval/tuning.json` | 30 tickets in the same mix | Prompt tuning | WP3a |
 | `eval/LABELS.sha256` | SHA-256 of `golden.json` | Frozen before WP5 starts; the git history shows the order | Orchestrator, after review by WP3b |
-| `eval/reference-result.json` | The scored reference run: Day Zero, the plain prompt and the careful prompt | The "measured when built" and "Careful prompt" rows. It ships in the app bundle | Orchestrator, at the end of WP14 |
+| `eval/reference-result.json` | The scored reference run: On Notice, the plain prompt and the careful prompt | The "measured when built" and "Careful prompt" rows. It ships in the app bundle | Orchestrator, at the end of WP14 |
 
 **Ticket format:**
 
@@ -777,7 +777,7 @@ If S5 shows Automation can't read the agent's answer, the guide keeps only the a
 
 The columns are shown in this order (1.3 D). The first three are the ones a prompt alone cannot fill reliably.
 
-| Metric | Definition | Day Zero target | Plain prompt | Careful prompt |
+| Metric | Definition | On Notice target | Plain prompt | Careful prompt |
 | --- | --- | --- | --- | --- |
 | Gives a start date | Cases where the day-zero segment equals the label / 20 | At least 18 | "Cannot give a date" | Its `startDate` scored as written |
 | Quotes checked against the text | Quotes shown that are exact substrings of the ticket / quotes shown | All of them (by construction) | "No quotes" | Measured, never repaired |
@@ -790,8 +790,8 @@ The page and the submission also carry the line "Sample tickets were written wit
 
 **Rules for the eval:**
 
-- **Day Zero's "flag"** is `screen` true AND at least one verified reaction quote from `extract`. Screening is tuned for recall ("if unsure, answer true"), and the verbatim reaction check removes false alarms. That two-step design is the reason Day Zero can beat a single prompt.
-- **Honesty rule:** if the reference run shows Day Zero does not beat both baselines on recall, the page and the video say so. The claim falls back to "the same number of cases found, plus a start date, checked quotes and the validity rules" (kill gate K3). The video's default script already uses that wording.
+- **On Notice's "flag"** is `screen` true AND at least one verified reaction quote from `extract`. Screening is tuned for recall ("if unsure, answer true"), and the verbatim reaction check removes false alarms. That two-step design is the reason On Notice can beat a single prompt.
+- **Honesty rule:** if the reference run shows On Notice does not beat both baselines on recall, the page and the video say so. The claim falls back to "the same number of cases found, plus a start date, checked quotes and the validity rules" (kill gate K3). The video's default script already uses that wording.
 
 ### 5.4 Runner
 
@@ -803,16 +803,16 @@ The page and the submission also carry the line "Sample tickets were written wit
 
 - **Data sent out:** segment text and the product list, to `api.anthropic.com` only. It is declared in the manifest, so the install screen shows it. No account IDs, emails, display names or attachments. The `from` attribute in messages is only "customer", "agent" or "app".
 - **Data stored:** quotes, segment ids and timestamps in `dz_case`, which they need to serve as evidence. `kit_ai_call` stores hashes and token counts, never content. `dz_audit` stores before and after case bodies, which hold quotes. Everything is in Forge-hosted storage in the customer's data residency region.
-- **Health data:** the README, Settings and the judge guide say that ticket text may contain health information, and that it goes to Anthropic. Atlassian's HIPAA guide says customers need agreements "with all relevant third-party apps". Day Zero does not claim HIPAA readiness. `LLM_PROVIDER=forge-llm` keeps text inside Atlassian if a buyer needs that. It is off by default, since that adapter is not part of this submission's tested path. The plain "Your data" paragraph in Settings (1.3 E) says this, the off switch, and what is sent, and the judge guide repeats it.
+- **Health data:** the README, Settings and the judge guide say that ticket text may contain health information, and that it goes to Anthropic. Atlassian's HIPAA guide says customers need agreements "with all relevant third-party apps". On Notice does not claim HIPAA readiness. `LLM_PROVIDER=forge-llm` keeps text inside Atlassian if a buyer needs that. It is off by default, since that adapter is not part of this submission's tested path. The plain "Your data" paragraph in Settings (1.3 E) says this, the off switch, and what is sent, and the judge guide repeats it.
 - **Permissions:** user actions run as the user (`asUser`): sending a reply, deciding seriousness, confirming. Background jobs read as the app. Rovo actions check the caller's view permission first. Resolvers check that the user can view the issue before returning any case data.
 - **Prompt injection:** message text is escaped and wrapped, and the model is told it is data. The model returns JSON only, and quotes must match the source. No model output is ever executed or used as a URL. The worst case is a false flag, which a person clears with a reason.
 - **Secrets:** `ANTHROPIC_API_KEY` is a Forge encrypted variable, never logged, and never sent to the browser.
 - **Audit:** `dz_audit` is append-only in code, and no function issues UPDATE or DELETE on it. A lint rule (`no-restricted-syntax` on the SQL strings in `src/store/audit.ts`) and a test enforce this.
-- **Positioning:** "Triage aid, not a validated system of record." Day Zero is not 21 CFR Part 11 validated. It keeps an audit trail so that a person's decisions are traceable (Reg 520/2012 Art 28(3)(n) reasons, Art 12 traceable follow-up).
+- **Positioning:** "Triage aid, not a validated system of record." On Notice is not 21 CFR Part 11 validated. It keeps an audit trail so that a person's decisions are traceable (Reg 520/2012 Art 28(3)(n) reasons, Art 12 traceable follow-up).
 
-## 7. How Day Zero stays substantially different from our other entries
+## 7. How On Notice stays substantially different from our other entries
 
-| | Day Zero | StillTrue | Closeout | Same Cause |
+| | On Notice | StillTrue | Closeout | Same Cause |
 | --- | --- | --- | --- | --- |
 | Product | JSM | Confluence and Jira | Jira | Jira (software) |
 | Job | Find hidden side-effect reports and start the legal clock | Keep security questionnaire answers current | Score requirement coverage at release | Group CI failures by shared cause |

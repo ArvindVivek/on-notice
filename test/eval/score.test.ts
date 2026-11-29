@@ -59,7 +59,7 @@ const run = (ticketId: string, dayzero: DayZeroOutcome | null, plain: boolean | 
 });
 
 /**
- * Four cases and six other tickets. Day Zero flags c1, c2, c3 (a miss on c4) and wrongly flags n2 and n4.
+ * Four cases and six other tickets. On Notice flags c1, c2, c3 (a miss on c4) and wrongly flags n2 and n4.
  * So: found 3/4, flagged 5, false alarms 2, start date right 3/4, traps wrong 2 of 5 kinds.
  */
 const TICKETS: EvalTicket[] = [
@@ -91,8 +91,10 @@ const DZ_RUNS: TicketRun[] = [
 const AT = '2026-12-17T15:00:00.000Z';
 
 describe('scoreRow on a hand-built result set', () => {
-  it('gives known recall, false alarms, start dates, quotes and traps for Day Zero', () => {
+  it('gives known recall, false alarms, start dates, quotes and traps for On Notice', () => {
     const row = scoreRow({ variant: 'dayzero', tickets: TICKETS, runs: DZ_RUNS, ranAt: AT });
+    // eval/ is frozen, so the scorer still labels the row with the product's first name.
+    // The quality resolver relabels it (test/resolvers/home.test.ts).
     expect(row.label).toBe('Day Zero');
     expect(row.status).toBe('done');
     expect(row.found).toEqual([3, 4]); // recall 3/4
@@ -113,7 +115,7 @@ describe('scoreRow on a hand-built result set', () => {
     expect(scoreRow({ variant: 'dayzero', tickets, runs, ranAt: AT }).dayZeroRight).toEqual([0, 1]);
   });
 
-  it('counts an outcome-only case wrong when Day Zero names a day-zero message anyway', () => {
+  it('counts an outcome-only case wrong when On Notice names a day-zero message anyway', () => {
     const tickets = [ticket('c3', { isCase: true, dayZeroSegmentId: null, outcomeOnly: true })];
     const runs = [run('c3', dz({ dayZeroSegmentId: 'desc' }))];
     expect(scoreRow({ variant: 'dayzero', tickets, runs, ranAt: AT }).dayZeroRight).toEqual([0, 1]);
@@ -164,7 +166,7 @@ describe('the careful prompt, scored as written', () => {
       { segmentId: 'desc', text: 'got hives' }, // exact
       { segmentId: 'desc', text: 'got hives!' }, // extra character
       { segmentId: 'm2', text: 'got hives' }, // right words, wrong message
-      { segmentId: 'desc', text: 'It’s my husband' }, // curly apostrophe: Day Zero would fold it, the careful prompt gets no repair
+      { segmentId: 'desc', text: 'It’s my husband' }, // curly apostrophe: On Notice would fold it, the careful prompt gets no repair
       { segmentId: 'desc', text: '' }, // empty
     ];
     expect(countQuotes(quotes, segments)).toEqual({ shown: 5, inText: 1 });
@@ -399,7 +401,7 @@ describe('summarizeDayZero (real rules on unsaved messages)', () => {
 });
 
 describe('saved rows', () => {
-  it('round-trips a Day Zero row through the record, with ticketsChecked from the per-ticket list', () => {
+  it('round-trips an On Notice row through the record, with ticketsChecked from the per-ticket list', () => {
     const row = scoreRow({ variant: 'dayzero', tickets: TICKETS, runs: DZ_RUNS, ranAt: AT });
     const rec = rowToRecord(row, { id: 'j:dayzero', siteId: 's', variant: 'dayzero', labelsHash: 'L', promptHash: 'P' }, TICKETS, DZ_RUNS);
     expect(rec.perTicket).toHaveLength(10);

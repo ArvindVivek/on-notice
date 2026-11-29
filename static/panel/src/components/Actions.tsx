@@ -155,7 +155,7 @@ async function copyText(text: string): Promise<boolean> {
     return true;
   } catch (err) {
     // The panel frame may not be allowed to use the clipboard. The summary is shown instead.
-    console.error('Day Zero: could not copy to the clipboard', err);
+    console.error('On Notice: could not copy to the clipboard', err);
     return false;
   }
 }

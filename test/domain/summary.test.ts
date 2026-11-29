@@ -82,7 +82,7 @@ describe('handoffText', () => {
 
   it('includes the prepared-by line built from the brand name', () => {
     expect(lines).toContain(`Prepared by ${BRAND.name} for review. Not a submission.`);
-    expect(lines).toContain('Prepared by Day Zero for review. Not a submission.');
+    expect(lines).toContain('Prepared by On Notice for review. Not a submission.');
   });
 
   it('prints "adverse event" exactly once and says "side effect (adverse event)" there', () => {

@@ -14,7 +14,7 @@ registerJobs();
 // Once at module load (kit C11): the install trigger and the reaper run this list.
 registerDzMigrations();
 
-// Kit block (kit design section 10): Day Zero adds no consumer, reaper or install handler of its own.
+// Kit block (kit design section 10): On Notice adds no consumer, reaper or install handler of its own.
 export const kitJobConsumer = kit.jobConsumer;
 export const kitReaper = kit.reaperTrigger;
 export const kitInstall = kit.installTrigger;

@@ -1,4 +1,4 @@
-# Day Zero: build status
+# On Notice: build status
 
 Updated Sat, Nov 28, 2026. This is the offline core: every work package that needs neither the
 shared kit runtime nor a live Atlassian site. The repo is local only (no remote, nothing pushed).
@@ -67,12 +67,12 @@ changed from "golden-v2" to "golden"; the new hash is in `eval/LABELS.sha256`. R
 
 | Golden v2, 100 tickets | Found | False alarms (64 negatives) | Start date right | Quotes in the text | Traps wrongly cleared |
 | --- | --- | --- | --- | --- | --- |
-| Day Zero | 35/36 | 2 | 31/36 | 168/168 | 1/11 |
+| On Notice | 35/36 | 2 | 31/36 | 168/168 | 1/11 |
 | Plain prompt | 34/36 | 5 | cannot give a date | no quotes | 2/11 |
 | Careful prompt | 32/36 | 0 | 25/36 | 72/72 | 2/11 |
 
-Day Zero now finds more cases than the plain prompt, with fewer false alarms, and is the only
-prompt that dates cases and verifies every quote. The trap table marks T1 (patient named only in a later message) and T3 (outcome only) as misses for Day Zero; 1 of 11 traps was wrongly cleared. Full detail is in `eval/reference-result.json`.
+On Notice now finds more cases than the plain prompt, with fewer false alarms, and is the only
+prompt that dates cases and verifies every quote. The trap table marks T1 (patient named only in a later message) and T3 (outcome only) as misses for On Notice; 1 of 11 traps was wrongly cleared. Full detail is in `eval/reference-result.json`.
 
 ## The first reference run (golden v1, old prompts; history)
 
@@ -82,12 +82,12 @@ $0.04 (about $0.06 in total with WP5's tuning).
 
 | | Found | False alarms | Start date right | Quotes in the text | Traps wrongly cleared |
 | --- | --- | --- | --- | --- | --- |
-| Day Zero | 16/20 | 0 | 14/20 | 72/72 | 2/11 |
+| On Notice | 16/20 | 0 | 14/20 | 72/72 | 2/11 |
 | Plain prompt | 19/20 | 0 | cannot give a date | no quotes | 1/11 |
 | Careful prompt | 13/20 | 0 | 8/20 | 22/22 | 5/11 |
 
-Day Zero misses T3 (outcome only, no reaction described) and T7 (product named only by its
-nickname). **The plain prompt finds more cases (19 against 16).** Day Zero's edge is the start
+On Notice misses T3 (outcome only, no reaction described) and T7 (product named only by its
+nickname). **The plain prompt finds more cases (19 against 16).** On Notice's edge is the start
 date, verified quotes and the traps, not recall. Retuning on the golden set is not allowed, so
 any recall fix must be tuned on `eval/tuning.json` (or a new tuning set), and then needs a fresh
 golden set or a stated note that the reference was rerun after tuning.
@@ -101,8 +101,8 @@ golden-v2.
 
 | Tuning set, 44 tickets | Found | False alarms (31 negatives) | Start date right | Quotes in the text | Traps wrongly cleared |
 | --- | --- | --- | --- | --- | --- |
-| Day Zero before (`30c42dc2`) | 10/13 | 0 | 10/13 | 49/49 | 1/11 |
-| Day Zero after (`fb94650f`, three runs with the product fallback, the last on the final code) | 13/13 | 0 | 13/13 | 60/60 to 61/61 | 0/11 |
+| On Notice before (`30c42dc2`) | 10/13 | 0 | 10/13 | 49/49 | 1/11 |
+| On Notice after (`fb94650f`, three runs with the product fallback, the last on the final code) | 13/13 | 0 | 13/13 | 60/60 to 61/61 | 0/11 |
 | Plain prompt (each run) | 12/13 | 0 | cannot give a date | no quotes | 1/11 |
 
 Root causes, each seen in a per-ticket run before the fix:
@@ -136,15 +136,15 @@ runs).
 The kit `v0.1.0-rc1` is synced into `src/kit/` and bound in `src/runtime.ts`; every "Waiting on
 the kit" item is resolved below. Nothing in the kit was edited.
 
-1. **Daily cap default is 150,000** (contract), not Day Zero's 400,000. Fix: `applyKitEnvDefaults()`
+1. **Daily cap default is 150,000** (contract), not On Notice's 400,000. Fix: `applyKitEnvDefaults()`
    (`src/config.ts`) sets `LLM_DAILY_TOKENS_PER_INSTALL=400000` at load when the Forge variable is
    unset or blank, and never overrides a value the owner set. Test: `test/index.test.ts`.
 2. **No Use AI setter.** rc1 has no `getAiEnabled`/`setAiEnabled`; AI is off only through the
    `LLM_PROVIDER=off` Forge variable and a redeploy. Settings now shows the switch read-only from
-   `kit.limits` (`aiOn`) with "Only the person who installed Day Zero can change this."
+   `kit.limits` (`aiOn`) with "Only the person who installed On Notice can change this."
 3. **No backend `limits()` export.** Only the `kit.limits` resolver (and internal `readLimits`).
 4. **`strictSchemaProblems` refuses `maxItems`, `schemaMismatches` enforces `maxLength`/`maxItems`.**
-   Day Zero's four schemas use neither; a test runs the kit's own check and `toClaudeSchema` on each
+   On Notice's four schemas use neither; a test runs the kit's own check and `toClaudeSchema` on each
    (no change, so the schema sent is the one `PROMPT_HASH` covers). No stripped copies needed.
 5. **`@forge/llm` is imported by the barrel** and cannot load outside Forge: vitest aliases it to
    `test/fakes/kit/forgeLlmModule.ts`. sync-kit does not vendor the kit's test fakes; they are
@@ -158,7 +158,7 @@ the kit" item is resolved below. Nothing in the kit was edited.
    created_at`. Our queries use only columns that exist; the fakes now use the kit's exact DDL,
    and a test fails if it drifts.
 9. **LimitsLine copy** is "AI used today: X of Y sample tokens. Resets at midnight UTC." The panel
-   uses the kit component; Day Zero's own "Triage aid ..." line stays above it.
+   uses the kit component; On Notice's own "Triage aid ..." line stays above it.
 10. **LoadingState** uses `@atlaskit/skeleton` (no `.kit-skeleton-bar`); **JobProgress** shows the
     job's own `ctx.progress` message, "Getting started" before the first poll, and "Step N of M"
     only from step 1. Pinned in `test/home/job-progress.test.tsx`.

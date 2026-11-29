@@ -1,4 +1,4 @@
-# Day Zero: research
+# On Notice: research
 
 Researched 2026-11-27 and 2026-11-28. Every claim carries a label:
 
@@ -50,7 +50,7 @@ Two more rules follow from the same sources:
 
 - Novo shows a *validity* failure: the cases were found, then wrongly thrown out, because of a missing identifier and a consumer's opinion.
 - Roche and MHRA show a *detection* failure: reports sat in a support channel and nobody evaluated them.
-- Day Zero targets both. Detection is the screen step. Validity is handled by the four-detail quotes, the never-suppress rule and the follow-up log.
+- On Notice targets both. Detection is the screen step. Validity is handled by the four-detail quotes, the never-suppress rule and the follow-up log.
 - The Atlassian post explains why this gets worse, not better: fewer people read each ticket.
 
 **Claims we do not make:**
@@ -63,7 +63,7 @@ Two more rules follow from the same sources:
 ### 1.4 Honest gaps
 
 - **No public case shows a consumer-health brand running support on JSM (VERIFIED absence, review pass 2026-11-27).** The life-sciences JSM stories found are internal IT, such as Ginkgo Bioworks and Arctiq. The pitch says this plainly. It then argues that the duty falls on any help desk, and that JSM has 65,000+ Service Collection customers.
-- **The US statute does not define "business days" (INFERRED from reading 760 and 761).** Day Zero counts Monday to Friday and skips US federal holidays. The holiday table is pinned in code, tested and shown in a tooltip.
+- **The US statute does not define "business days" (INFERRED from reading 760 and 761).** On Notice counts Monday to Friday and skips US federal holidays. The holiday table is pinned in code, tested and shown in a tooltip.
 - **Medical devices are out of scope** (21 CFR 803). Vigil covers that lane (section 3).
 
 ## 2. Market
@@ -127,7 +127,7 @@ $600 to $1,500 a year at 25 agents (INFERRED). Comparable Marketplace apps: DORA
 
 Legend: **Yes**, **Part** (partly or with setup), **No**, **?** (not stated publicly).
 
-| Capability | **Day Zero** | Vigil (R1) | Veeva Falcon Router (R2) | IQVIA Vigilance Detect (R3) | Authenticx (R4) | Auralis (R5) | SaMD Complaint (R8) | Native Rovo + SLA (R11) | 72 Hours / Four Hours (R13) |
+| Capability | **On Notice** | Vigil (R1) | Veeva Falcon Router (R2) | IQVIA Vigilance Detect (R3) | Authenticx (R4) | Auralis (R5) | SaMD Complaint (R8) | Native Rovo + SLA (R11) | 72 Hours / Four Hours (R13) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Finds a possible side effect hidden in an ordinary support ticket, with no label or form | **Yes** (every new request and customer comment) | No (works on issues already filed as complaints) | Part (email and web intake; no help desk) | Yes (many channels) | Yes (calls) | Yes | No (classifies known defects) | Part (one prompt) | No (a person starts the clock) |
 | Lives inside Jira Service Management | **Yes** | Yes (Jira) | No | No | No | No | Yes (Jira) | Yes | Yes |
@@ -152,10 +152,10 @@ Legend: **Yes**, **Part** (partly or with setup), **No**, **?** (not stated publ
 
 Each difference below is something a judge can see on screen in under a minute.
 
-1. **It finds the case nobody filed.** Every other Jira tool in this lane starts after a person has decided "this is a complaint" or "this is a breach". Vigil, 72 Hours, Four Hours and the CAPA apps are examples. Day Zero starts one step earlier, at an ordinary request about shipping or a refund. That is where Roche's 80,000 reports sat. *Demo:* the sweep surfaces "Question about my order" as a case.
+1. **It finds the case nobody filed.** Every other Jira tool in this lane starts after a person has decided "this is a complaint" or "this is a breach". Vigil, 72 Hours, Four Hours and the CAPA apps are examples. On Notice starts one step earlier, at an ordinary request about shipping or a refund. That is where Roche's 80,000 reports sat. *Demo:* the sweep surfaces "Question about my order" as a case.
 2. **It gets validity right, which is the exact way Novo failed.** It shows four verbatim quotes, and "my husband" counts as a patient. It never offers "the reporter thinks it's unrelated". A detail stays "not found yet" until someone has logged a follow-up. No rival encodes these rules. *Demo:* the "I'm sure it's unrelated" ticket stays flagged, and the "Not a case" dialog has no such option.
 3. **Its day zero is the real day zero.** The clock starts at the message where the last required detail arrived, shown with that message. It does not start at ticket creation, as an SLA does, or at the day safety noticed. *Demo:* the patient's age arrives in the second message, and day zero is that message.
-4. **It proves it beats the obvious do-it-yourself version.** The same 100 frozen tickets are scored for Day Zero, a one-line prompt and a careful prompt on the same model, side by side in the product. Neither prompt can produce a start date or checked quotes, and the trap tickets show where a prompt alone clears what it should not. No rival found publishes a baseline. *Demo:* the Check quality page.
+4. **It proves it beats the obvious do-it-yourself version.** The same 100 frozen tickets are scored for On Notice, a one-line prompt and a careful prompt on the same model, side by side in the product. Neither prompt can produce a start date or checked quotes, and the trap tickets show where a prompt alone clears what it should not. No rival found publishes a baseline. *Demo:* the Check quality page.
 5. **It guards the agents that now close tickets alone.** The `screen-request` Rovo action is a pre-close check that any agent or Automation rule can call. It returns "do not close without review" and the quote that triggered it. That is a reusable skill, not a chat wrapper. *Demo:* the starter "Before I close SUP-140, check it for side effects."
 6. **It is built for the buyer the big suites skip.** Supplement, OTC and cosmetics brands have the same 15-business-day duty but no safety suite. Veeva and IQVIA sell to biopharma.
 
@@ -163,11 +163,11 @@ Each difference below is something a judge can see on screen in under a minute.
 
 | Rival strength | Our response |
 | --- | --- |
-| **Vigil already uses "day 0 with a quote" and a Rovo agent, in the same category, with a public video.** A judge may see two "day zero" clock apps. Vigil is also ahead on two things: its agent is the core of the app, and nothing leaves Atlassian. "Day 0 with a quote" is Vigil's phrase first, so we never lead with it | We do not compete on clocks. The pitch, the submission's first paragraph and the first 40 seconds lead with *finding the report nobody labeled* in an ordinary support queue, and the second beat with the *four-detail validity rule*; Vigil has neither. We cover drugs, supplements and cosmetics; Vigil covers devices. The submission names Vigil's lane as out of scope in one line, without disparaging it. If the owner wants more distance, the fallback name is "Case Zero" (decide by the Dec 3 name freeze) |
+| **Vigil already uses "day 0 with a quote" and a Rovo agent, in the same category, with a public video.** A judge may see two "day zero" clock apps. Vigil is also ahead on two things: its agent is the core of the app, and nothing leaves Atlassian. "Day 0 with a quote" is Vigil's phrase first, so we never lead with it | We do not compete on clocks. The pitch, the submission's first paragraph and the first 40 seconds lead with *finding the report nobody labeled* in an ordinary support queue, and the second beat with the *four-detail validity rule*; Vigil has neither. We cover drugs, supplements and cosmetics; Vigil covers devices. The submission names Vigil's lane as out of scope in one line, without disparaging it. For more distance the product was renamed from Day Zero to On Notice on Nov 28, 2026; "day zero" stays only as the in-app term for the day the clock starts |
 | **Veeva, IQVIA and Auralis are validated, MedDRA-coded and wired into safety databases** | We are upstream of them: the help desk they do not watch. The handoff summary labels four E2B(R3) fields to show that a hand-off is possible. We never claim to be a system of record |
 | **IQVIA and Authenticx handle call audio and many languages** | Out of scope. Multilingual drafts are on the stretch list. A JSM ticket is text |
 | **Vigil, 72 Hours, Four Hours and Rightful send nothing outside Atlassian** | We say plainly what goes to Anthropic, show it on the Settings page and in the judge guide, and send nothing before an admin picks a project. The provider interface can switch to Forge LLM with one variable if a buyer requires it (`LLM_PROVIDER=forge-llm`). Settings has a **Use AI** off switch, and one plain "Your data" paragraph (design 1.3 E) says all of this |
-| **The native Rovo prompt, label and SLA costs nothing extra** | The Check quality page compares Day Zero with exactly that prompt, and with a careful, well-written prompt on the same model. The native stack cannot do any of the following: verify quotes, find day zero, refuse to suppress, or block a "confirmed missing" until a follow-up exists |
+| **The native Rovo prompt, label and SLA costs nothing extra** | The Check quality page compares On Notice with exactly that prompt, and with a careful, well-written prompt on the same model. The native stack cannot do any of the following: verify quotes, find day zero, refuse to suppress, or block a "confirmed missing" until a follow-up exists |
 | **Four Hours publishes 166 tests, 38/38 labeled cases and a 6,561-combination oracle** | Our clock suite has at least 20 cases taken from the regulation text, plus property tests over 2026-2027 dates. The README shows real test counts from the gate |
 | **Big vendors have customers; we have none** | We say so. The submission names the duty, the buyer and the cost of missing it (Novo, Roche) and lets the judge test it on their own ticket |
 
@@ -177,7 +177,7 @@ Every claim the video and submission make maps to a measurement that a judge can
 
 | Claim | How we measure it | Target | Where it shows |
 | --- | --- | --- | --- |
-| Day Zero catches side effects that a plain prompt misses | Recall on the 20 real cases in the 100-ticket golden set, Day Zero against the baseline prompt "Does this support ticket mention a possible side effect? Answer yes or no." on the same fast model; plus a careful prompt (the four details, the "unrelated" rule and an example) on the same model, in the reference run | Day Zero recall at least 19 of 20, and higher than the plain baseline. If the careful prompt matches it, the page and the video say "the same number" | Check quality page, "Found" column (after start date, checked quotes and traps wrongly cleared) |
+| On Notice catches side effects that a plain prompt misses | Recall on the 20 real cases in the 100-ticket golden set, On Notice against the baseline prompt "Does this support ticket mention a possible side effect? Answer yes or no." on the same fast model; plus a careful prompt (the four details, the "unrelated" rule and an example) on the same model, in the reference run | On Notice recall at least 19 of 20, and higher than the plain baseline. If the careful prompt matches it, the page and the video say "the same number" | Check quality page, "Found" column (after start date, checked quotes and traps wrongly cleared) |
 | It does not drown the team in false flags | Precision on the same set, which includes 15 near-misses that must not flag | At least 0.80 | Check quality page |
 | It handles the cases where real companies went wrong | 12 trap tickets inside the set (late patient detail, "unrelated", outcome-only death, refused contact, hearsay, nickname product, two reactions, four near-misses) | At least 11 of 12; both baselines shown, with "trap tickets wrongly cleared" as the third column | Check quality page, traps column with a per-trap list |
 | Its clock starts at the right message | "Day zero correct": share of real cases where the computed day-zero message equals the labeled one | At least 18 of 20; the baseline shows "cannot give a date" | Check quality page |

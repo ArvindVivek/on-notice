@@ -81,6 +81,7 @@ describe('the reference file', () => {
   it('has the shape QualityView expects and survives a JSON round trip', () => {
     const file = buildReferenceFile({ tickets, runs, ranAt: '2026-12-17T15:00:00.000Z', stopped: false, labelsHash: 'L', promptHash: 'P' });
     expect(Object.keys(file).sort()).toEqual(['baseline', 'careful', 'labelsHash', 'promptHash', 'reference', 'traps']);
+    // The label comes from the frozen scorer in eval/ (the product's first name).
     expect(file.reference).toMatchObject({ label: 'Day Zero', found: [1, 1], dayZeroRight: [1, 1], quotesChecked: [2, 2], ticketsChecked: 2 });
     expect(file.baseline).toMatchObject({ label: 'Plain prompt', dayZeroRight: null, quotesChecked: null, quotesDropped: null, ticketsChecked: 2 });
     expect(file.careful).toMatchObject({ label: 'Careful prompt', dayZeroRight: [1, 1], quotesChecked: [1, 2], quotesDropped: null });

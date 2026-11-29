@@ -188,7 +188,7 @@ describe('screen-request: fresh flag', () => {
     const c = await getCase('CF-1');
     expect(c?.status).toBe('possible');
     expect(c?.segmentsHash).toBe('');
-    expect((await listAudit('CF-1')).map((r) => [r.action, r.actor])).toEqual([['flagged', 'day-zero']]);
+    expect((await listAudit('CF-1')).map((r) => [r.action, r.actor])).toEqual([['flagged', 'on-notice']]);
     expect(f.jira.issues[0]!.properties[CASE_PROPERTY]).toEqual({ status: 'possible', due: null });
     expect(extractJobs()).toHaveLength(1);
     expect(extractJobs()[0]!.status).toBe('queued');
@@ -279,7 +279,7 @@ describe('screen-request: fails safe', () => {
       flagged: true,
       safeToClose: false,
       verdict: VERDICT_DO_NOT_CLOSE,
-      reason: 'Day Zero could not finish checking in time. Treat it as not safe to close.',
+      reason: 'On Notice could not finish checking in time. Treat it as not safe to close.',
       limits: LIMITS_LINE,
     });
     expect(a.reason).toBe(NOT_FINISHED_REASON);
@@ -347,7 +347,7 @@ describe('get-case-evidence', () => {
     addRequest();
     const a = await evidenceJson({ issueKey: 'CF-1' });
     expect(a).toEqual({ issueKey: 'CF-1', message: NO_CASE_MESSAGE, limits: LIMITS_LINE });
-    expect(a.message).toMatch(/^Day Zero has no case for this request/);
+    expect(a.message).toMatch(/^On Notice has no case for this request/);
     expect(llmCalls()).toBe(0);
   });
 

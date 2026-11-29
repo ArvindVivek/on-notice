@@ -127,7 +127,7 @@ describe('dz.screen and dz.extract', () => {
     expect(audit.map((r) => r.action).sort()).toEqual(['details-updated', 'flagged']);
     const flagged = audit.find((r) => r.action === 'flagged')!;
     expect(flagged.before).toBeNull();
-    expect(flagged.actor).toBe('day-zero');
+    expect(flagged.actor).toBe('on-notice');
     expect(flagged.tokens).toBe(1100);
     const updated = audit.find((r) => r.action === 'details-updated')!;
     expect(updated.before!.details.product.state).toBe('not-found-yet');
@@ -360,7 +360,7 @@ describe('dz.sweep', () => {
     const c = f.jira.addComment('CF-2', { text: 'Also gluten free?', created: '2026-12-04T15:00:00.000Z', role: 'customer' });
     await onComment(commentEvent(commented, c));
     // The app's own comment after it does not change the key a trigger would use.
-    f.jira.addComment('CF-2', { text: 'Day Zero note', created: '2026-12-05T15:00:00.000Z', role: 'app' });
+    f.jira.addComment('CF-2', { text: 'On Notice note', created: '2026-12-05T15:00:00.000Z', role: 'app' });
     // A sample request: the triggers skip it, and the sweep finds it.
     const sample = addRequest('CF-3', 'Sample text', ['dz-sample']);
     await onIssueCreated(createdEvent(sample));

@@ -1,7 +1,7 @@
 /**
  * The four details a valid report needs, one card each, each in its own color (design 1.3 A).
  * A card is in one of three states: found (the customer's exact words and where they are),
- * not found yet (where Day Zero looked, and what to do next), or confirmed missing (who said
+ * not found yet (where On Notice looked, and what to do next), or confirmed missing (who said
  * so, and when). The same frame is used for the loading skeleton, so nothing jumps when the
  * real cards arrive.
  */
@@ -15,7 +15,7 @@ import { LockIcon, WarningIcon } from '../icons';
 import { LoadingState } from '../kit';
 import { DETAIL_ICON, InfoTip, MessageLink, When, Who } from './bits';
 
-export const NOT_FOUND_HELP = 'Day Zero looked through every message and did not find this. Ask the customer.';
+export const NOT_FOUND_HELP = 'On Notice looked through every message and did not find this. Ask the customer.';
 export const CONFIRMED_MISSING_HELP = 'You asked the customer and they could not or would not say. Allowed only after a follow-up is logged.';
 export const ASK_FIRST = 'Ask the customer first. The rules require a recorded attempt.';
 export const REQUESTER_TEXT = 'The customer who sent this request';

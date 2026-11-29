@@ -53,7 +53,7 @@ export function createFakePanelApi(start: PanelView, options: FakeOptions = {}):
   };
 
   const needCase = (): { body: CaseBody; row: NonNullable<PanelView['caseRow']> } => {
-    if (view.state !== 'case' || !view.body || !view.caseRow) throw new Error('Day Zero has not flagged this request yet.');
+    if (view.state !== 'case' || !view.body || !view.caseRow) throw new Error('On Notice has not flagged this request yet.');
     return { body: view.body, row: view.caseRow };
   };
 

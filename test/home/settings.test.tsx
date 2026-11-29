@@ -16,7 +16,7 @@ const SAVED = {
 };
 
 const YOUR_DATA =
-  'Day Zero sends only the text of request descriptions and comments in the project you picked, and only to check them for side effects. It never sends names, emails, attachments or other projects. When Use AI below is off, nothing is sent; requests are then saved and wait for a person or for AI to be turned back on. Teams that need text to stay inside Atlassian can switch Day Zero to Atlassian-hosted models (Forge LLMs), which run on the Atlassian platform; this option is off by default and is not yet tested at full quality.';
+  'On Notice sends only the text of request descriptions and comments in the project you picked, and only to check them for side effects. It never sends names, emails, attachments or other projects. When Use AI below is off, nothing is sent; requests are then saved and wait for a person or for AI to be turned back on. Teams that need text to stay inside Atlassian can switch On Notice to Atlassian-hosted models (Forge LLMs), which run on the Atlassian platform; this option is off by default and is not yet tested at full quality.';
 
 type Handlers = Record<string, (payload?: Record<string, unknown>) => unknown>;
 
@@ -80,7 +80,7 @@ describe('Settings page', () => {
     });
     const user = userEvent.setup();
     render(<Settings />);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Day Zero could not load the settings.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('On Notice could not load the settings.');
     expect(screen.queryByText(/raw: kvs down/)).toBeNull();
     expect(consoleError).toHaveBeenCalled();
     fail = false;
@@ -98,7 +98,7 @@ describe('Settings page', () => {
     expect(screen.getByLabelText('Products and nicknames')).toHaveValue('Calm Gummies: calm gummy, the gummies');
     expect(screen.getByTestId('dz-your-data').textContent).toBe(YOUR_DATA);
     expect(screen.getByTestId('dz-disclosure').textContent).toBe(
-      'The text of requests and comments in Calder Support goes to Anthropic (api.anthropic.com) to be checked. Day Zero does not add names, emails or attachments. Anthropic does not train on API data by default.',
+      'The text of requests and comments in Calder Support goes to Anthropic (api.anthropic.com) to be checked. On Notice does not add names, emails or attachments. Anthropic does not train on API data by default.',
     );
     expect(screen.getByRole('checkbox', { name: 'Use AI' })).toBeChecked();
     expect(screen.getByText('40 sample requests on this site.')).toBeInTheDocument();
@@ -146,7 +146,7 @@ describe('Settings page', () => {
     render(<Settings />);
     await user.selectOptions(await screen.findByLabelText('Product type'), 'medicine');
     await user.click(screen.getByRole('button', { name: 'Save settings' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Day Zero could not save the settings. Try again.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('On Notice could not save the settings. Try again.');
     expect(screen.queryByText(/raw: write failed/)).toBeNull();
   });
 
@@ -184,7 +184,7 @@ describe('Settings page', () => {
     expect(aiSwitch).toBeChecked();
     expect(aiSwitch).toBeDisabled();
     expect(
-      screen.getByText('On. Requests in the picked project are checked. Only the person who installed Day Zero can change this.'),
+      screen.getByText('On. Requests in the picked project are checked. Only the person who installed On Notice can change this.'),
     ).toBeInTheDocument();
     await user.click(aiSwitch);
     expect(aiSwitch).toBeChecked();
@@ -197,7 +197,7 @@ describe('Settings page', () => {
     const aiSwitch = await screen.findByRole('checkbox', { name: 'Use AI' });
     expect(aiSwitch).not.toBeChecked();
     expect(
-      screen.getByText('Off. Nothing is sent. Requests are saved and wait. Only the person who installed Day Zero can change this.'),
+      screen.getByText('Off. Nothing is sent. Requests are saved and wait. Only the person who installed On Notice can change this.'),
     ).toBeInTheDocument();
   });
 
@@ -210,7 +210,7 @@ describe('Settings page', () => {
     });
     render(<Settings />);
     expect(await screen.findByRole('checkbox', { name: 'Use AI' })).toBeDisabled();
-    expect(screen.getByText('Day Zero could not read this setting right now.')).toBeInTheDocument();
+    expect(screen.getByText('On Notice could not read this setting right now.')).toBeInTheDocument();
   });
 
   it('removes sample data after a confirmation and shows the counts', async () => {

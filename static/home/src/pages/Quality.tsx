@@ -1,8 +1,8 @@
 /**
  * The Check quality tab (design 1.3 D, WP13). One table, four rows, all on the same fast model:
- * Day Zero as measured when built, Day Zero on this site, the plain prompt and the careful prompt.
+ * On Notice as measured when built, On Notice on this site, the plain prompt and the careful prompt.
  * The first three columns are the ones a single prompt cannot fill reliably, because code does
- * that work in Day Zero.
+ * that work in On Notice.
  */
 import { useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import Button from '@atlaskit/button/new';
@@ -31,7 +31,7 @@ const COLUMNS = [
 
 const REFUSED_MESSAGES = {
   'already-today': 'Already run today. You can run it again tomorrow.',
-  'no-project': 'Pick a service project in Settings first. Day Zero checks nothing until a project is chosen.',
+  'no-project': 'Pick a service project in Settings first. On Notice checks nothing until a project is chosen.',
 } as const;
 type Refusal = keyof typeof REFUSED_MESSAGES;
 
@@ -216,7 +216,7 @@ export default function Quality(props: QualityProps = {}) {
     if (!alive.current) return;
     setStarting(false);
     if (!result.ok) {
-      setNotice('Day Zero could not start the check. Try again in a moment.');
+      setNotice('On Notice could not start the check. Try again in a moment.');
     } else if ('refused' in result.data) {
       setNotice(REFUSED_MESSAGES[result.data.refused as Refusal]);
     } else {
@@ -259,9 +259,9 @@ export default function Quality(props: QualityProps = {}) {
 
   return (
     <div data-testid="dz-quality">
-      <h2 style={{ margin: '0 0 4px', fontSize: 20 }}>How well does Day Zero find side effects?</h2>
+      <h2 style={{ margin: '0 0 4px', fontSize: 20 }}>How well does On Notice find side effects?</h2>
       <p style={{ margin: '0 0 16px', color: 'var(--ds-text-subtle, #505258)' }}>
-        100 made-up support tickets. The right answers were written and locked before Day Zero&apos;s instructions were tuned.
+        100 made-up support tickets. The right answers were written and locked before On Notice&apos;s instructions were tuned.
       </p>
 
       <div style={{ overflowX: 'auto' }}>
@@ -281,7 +281,7 @@ export default function Quality(props: QualityProps = {}) {
           <tbody>
             <tr data-row="reference">
               <th scope="row" style={accentHead}>
-                Day Zero (measured when built)
+                On Notice (measured when built)
               </th>
               <RowCells row={reference} />
             </tr>
@@ -290,7 +290,7 @@ export default function Quality(props: QualityProps = {}) {
               {site ? (
                 <>
                   <th scope="row" style={accentHead}>
-                    {`Day Zero (measured on your site, ${formatDay(site.ranAt)})`}
+                    {`On Notice (measured on your site, ${formatDay(site.ranAt)})`}
                     {site.status === 'stopped-daily-limit' ? <p style={mutedStyle}>{stoppedText(site)}</p> : null}
                   </th>
                   <RowCells row={site} />
@@ -298,7 +298,7 @@ export default function Quality(props: QualityProps = {}) {
               ) : (
                 <>
                   <th scope="row" style={accentHead}>
-                    Day Zero (measured on your site)
+                    On Notice (measured on your site)
                   </th>
                   <td colSpan={COLUMNS.length} style={cellStyle}>
                     {progress ?? (
@@ -363,7 +363,7 @@ export default function Quality(props: QualityProps = {}) {
           </p>
         ) : null}
         <p style={mutedStyle}>
-          A small number here shows the check runs: Day Zero throws away any quote the model proposes that is not in the ticket.
+          A small number here shows the check runs: On Notice throws away any quote the model proposes that is not in the ticket.
         </p>
       </div>
 
@@ -380,7 +380,7 @@ export default function Quality(props: QualityProps = {}) {
                   Trap
                 </th>
                 <th scope="col" style={cellStyle}>
-                  Day Zero
+                  On Notice
                 </th>
                 <th scope="col" style={cellStyle}>
                   Plain prompt
@@ -415,7 +415,7 @@ export default function Quality(props: QualityProps = {}) {
       <footer data-testid="quality-footer" style={{ marginTop: 24, borderTop: '1px solid var(--ds-border, #DCDFE4)', paddingTop: 12 }}>
         <p style={{ margin: '0 0 4px' }}>
           Labels hash: <code title={view.labelsHash}>{shortHash(view.labelsHash)}</code> (a fingerprint of the locked right answers).
-          Prompt hash: <code title={view.promptHash}>{shortHash(view.promptHash)}</code> (a fingerprint of Day Zero&apos;s instructions).
+          Prompt hash: <code title={view.promptHash}>{shortHash(view.promptHash)}</code> (a fingerprint of On Notice&apos;s instructions).
         </p>
         <p style={{ margin: '0 0 8px' }}>Sample tickets were written with AI help.</p>
         {site ? (

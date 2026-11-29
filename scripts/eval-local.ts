@@ -9,7 +9,7 @@
  * - `--write-reference` (golden only): also runs the careful prompt, then writes
  *   eval/reference-result.json, the file that ships in the app bundle. It is not written if a token
  *   cap or a daily limit stopped the run.
- * Day Zero, the plain prompt and the careful prompt all use the same fast model (the extract step
+ * On Notice, the plain prompt and the careful prompt all use the same fast model (the extract step
  * too: LLM_TIER_EXTRACT must not be 'smart' for the reference run).
  */
 import { createHash } from 'node:crypto';
@@ -226,7 +226,7 @@ async function main(): Promise<void> {
   console.log(formatRow(file.reference));
   console.log(formatRow(file.baseline));
   if (args.careful) console.log(formatRow(file.careful));
-  console.log('Traps (Day Zero / plain / careful)');
+  console.log('Traps (On Notice / plain / careful)');
   for (const t of file.traps) console.log(`  ${t.id} ${t.label}: ${t.dayzero} / ${t.baseline} / ${t.careful}`);
 
   if (args.set === 'tuning') {

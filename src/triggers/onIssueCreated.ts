@@ -16,7 +16,7 @@ import { jiraOk } from '../platform/jira';
 import { getSettings } from '../store/settings';
 import { enqueueScreen } from '../jobs/screenJob';
 
-/** The parts of a Forge Jira issue event Day Zero reads. */
+/** The parts of a Forge Jira issue event On Notice reads. */
 export interface TriggerIssue {
   id: string;
   key: string;

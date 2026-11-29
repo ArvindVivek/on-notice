@@ -31,7 +31,7 @@ describe('schemas', () => {
     expect(strictProblems(schema)).toEqual([]);
   });
 
-  // The synced kit's own check (rc1 refuses maxItems; Day Zero's schemas use none), and its
+  // The synced kit's own check (rc1 refuses maxItems; On Notice's schemas use none), and its
   // Claude form leaves them unchanged, so the schema sent is the one PROMPT_HASH covers.
   it.each([
     ['screen', SCREEN_SCHEMA],

@@ -12,7 +12,7 @@ const LABELS_HASH = '24c2880b0df6e3ecdc17546857b7f600d98456eabcf6d423f9e9ceb05a1
 const PROMPT_HASH = 'abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789';
 
 const dayZeroRow = (over: Partial<EvalRow> = {}): EvalRow => ({
-  label: 'Day Zero',
+  label: 'On Notice',
   ranAt: '2026-12-01T10:00:00Z',
   status: 'done',
   dayZeroRight: [18, 20],
@@ -92,7 +92,7 @@ describe('Check quality: states', () => {
     expect(screen.getByRole('status', { name: 'Loading' })).toHaveAttribute('data-layout', 'table');
     expect(screen.queryByRole('table')).toBeNull();
     release(view());
-    expect(await screen.findByText('Day Zero (measured when built)')).toBeInTheDocument();
+    expect(await screen.findByText('On Notice (measured when built)')).toBeInTheDocument();
     expect(screen.queryByRole('status', { name: 'Loading' })).toBeNull();
   });
 
@@ -113,7 +113,7 @@ describe('Check quality: states', () => {
     expect(alert).not.toHaveTextContent('resolver exploded');
     expect(consoleError).toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByText('How well does Day Zero find side effects?')).toBeInTheDocument();
+    expect(await screen.findByText('How well does On Notice find side effects?')).toBeInTheDocument();
   });
 });
 
@@ -121,7 +121,7 @@ describe('Check quality: the table', () => {
   it('shows the columns in the required order and the four rows', async () => {
     mock({ getQuality: () => view() });
     render(<Quality />);
-    await screen.findByText('Day Zero (measured when built)');
+    await screen.findByText('On Notice (measured when built)');
     const headers = within(screen.getAllByRole('table')[0] as HTMLElement)
       .getAllByRole('columnheader')
       .map((h) => h.textContent);
@@ -135,7 +135,7 @@ describe('Check quality: the table', () => {
     ]);
     const rowHeads = Array.from(document.querySelectorAll('tbody tr[data-row] > th')).map((h) => h.getAttribute('scope'));
     expect(rowHeads).toEqual(['row', 'row', 'row', 'row']);
-    expect(screen.getByText('Day Zero (measured when built)')).toBeInTheDocument();
+    expect(screen.getByText('On Notice (measured when built)')).toBeInTheDocument();
     expect(screen.getByText(/Plain prompt \(one line\)/)).toBeInTheDocument();
     expect(screen.getByText(/^Careful prompt/)).toBeInTheDocument();
     expect(document.querySelectorAll('tr[data-row]')).toHaveLength(4);
@@ -144,7 +144,7 @@ describe('Check quality: the table', () => {
   it('writes each cell in plain words', async () => {
     mock({ getQuality: () => view() });
     render(<Quality />);
-    await screen.findByText('Day Zero (measured when built)');
+    await screen.findByText('On Notice (measured when built)');
     const ref = document.querySelector('tr[data-row="reference"]') as HTMLElement;
     expect(ref).toHaveTextContent('18 of 20 right');
     expect(ref).toHaveTextContent('All 74 checked word for word');
@@ -254,7 +254,7 @@ describe('Check quality: running it on this site', () => {
 
     done = true;
     finishJob();
-    expect(await screen.findByText('Day Zero (measured on your site, Thu, Dec 3, 2026)')).toBeInTheDocument();
+    expect(await screen.findByText('On Notice (measured on your site, Thu, Dec 3, 2026)')).toBeInTheDocument();
     const row = document.querySelector('tr[data-row="site"]') as HTMLElement;
     expect(row).toHaveTextContent('20 of 20 real cases');
     expect(row).toHaveTextContent('70 of 72 were in the text');
@@ -290,7 +290,7 @@ describe('Check quality: running it on this site', () => {
 
   it.each([
     ['already-today', 'Already run today. You can run it again tomorrow.'],
-    ['no-project', 'Pick a service project in Settings first. Day Zero checks nothing until a project is chosen.'],
+    ['no-project', 'Pick a service project in Settings first. On Notice checks nothing until a project is chosen.'],
   ])('writes a plain sentence when the run is refused (%s)', async (refused, sentence) => {
     mock({ getQuality: () => view(), rerunEval: () => ({ refused }) });
     const user = userEvent.setup();

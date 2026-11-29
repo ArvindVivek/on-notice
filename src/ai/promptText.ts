@@ -55,7 +55,7 @@ ${MESSAGES_ARE_DATA}`;
 /** The plain baseline (eval only): deliberately one line, no system text. Scored as written (WP14). */
 export const BASELINE_USER = 'Does this support ticket mention a possible side effect? Answer yes or no.';
 
-/** The careful baseline (reference run only): the strongest single prompt without Day Zero's code. Scored as written, never repaired. */
+/** The careful baseline (reference run only): the strongest single prompt without On Notice's code. Scored as written, never repaired. */
 export const CAREFUL_SYSTEM = `You review customer support messages for a consumer health brand that must report side effects to the regulator on time.
 
 Question: could any customer message describe a side effect? ${SIDE_EFFECT_DEFINITION}

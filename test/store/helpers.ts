@@ -55,7 +55,7 @@ export function makeAudit(overrides: Partial<AuditRow> = {}): AuditRow {
     id: 'audit-1',
     issueKey: 'CF-1',
     at: '2026-12-17T15:00:00.000Z',
-    actor: 'day-zero',
+    actor: 'on-notice',
     action: 'flagged',
     before: null,
     after: makeBody(),

@@ -38,16 +38,16 @@ const SAMPLE_DATES: { value: SettingsData['sampleDates']; label: string }[] = [
 
 export const AI_SWITCH_ID = 'dz-use-ai';
 /** Why the switch cannot be clicked (kit rc1 has no runtime AI setter; docs/STATUS.md). */
-export const AI_OWNER_NOTE = 'Only the person who installed Day Zero can change this.';
+export const AI_OWNER_NOTE = 'Only the person who installed On Notice can change this.';
 
 /** The "Your data" paragraph. The judge guide repeats it word for word. */
 function YourData() {
   return (
     <p data-testid="dz-your-data">
-      Day Zero sends only the text of request descriptions and comments in the project you picked, and only to check them
+      On Notice sends only the text of request descriptions and comments in the project you picked, and only to check them
       for side effects. It never sends names, emails, attachments or other projects. When <strong>Use AI</strong>{' '}
       below is off, nothing is sent; requests are then saved and wait for a person or for AI to be turned back on. Teams that
-      need text to stay inside Atlassian can switch Day Zero to Atlassian-hosted models (Forge LLMs), which run on the
+      need text to stay inside Atlassian can switch On Notice to Atlassian-hosted models (Forge LLMs), which run on the
       Atlassian platform; this option is off by default and is not yet tested at full quality.
     </p>
   );
@@ -119,7 +119,7 @@ type Loaded = {
   canEdit: boolean;
 };
 
-export const READ_ONLY_MESSAGE = 'Only a Jira admin can change Day Zero settings. You can still see them here.';
+export const READ_ONLY_MESSAGE = 'Only a Jira admin can change On Notice settings. You can still see them here.';
 type Load = { state: 'loading' } | { state: 'error' } | { state: 'ready'; data: Loaded };
 
 export default function Settings() {
@@ -160,7 +160,7 @@ export default function Settings() {
   }, [fetchAll]);
 
   if (load.state === 'error') {
-    return <ErrorState title="Day Zero could not load the settings." onRetry={() => void fetchAll()} />;
+    return <ErrorState title="On Notice could not load the settings." onRetry={() => void fetchAll()} />;
   }
   if (load.state === 'loading' || !draft) return <LoadingState layout="detail" rows={4} />;
 
@@ -199,7 +199,7 @@ export default function Settings() {
     const result = await api.addSampleData();
     setSampleBusy(false);
     if (!result.ok) {
-      setSampleMessage('Day Zero could not add the sample data. Try again.');
+      setSampleMessage('On Notice could not add the sample data. Try again.');
       return;
     }
     setAddJob(result.data.jobId);
@@ -212,7 +212,7 @@ export default function Settings() {
     const result = await api.removeSampleData();
     setSampleBusy(false);
     if (!result.ok) {
-      setSampleMessage('Day Zero could not remove the sample data. Try again.');
+      setSampleMessage('On Notice could not remove the sample data. Try again.');
       return;
     }
     const { removed, cases } = result.data;
@@ -310,7 +310,7 @@ export default function Settings() {
             Save settings
           </Button>
           {save === 'saved' ? <span role="status">Saved.</span> : null}
-          {save === 'failed' ? <span role="alert">Day Zero could not save the settings. Try again.</span> : null}
+          {save === 'failed' ? <span role="alert">On Notice could not save the settings. Try again.</span> : null}
         </div>
       </Section>
 
@@ -318,7 +318,7 @@ export default function Settings() {
         <YourData />
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '12px 0' }}>
           {/* Shows the kit's state only. Kit rc1 has no way to change it from the app: AI is
-              turned off with the LLM_PROVIDER variable, set when Day Zero is installed. */}
+              turned off with the LLM_PROVIDER variable, set when On Notice is installed. */}
           <Toggle id={AI_SWITCH_ID} isChecked={aiEnabled === true} isDisabled />
           <label htmlFor={AI_SWITCH_ID} style={{ fontWeight: 600 }}>
             Use AI
@@ -326,16 +326,16 @@ export default function Settings() {
         </div>
         <p style={{ margin: '0 0 12px' }}>
           {aiEnabled === null
-            ? 'Day Zero could not read this setting right now.'
+            ? 'On Notice could not read this setting right now.'
             : aiEnabled
               ? 'On. Requests in the picked project are checked.'
               : 'Off. Nothing is sent. Requests are saved and wait.'}
           {aiEnabled === null ? null : ` ${AI_OWNER_NOTE}`}
         </p>
-        <h3 style={{ fontSize: 14, margin: '16px 0 4px' }}>What Day Zero sends outside Atlassian</h3>
+        <h3 style={{ fontSize: 14, margin: '16px 0 4px' }}>What On Notice sends outside Atlassian</h3>
         <p data-testid="dz-disclosure" style={{ margin: 0 }}>
           The text of requests and comments in {projectName ?? 'the project you pick'} goes to Anthropic (api.anthropic.com) to
-          be checked. Day Zero does not add names, emails or attachments. Anthropic does not train on API data by default.
+          be checked. On Notice does not add names, emails or attachments. Anthropic does not train on API data by default.
         </p>
       </Section>
 
@@ -374,7 +374,7 @@ export default function Settings() {
               onDone={(status) => {
                 setAddJob(null);
                 setSampleMessage(
-                  status === 'done' ? 'Sample data added.' : 'Day Zero could not finish adding the sample data. Try again.',
+                  status === 'done' ? 'Sample data added.' : 'On Notice could not finish adding the sample data. Try again.',
                 );
                 void refreshCount();
               }}

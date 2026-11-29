@@ -1,8 +1,8 @@
 {
-  "name": "day-zero",
+  "name": "on-notice",
   "version": "0.1.0",
   "private": true,
-  "description": "Finds possible side-effect reports in Jira Service Management requests and starts the legal clock at the right message.",
+  "description": "On Notice: side-effect intake for Jira Service Management. Finds possible side-effect reports in support requests and starts the legal clock at the right message.",
   "license": "MIT",
   "type": "module",
   "engines": {

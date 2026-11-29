@@ -1,4 +1,4 @@
-# Day Zero: build plan (source of truth)
+# On Notice: build plan (source of truth)
 
 This file is the source of truth for scope, order and acceptance. `docs/design.md` explains the behavior; when the two disagree, this file wins and the design gets fixed in the same change.
 
@@ -22,7 +22,7 @@ This file is the source of truth for scope, order and acceptance. `docs/design.m
   5. `forge lint`
 - **Report the real numbers**, for example "Tests 143/143, typecheck 0 errors, lint 0, build ok, forge lint 0 issues".
 - **Contracts** in `src/domain/types.ts` and `src/domain/api.ts` are frozen by WP0. A work package that needs a contract change reports it to the orchestrator; it never edits those files.
-- **`src/kit/` is never edited.** It is synced with the kit's own script, which copies itself unchanged into `scripts/sync-kit.mjs` on the first sync (`node "/Users/arvind/Documents/Hackathons/Codegeist 2026/forge-agent-kit/scripts/sync-kit.mjs" --to "/Users/arvind/Documents/Hackathons/Codegeist 2026/day-zero" --tag v0.1.0-rc1`). Later syncs: `node scripts/sync-kit.mjs --from "/Users/arvind/Documents/Hackathons/Codegeist 2026/forge-agent-kit" --tag v0.1.0`. The script writes `src/kit/KIT_VERSION` (tag, commit sha, date and a sha256 per file), and `node scripts/sync-kit.mjs --check` runs inside `npm run gate`.
+- **`src/kit/` is never edited.** It is synced with the kit's own script, which copies itself unchanged into `scripts/sync-kit.mjs` on the first sync (`node "/Users/arvind/Documents/Hackathons/Codegeist 2026/forge-agent-kit/scripts/sync-kit.mjs" --to "/Users/arvind/Documents/Hackathons/Codegeist 2026/on-notice" --tag v0.1.0-rc1`). Later syncs: `node scripts/sync-kit.mjs --from "/Users/arvind/Documents/Hackathons/Codegeist 2026/forge-agent-kit" --tag v0.1.0`. The script writes `src/kit/KIT_VERSION` (tag, commit sha, date and a sha256 per file), and `node scripts/sync-kit.mjs --check` runs inside `npm run gate`.
 - **Table prefixes:** `dz_` for app tables; `kit_` belongs to the kit.
 - **No AI** in the clock, the rules, status changes, follow-up drafts or dialogs.
 - **UI work is checked on the live app** with light and dark screenshots. Code alone never counts as checked (owner's global rule).
@@ -30,8 +30,8 @@ This file is the source of truth for scope, order and acceptance. `docs/design.m
 ### 0.1 Brief preamble (paste at the top of every agent brief)
 
 ```
-You are building one work package of Day Zero, a Forge app for Jira Service Management.
-Repo: /Users/arvind/Documents/Hackathons/Codegeist 2026/day-zero
+You are building one work package of On Notice, a Forge app for Jira Service Management.
+Repo: /Users/arvind/Documents/Hackathons/Codegeist 2026/on-notice
 Read only the files named in your brief, plus docs/design.md sections named there.
 Do not explore. Edit only the files you own. If you need a change elsewhere, stop
 and report it.
@@ -57,21 +57,21 @@ Spikes need a deployed development app on a dev site, so every spike except S6 i
 
 | Spike | Question | How | Pass | If it fails |
 | --- | --- | --- | --- | --- |
-| S0 (first unlock day) | Does a `rovo:agent` with Day Zero's prompt and two GET actions deploy and appear in Rovo chat? | `forge deploy` the scaffold with the agent module and a stub action that returns fixed JSON | The deploy succeeds and the agent answers a starter | Shorten and neutralize the prompt (no medical wording) and redeploy the same day. If it is still refused, keep the actions (callable by other agents and Automation) and tell the orchestrator before Dec 1 |
+| S0 (first unlock day) | Does a `rovo:agent` with On Notice's prompt and two GET actions deploy and appear in Rovo chat? | `forge deploy` the scaffold with the agent module and a stub action that returns fixed JSON | The deploy succeeds and the agent answers a starter | Shorten and neutralize the prompt (no medical wording) and redeploy the same day. If it is still refused, keep the actions (callable by other agents and Automation) and tell the orchestrator before Dec 1 |
 | S1 | Do `avi:jira:created:issue` and `avi:jira:commented:issue` fire for portal requests and for customer comments made in the portal? | Create a request in the portal as a customer, comment as the customer, and read `forge logs` | Both events fire within 60 s | 5-minute `scheduledTrigger` poll with JQL `updated >= -10m` (design 2.6). Judge-guide timing changes to "within about 6 minutes" |
 | S2 | Who is the author of a comment created through the JSM API, and is `jsdPublic` set? Can the app tell its own comments apart? | Post a comment with `POST /rest/servicedeskapi/request/{key}/comment` as the app and as the user, and inspect it | The author is identifiable, and the app can skip its own comments | Seeded customer follow-ups go into the description as a dated transcript (design 4). The app tags its own comments with an issue property listing comment ids |
 | S3 | Can `created` be set over REST? | `PUT` `created` on a test issue | Expected **no** (JRACLOUD-38572) | Expected result: use the `dayzero.demoTimeline` property (design 4) |
 | S4 | Do `jira:customField` values show as JSM queue columns, and do they sort in JQL? | Add a date custom field and a text custom field and set their values; add them to a queue; run `ORDER BY` | Both are visible and sortable | Use `jira:entityProperty` aliases (`dayzeroDue`, `dayzeroStatus`) for JQL. The Cases tab is the main list. Drop WP8's custom-field step |
-| S5 (**required**, first unlock day) | Can another Rovo agent, and an Automation "Use Rovo agent" step, call `screen-request`, and can the Automation condition read the answer? | Build a second test agent and one Automation rule on a dev site | The second agent calls the action, **and** the Automation rule reopens a request when `{{agentResponse}}` contains "Do not close" | The bonus claim leads with the reusable action, so this is not optional. If only the second agent works, the judge guide and video show agent-to-action only. If neither works, retry with the action named directly in the Automation step by Dec 4; if that fails too, claim the bonus on Day Zero's own agent and say plainly that outside callers are untested |
+| S5 (**required**, first unlock day) | Can another Rovo agent, and an Automation "Use Rovo agent" step, call `screen-request`, and can the Automation condition read the answer? | Build a second test agent and one Automation rule on a dev site | The second agent calls the action, **and** the Automation rule reopens a request when `{{agentResponse}}` contains "Do not close" | The bonus claim leads with the reusable action, so this is not optional. If only the second agent works, the judge guide and video show agent-to-action only. If neither works, retry with the action named directly in the Automation step by Dec 4; if that fails too, claim the bonus on On Notice's own agent and say plainly that outside callers are untested |
 | S6 | Does structured output (`output_config.format`) work with the screen and extract schemas on `claude-haiku-5-5` and `claude-sonnet-5-5`? | A local script calls the API with the kit adapter on 5 tuning tickets | 10/10 calls return schema-valid JSON | Fall back to JSON-in-text, parsed and validated in code with one retry. **Never force `tool_choice`** (kit rule) |
 
 **Kill gates.** Each is checked on its date. A failed gate changes the plan as written; nobody improvises.
 
 | Gate | Date | Check | If it fails |
 | --- | --- | --- | --- |
-| K1 | Mon Nov 30 | S1 or its polling fallback works on a dev site | Polling fallback. If both fail, stop Day Zero and tell the portfolio owner (cut order: Same Cause first, per section 4) |
+| K1 | Mon Nov 30 | S1 or its polling fallback works on a dev site | Polling fallback. If both fail, stop On Notice and tell the portfolio owner (cut order: Same Cause first, per section 4) |
 | K2 | Thu Dec 3: noon PT insurance, 6 pm PT gate | The video site is seeded | **Noon insurance:** if the seeder is not deployed by noon on Dec 3, the owner creates H1 by hand in the customer portal of the video site that afternoon (summary "Question about my order", message 1 as the description, then message 2 as a customer comment, both from `seed/requests.json`), so the hero dates stay true. The rest of the sample set can follow later, since only H1's dates appear in the video; that later seed run passes `skipExternalKeys: ['H1']` in the `dz.seed` job input so H1 is not created twice. **6 pm gate:** if H1 does not exist by then either, seed on Fri Dec 4. All video dates shift: the due date becomes Mon Dec 28, 2026, and on Dec 17 "6 business days left". Update `docs/video-script.md` the same day |
-| K3 | Tue Dec 8 | Reference eval run: Day Zero recall is at least the plain and careful prompts' recall, and at least 18/20 | The default video and submission wording already works either way: "the same number" or the real numbers, then the start-date, checked-quotes and trap columns, which a prompt alone cannot fill. If Day Zero does not beat both baselines, drop "catches what a plain prompt misses" everywhere. Never tune on `golden.json` |
+| K3 | Tue Dec 8 | Reference eval run: On Notice recall is at least the plain and careful prompts' recall, and at least 18/20 | The default video and submission wording already works either way: "the same number" or the real numbers, then the start-date, checked-quotes and trap columns, which a prompt alone cannot fill. If On Notice does not beat both baselines, drop "catches what a plain prompt misses" everywhere. Never tune on `golden.json` |
 | K4 | Thu Dec 10 | All 12 acceptance checks (section 3) pass on a brand-new site | Fix-only days Dec 12 to 14. Cut from the list in section 7 in order |
 
 ## 2. Milestones
@@ -107,13 +107,13 @@ Day names follow the 7-day budget in section 4 of the final ideas.
 | 5 | "I'm sure it's unrelated" leaves the case flagged, and the Not-a-case dialog has no such option | `test/domain/rules.test.ts`; `static/panel` dialog component test | Yes: H2 stays flagged | No |
 | 6 | "Mark confirmed missing" is disabled until a follow-up asking for that detail is logged | `rules.test.ts` (`NoFollowUpLogged`); panel component test | Yes: resolver refuses, then allows after `sendReply` | No |
 | 7 | At least 20 clock tests built from the regulation text pass (WP1 list) | `test/domain/clock.test.ts` (29 cases) | No | No |
-| 8 | Check quality shows the bundled reference row (Day Zero, plain prompt and careful prompt) with no AI call; **Run it on this site** adds the site row; a second run on the same day is refused with the themed message | `test/resolvers/home.test.ts` (`getQuality`, `rerunEval` with a fake `canRerun`); `Quality.tsx` component test (column order, "Quotes dropped", the AI-help line) | Yes: reference row with zero model calls, run, then refused | Screenshot |
+| 8 | Check quality shows the bundled reference row (On Notice, plain prompt and careful prompt) with no AI call; **Run it on this site** adds the site row; a second run on the same day is refused with the themed message | `test/resolvers/home.test.ts` (`getQuality`, `rerunEval` with a fake `canRerun`); `Quality.tsx` component test (column order, "Quotes dropped", the AI-help line) | Yes: reference row with zero model calls, run, then refused | Screenshot |
 | 9 | The Rovo starter "Before I close <key>, check it for side effects." returns the verdict with quotes | `test/rovo/screenRequest.test.ts` | Yes: the action handler returns "Do not close" for H1 | Yes: Rovo chat, and the S5 Automation rule |
 | 10 | The limits line is present on every screen and in every Rovo answer | `node scripts/check-limits-line.mjs` (WP18) | Yes: both action outputs carry it | Screenshots |
 | 11 | A forced error (AI off, and cap reached) shows the themed state, never a raw error | Panel and home component tests for `limit` and `error` | Yes: fake LLM returns `ai_off` and `cap_reached`; resolvers return `state: 'limit'`, never an error string | Screenshot |
 | 12 | The full gate passes, and the real counts are recorded in `CLAUDE.md` | `npm run gate` | It is part of the gate | No |
 
-**Offline smoke test (`npm run smoke`, WP19s).** `scripts/smoke-offline.ts` runs the real handlers end to end in one process, with no network: Day Zero's own in-memory fakes in `test/fakes/` for Jira, KVS, SQL and the queue (the kit's fakes are not synced into apps), and a fake LLM that replays canned answers from `test/fixtures/smoke-llm.json`, keyed by prompt hash and ticket id. It seeds `seed/requests.json`, runs the sweep, opens H1, H2 and H5 through the panel resolver, calls both Rovo actions, runs the Check quality flow, and forces `ai_off` and `cap_reached`. It prints one line per check ("check 4: ok") and exits 1 on any failure. `npm run gate` runs it after the unit tests. It covers checks 1 to 6 and 8 to 11 in logic; only timing, real-model quality and visuals stay live.
+**Offline smoke test (`npm run smoke`, WP19s).** `scripts/smoke-offline.ts` runs the real handlers end to end in one process, with no network: On Notice's own in-memory fakes in `test/fakes/` for Jira, KVS, SQL and the queue (the kit's fakes are not synced into apps), and a fake LLM that replays canned answers from `test/fixtures/smoke-llm.json`, keyed by prompt hash and ticket id. It seeds `seed/requests.json`, runs the sweep, opens H1, H2 and H5 through the panel resolver, calls both Rovo actions, runs the Check quality flow, and forces `ai_off` and `cap_reached`. It prints one line per check ("check 4: ok") and exits 1 on any failure. `npm run gate` runs it after the unit tests. It covers checks 1 to 6 and 8 to 11 in logic; only timing, real-model quality and visuals stay live.
 
 ## 4. Repo layout and ownership
 
@@ -204,9 +204,9 @@ Tier key:
   - kit contract (planning repo `docs/10-final-ideas.md` section 5);
   - the kit's manifest fragment for `llm` and `app.rovo`.
 - **`package.json` scripts:** `test`, `typecheck`, `lint`, `build`, `smoke`, `gate`, `eval:local` and `sync-kit`. The `gate` script runs `node scripts/sync-kit.mjs --check && npm test && npm run smoke && npm run typecheck && npm run lint && npm run build && forge lint`. Until WP19s lands, `smoke` is a stub that prints "smoke: no checks yet" and exits 0.
-- **Kit path:** `/Users/arvind/Documents/Hackathons/Codegeist 2026/forge-agent-kit` (kit design section 9). Never write a sync script. The first sync, `node "/Users/arvind/Documents/Hackathons/Codegeist 2026/forge-agent-kit/scripts/sync-kit.mjs" --to "/Users/arvind/Documents/Hackathons/Codegeist 2026/day-zero" --tag v0.1.0-rc1`, copies the kit's script unchanged into `scripts/sync-kit.mjs`. Later syncs: `node scripts/sync-kit.mjs --from "/Users/arvind/Documents/Hackathons/Codegeist 2026/forge-agent-kit" --tag v0.1.0`. It runs `git archive` on the tag (no network), drops test files, replaces `src/kit/`, and writes `src/kit/KIT_VERSION` (tag, commit sha, date, a sha256 per file). `--check` exits 1 if any synced file changed.
+- **Kit path:** `/Users/arvind/Documents/Hackathons/Codegeist 2026/forge-agent-kit` (kit design section 9). Never write a sync script. The first sync, `node "/Users/arvind/Documents/Hackathons/Codegeist 2026/forge-agent-kit/scripts/sync-kit.mjs" --to "/Users/arvind/Documents/Hackathons/Codegeist 2026/on-notice" --tag v0.1.0-rc1`, copies the kit's script unchanged into `scripts/sync-kit.mjs`. Later syncs: `node scripts/sync-kit.mjs --from "/Users/arvind/Documents/Hackathons/Codegeist 2026/forge-agent-kit" --tag v0.1.0`. It runs `git archive` on the tag (no network), drops test files, replaces `src/kit/`, and writes `src/kit/KIT_VERSION` (tag, commit sha, date, a sha256 per file). `--check` exits 1 if any synced file changed.
 - **Kit tags:** the types-and-stubs pre-release `v0.1.0-rc1` is due at 12:00 on Nov 29, and `v0.1.0` at the end of Nov 30. WP0 scaffolds on rc1 (final signatures, stub bodies); rc1 to `v0.1.0` is a re-sync with no app code change. If rc1 is not tagged by 12:00 Nov 29, WP0 builds the parts that do not import the kit and stubs the kit imports in `test/fakes/kit.ts` (deleted once rc1 is synced). WP0 is not done until `v0.1.0` is synced and the gate passes on it.
-- **Manifest:** paste the kit manifest block (kit design section 10) as is: `kit-jobs-consumer` on queue `kit-jobs` (300 s), `kit-reaper` at `interval: fiveMinute`, and the `kit-install` trigger. `src/index.ts` re-exports `jobConsumer as kitJobConsumer`, `reaperTrigger as kitReaper` and `installTrigger as kitInstall` from `./kit`, and calls `registerKitResolvers` on both resolvers. Day Zero adds no consumer, reaper or install handler of its own.
+- **Manifest:** paste the kit manifest block (kit design section 10) as is: `kit-jobs-consumer` on queue `kit-jobs` (300 s), `kit-reaper` at `interval: fiveMinute`, and the `kit-install` trigger. `src/index.ts` re-exports `jobConsumer as kitJobConsumer`, `reaperTrigger as kitReaper` and `installTrigger as kitInstall` from `./kit`, and calls `registerKitResolvers` on both resolvers. On Notice adds no consumer, reaper or install handler of its own.
 - **Frozen resolver contract** (`src/domain/api.ts`):
 
 ```ts
@@ -243,7 +243,7 @@ export interface EvalRow { label: string; ranAt: string; status: 'done' | 'stopp
   quotesChecked: [number, number] | null;     // [in the text, shown]; null = "No quotes"
   trapsWronglyCleared: [number, number];
   found: [number, number]; flagged: number; falseAlarms: number;
-  quotesDropped: number | null; }             // Day Zero rows only
+  quotesDropped: number | null; }             // On Notice rows only
 export interface Settings { projectKey: string | null; mode: Mode; productType: 'supplement' | 'otc-drug' | 'cosmetic' | 'medicine';
   timeZone: string; products: { name: string; nicknames: string[] }[];
   sampleDates: 'shifted' | 'real'; }   // 'real' only for the owner's video site (WP4)
@@ -628,7 +628,7 @@ export interface HomeApi {
 - **Goal:** design 1.3 D.
 - **Files:** `static/home/src/pages/Quality.tsx` and `test/home/quality.test.tsx`.
 - **Required:**
-  - Four rows: Day Zero (measured when built), Day Zero (this site, or the **Run it on this site** button with its cost line), Plain prompt, Careful prompt. The plain row shows the full prompt text; the careful row opens its prompt from "Show prompt".
+  - Four rows: On Notice (measured when built), On Notice (this site, or the **Run it on this site** button with its cost line), Plain prompt, Careful prompt. The plain row shows the full prompt text; the careful row opens its prompt from "Show prompt".
   - Columns in this order: **Gives a start date**, **Quotes checked against the text**, **Trap tickets wrongly cleared**, then Found and False alarms.
   - "Cannot give a date" and "No quotes" in the plain row's cells.
   - The line "Quotes dropped because they were not in the text: N." under the table.
@@ -654,9 +654,9 @@ export interface HomeApi {
   - Traps are scored per design 5.2.
   - The eval job uses the kit `runEval` inside job steps (3 at a time). It makes no up-front reservation and never calls `checkAndReserve` or `record`: each call goes through `generateJSON`, which applies the caps. When a call returns `cap_reached`, the job stops, saves the row with `status: 'stopped-daily-limit'` and the count reached, and does not retry.
   - Nothing enqueues `dz.eval` except `rerunEval` (a person's click). The seeder never does.
-  - Scoring fills every `EvalRow` field: start date right, quotes checked (`[in text, shown]`), traps wrongly cleared, found, false alarms, and `quotesDropped` (Day Zero quotes that `verify` rejected).
+  - Scoring fills every `EvalRow` field: start date right, quotes checked (`[in text, shown]`), traps wrongly cleared, found, false alarms, and `quotesDropped` (On Notice quotes that `verify` rejected).
   - The careful prompt is scored as written: its `startDate` against the label, and its quotes counted as in the text or not, never dropped or repaired.
-  - `eval-local` refuses `--set golden` unless the SHA-256 of `eval/golden.json` equals `eval/LABELS.sha256`. With `--write-reference` it runs Day Zero, the plain prompt and the careful prompt on the same fast model, and writes all three rows to `eval/reference-result.json`, which the build bundles.
+  - `eval-local` refuses `--set golden` unless the SHA-256 of `eval/golden.json` equals `eval/LABELS.sha256`. With `--write-reference` it runs On Notice, the plain prompt and the careful prompt on the same fast model, and writes all three rows to `eval/reference-result.json`, which the build bundles.
 - **Acceptance:** `npx vitest run test/eval` passes, with a hand-built result set giving known recall and precision. Then `npm run typecheck`.
 - **Then the orchestrator** runs `npm run eval:local -- --set golden --write-reference` once (owner unlock U8) and checks K3.
 - **Depends on:** WP2, WP5 and WP7.
@@ -678,7 +678,7 @@ export interface HomeApi {
 
 - **Required:**
   - The E2B labels C.1.4, C.2.r, D, E.i, G.k and H.1 appear once each.
-  - The line "Prepared by Day Zero for review. Not a submission."
+  - The line "Prepared by On Notice for review. Not a submission."
   - The draft never asks for consent, never gives medical advice, and includes "If this is an emergency, call your local emergency number."
 - **Acceptance:** `npx vitest run test/domain/summary.test.ts test/domain/followup.test.ts`.
 - **Depends on:** WP0.
@@ -737,7 +737,7 @@ export interface HomeApi {
 - **Eval:**
   1. Labels are frozen on Dec 2.
   2. WP5 tunes on `tuning.json` only.
-  3. The reference run on golden happens once, Dec 8 (K3). It scores Day Zero, the plain prompt and the careful prompt on the same fast model, and becomes `eval/reference-result.json`, which ships in the bundle.
+  3. The reference run on golden happens once, Dec 8 (K3). It scores On Notice, the plain prompt and the careful prompt on the same fast model, and becomes `eval/reference-result.json`, which ships in the bundle.
   4. A golden re-run after any prompt change is allowed. The reference file is updated only with the owner's OK, and the prompt hash on the page changes with it.
   5. A judge site runs its own eval only when the judge clicks **Run it on this site**. Seeding never starts it (one run is about 220,000 of the 400,000 daily tokens).
 
@@ -749,7 +749,7 @@ export interface HomeApi {
 4. The `get-case-evidence` action (keep `screen-request` and the agent).
 5. "Send reply" posting (keep "Draft reply" with a copy button, and log the follow-up when the agent pastes it and clicks "I sent this").
 6. `eu-medicine` mode in the UI (keep it in the clock code and tests; the video then shows only US).
-7. Custom fields (only built if S4 passed; per the portfolio cut order they are the last Day Zero item to go).
+7. Custom fields (only built if S4 passed; per the portfolio cut order they are the last On Notice item to go).
 
 **Never cut:**
 
@@ -777,23 +777,23 @@ export interface HomeApi {
 
 1. **What you need:** a Jira Service Management site (the Free plan, with 3 agents, works) and about 5 minutes.
 2. **Install** from `<INSTALL_LINK>`. The install screen lists `api.anthropic.com`; here is why, and what is sent.
-3. **Apps → Day Zero → Settings:** pick your service project, then click **Add sample data**. This creates 40 made-up requests for "Calder & Finch Consumer Health".
+3. **Apps → On Notice → Settings:** pick your service project, then click **Add sample data**. This creates 40 made-up requests for "Calder & Finch Consumer Health".
 4. **Sweep → Check the last 30 days.** Watch it find 6 possible cases, the late one first. Note the amber "Demo timeline" badge.
 5. **Open "Question about my order".** See the four quotes, day zero at message 2, and the due date.
 6. **Open the "I'm sure it's unrelated" request.** Try **Not a case...** and see that there is no such option.
 7. **Write your own ticket** in the portal, for example "I took two Restwell gummies and woke up with hives, my daughter is 9". Refresh after about 2 minutes.
-8. **Check quality:** Day Zero against a plain prompt and a careful prompt, on 100 tickets with locked labels. The "measured when built" rows show at once; **Run it on this site** is optional and takes about 10 minutes.
-9. **Rovo:** open the Day Zero agent and say "Before I close <key>, check it for side effects."
-10. **The pre-close rule:** a 2-minute Automation rule that asks the Day Zero agent before a request is resolved, and reopens it on "Do not close" (S5 is required; if Automation failed it, this step shows the agent-to-action call instead).
+8. **Check quality:** On Notice against a plain prompt and a careful prompt, on 100 tickets with locked labels. The "measured when built" rows show at once; **Run it on this site** is optional and takes about 10 minutes.
+9. **Rovo:** open the On Notice agent and say "Before I close <key>, check it for side effects."
+10. **The pre-close rule:** a 2-minute Automation rule that asks the On Notice agent before a request is resolved, and reopens it on "Do not close" (S5 is required; if Automation failed it, this step shows the agent-to-action call instead).
 11. **Clean up:** Settings → **Remove sample data**.
-12. **Limits and privacy**, in plain words. This step pastes the "Your data" paragraph from design 1.3 E word for word, the same text Settings shows: "Day Zero sends only the text of request descriptions and comments in the project you picked, and only to check them for side effects. It never sends names, emails, attachments or other projects. When **Use AI** below is off, nothing is sent; requests are then saved and wait for a person or for AI to be turned back on. Teams that need text to stay inside Atlassian can switch Day Zero to Atlassian-hosted models (Forge LLMs), which run on the Atlassian platform; this option is off by default and is not yet tested at full quality." Then the limits line, the caps, and that ticket text may contain health information.
+12. **Limits and privacy**, in plain words. This step pastes the "Your data" paragraph from design 1.3 E word for word, the same text Settings shows: "On Notice sends only the text of request descriptions and comments in the project you picked, and only to check them for side effects. It never sends names, emails, attachments or other projects. When **Use AI** below is off, nothing is sent; requests are then saved and wait for a person or for AI to be turned back on. Teams that need text to stay inside Atlassian can switch On Notice to Atlassian-hosted models (Forge LLMs), which run on the Atlassian platform; this option is off by default and is not yet tested at full quality." Then the limits line, the caps, and that ticket text may contain health information.
 
 ## 10. Owner unlock needed (exact commands; none of these are run by agents)
 
 | Id | Step | Exact command or place | Needed by |
 | --- | --- | --- | --- |
 | U1 | Log in the Forge CLI | `forge login` | Nov 29 (spikes) |
-| U2 | Register the app (creates the app id in `manifest.yml`) | `forge register "Day Zero"` | Nov 29 |
+| U2 | Register the app (creates the app id in `manifest.yml`) | `forge register "On Notice"` | Nov 29 |
 | U3 | Set the API key per environment (prompts for the value; never echo it) | `forge variables set --encrypt ANTHROPIC_API_KEY -e development`, then the same with `-e production`. Then redeploy | Nov 29 / Dec 9 |
 | U4 | Set the caps and tiers | `forge variables set LLM_DAILY_TOKENS_PER_INSTALL 400000 -e production`, `forge variables set LLM_MONTHLY_USD_GLOBAL 40 -e production`, `forge variables set LLM_TIER_EXTRACT fast -e production` | Dec 9 |
 | U5 | Deploy | `forge deploy -e development`; then `forge deploy -e production` | Nov 29 onward / Dec 9 |
@@ -801,24 +801,24 @@ export interface HomeApi {
 | U7 | A fresh test site | `forge site provision`, or create a free site in the browser | Dec 9 |
 | U8 | Use the Anthropic key locally for S6 and the eval runs | The key lives in `/Users/arvind/Documents/Hackathons/Codegeist 2026/.secrets.env`; load it into the shell environment for `npm run eval:local`; never print it | Nov 30 / Dec 8 |
 | U9 | The Claude Console workspace `codegeist-2026` with a monthly spend limit that covers Dec 1 to Feb 3 | console.anthropic.com → Workspaces → Limits | Nov 30 |
-| U10 | The install link | Developer Console → Day Zero → Distribution → Sharing → copy the link | Dec 9 |
-| U11 | Seed the video site on **Thu Dec 3** with real dates, and never re-seed it. If the seeder is not deployed by noon, create H1 by hand in the portal that afternoon (K2) | Video site → Day Zero → Settings → Advanced → Sample dates: "Real dates, for recordings" → Add sample data. Hand fallback: the video site's customer portal → new request "Question about my order" with message 1 from `seed/requests.json`, then add message 2 as a customer comment | Dec 3 |
+| U10 | The install link | Developer Console → On Notice → Distribution → Sharing → copy the link | Dec 9 |
+| U11 | Seed the video site on **Thu Dec 3** with real dates, and never re-seed it. If the seeder is not deployed by noon, create H1 by hand in the portal that afternoon (K2) | Video site → On Notice → Settings → Advanced → Sample dates: "Real dates, for recordings" → Add sample data. Hand fallback: the video site's customer portal → new request "Question about my order" with message 1 from `seed/requests.json`, then add message 2 as a customer comment | Dec 3 |
 | U12 | Commit the labels hash before WP5 starts, then commit by concern and push | Owner's session (`git -C ... commit`; the owner creates the remote) | Dec 2 onward |
 | U13 | Publish the GitHub repo (public, MIT) | Owner creates the remote and pushes | Dec 19 |
 | U14 | Upload the video to YouTube (public) | YouTube Studio | Dec 19 |
 | U15 | Devpost submission | devpost.com, from `docs/submission-form.md` | Dec 20 to 21 |
-| U16 | Decide the name (Day Zero, or fallback Case Zero) against Vigil's "day 0" wording | Owner decision | Dec 3 (before the video site is seeded, since the app title shows) |
+| U16 | Decide the name against Vigil's "day 0" wording. **Done Nov 28: On Notice** (slug `on-notice`; it was Day Zero). Always show it with its line, "On Notice: side-effect intake for Jira Service Management", where the name stands alone | Owner decision | Dec 3 (before the video site is seeded, since the app title shows) |
 
 ## 11. Risks
 
 | Risk | Likelihood | Impact | What we do |
 | --- | --- | --- | --- |
-| A judge sees Vigil (device-complaint clocks, "day 0 with a quote") and thinks we are the same | Medium | High | Lead with detection in an ordinary ticket and with the validity rules; name the device lane as out of scope; fallback name Case Zero (U16) |
+| A judge sees Vigil (device-complaint clocks, "day 0 with a quote") and thinks we are the same | Medium | High | Lead with detection in an ordinary ticket and with the validity rules; name the device lane as out of scope; the name is On Notice, not a "day 0" name (U16) |
 | No public example of a consumer-health brand on JSM | Certain | Medium | Say it plainly. Argue from the duty (any help desk), JSM's 65,000+ Service Collection customers, and the Novo and Roche cases |
 | S1: triggers do not fire for portal activity | Low to medium | Medium | Polling fallback (K1); judge-guide timing changes |
 | S2: API comments are authored by the app | Medium | Low | Transcript-in-description seeding |
 | S4: custom fields don't show in queues | Medium | Low | Entity property JQL plus the Cases tab |
-| S5: cross-agent or Automation calls don't work | Medium | High (the bonus claim leads with the reusable action) | S5 is required and runs on the first unlock day, leaving time to retry by Dec 4; fall back to agent-to-action only, then to Day Zero's own agent, and say what is untested |
+| S5: cross-agent or Automation calls don't work | Medium | High (the bonus claim leads with the reusable action) | S5 is required and runs on the first unlock day, leaving time to retry by Dec 4; fall back to agent-to-action only, then to On Notice's own agent, and say what is untested |
 | The agent is blocked at deploy ("Agent not allowed", as CounterSign hit) | Low to medium | High for the bonus | Neutral prompt with no medical-advice wording. Spike S0 deploys the agent on the first unlock day. The actions stay usable from the panel and resolvers without the agent |
 | A judge's site runs out of AI for the day | Low | Medium | Seeding spends no tokens and the eval runs only on a click; the reference rows need no AI |
 | Health text goes to Anthropic | Certain | Medium (judge trust) | Disclose on the install screen, in Settings, the README and the judge guide; send no identities; the provider switch exists |
@@ -828,8 +828,8 @@ export interface HomeApi {
 | Hidden rivals in the closed Devpost gallery | Medium | Medium | The differences (detection, validity rules, baseline, pre-close guard) are concrete and demoable; we do not claim "first" |
 | The key runs out or the caps trip during judging (to Feb 3) | Low to medium | High | Global $40 a month cap, Console spend limit, themed limit message; owner checks spend weekly in January |
 | A model id or price changes before Feb 3 | Low | Medium | Model ids are environment variables (`LLM_MODEL_FAST`, `LLM_MODEL_SMART`); a change is one `forge variables set` plus a redeploy |
-| Eval: Day Zero fails to beat the baseline | Medium | Medium | K3 honesty rule; the default script already says "the same number" if so, and the first three Check quality columns show what a prompt alone cannot do |
-| The careful prompt matches Day Zero on recall | Medium | Low | That is the honest result and the page shows it; the start-date, checked-quote and trap columns are the claim |
+| Eval: On Notice fails to beat the baseline | Medium | Medium | K3 honesty rule; the default script already says "the same number" if so, and the first three Check quality columns show what a prompt alone cannot do |
+| The careful prompt matches On Notice on recall | Medium | Low | That is the honest result and the page shows it; the start-date, checked-quote and trap columns are the claim |
 
 ## 12. Advisor review applied (2026-11-28)
 
@@ -861,9 +861,9 @@ Source: planning repo `docs/11-build-readiness-review.md`, section 3 (verdict: r
 
 **Kit contract requests (the frozen contract in planning `docs/10-final-ideas.md` section 5 was not changed):**
 
-None open. The three Day Zero needs were already taken up in the kit's own review (`forge-agent-kit/docs/build-plan.md`, last section) and are used here as written:
+None open. The three On Notice needs were already taken up in the kit's own review (`forge-agent-kit/docs/build-plan.md`, last section) and are used here as written:
 
-- `ensureComment` (kit change 1, contract C13). Kit note followed: a seeded comment shows the app as author, so Day Zero maps the customer role from its seed file.
+- `ensureComment` (kit change 1, contract C13). Kit note followed: a seeded comment shows the app as author, so On Notice maps the customer role from its seed file.
 - `runInRovoAction` with up to 40 s per attempt (kit change 6, C7).
 - The `v0.1.0-rc1` types-and-stubs pre-release at 12:00 Nov 29 (kit change 5), so WP0 scaffolds on rc1.
 - Main should still paste kit contract Part 3 into this repo's `CLAUDE.md` "Shared kit contract" section after `v0.1.0` (kit release step 5).

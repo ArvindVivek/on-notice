@@ -1,7 +1,7 @@
 /**
  * `extract`: runs only on flagged requests (design 2.7). Returns the model's proposed
  * quotes for the four details; `rules.evaluate` verifies every one. Code here removes
- * anything that points at an app message (Day Zero's own, never evidence) or at an unknown
+ * anything that points at an app message (On Notice's own, never evidence) or at an unknown
  * message, and undoes escapes the model may have copied. Agent messages stay: an agent's
  * note of a call is a report the company received (design 2.6), as in `rules.ts`.
  */

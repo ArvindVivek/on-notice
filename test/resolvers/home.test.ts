@@ -126,7 +126,8 @@ describe('startSweep', () => {
 describe('getQuality and rerunEval', () => {
   it('shows the bundled reference at once with no AI call, and no site row yet', async () => {
     const q = await homeHandlers.getQuality(undefined, ctx);
-    expect(q.reference).toEqual(reference.reference);
+    // Every bundled number, under the product's current name (the frozen file has the first one).
+    expect(q.reference).toEqual({ ...reference.reference, label: 'On Notice' });
     expect(q.careful).toEqual(reference.careful);
     expect(q.baseline).toEqual(reference.baseline);
     expect(q.traps).toEqual(reference.traps);
@@ -164,10 +165,12 @@ describe('getQuality and rerunEval', () => {
     await insertEvalRun(run('dayzero', '2026-12-17T14:00:00.000Z'));
     await insertEvalRun(run('baseline', '2026-12-17T14:00:00.000Z'));
     const q = await homeHandlers.getQuality(undefined, ctx);
-    expect(q.site).toMatchObject({ label: 'Day Zero', found: [18, 20], dayZeroRight: [15, 20], ticketsChecked: 3, falseAlarms: 1 });
+    expect(q.site).toMatchObject({ label: 'On Notice', found: [18, 20], dayZeroRight: [15, 20], ticketsChecked: 3, falseAlarms: 1 });
     expect(q.baseline).toMatchObject({ label: 'Plain prompt', ranAt: '2026-12-17T14:00:00.000Z', found: [18, 20] });
-    // The reference rows stay the bundled ones.
-    expect(q.reference).toEqual(reference.reference);
+    // The reference rows stay the bundled ones. The frozen file still carries the product's
+    // first name as the row label; the resolver sends the current one.
+    expect(reference.reference.label).toBe('Day Zero');
+    expect(q.reference).toEqual({ ...reference.reference, label: 'On Notice' });
     expect(llmCalls()).toBe(0);
   });
 
@@ -380,7 +383,7 @@ describe('admin: settings and sample data', () => {
     expect(checks.every((c) => c.as === 'user')).toBe(true);
   });
 
-  it('lets a project admin on the configured project save, but not move Day Zero to a project they do not run', async () => {
+  it('lets a project admin on the configured project save, but not move On Notice to a project they do not run', async () => {
     nonAdmin();
     s.f.jira.projectAdmins.add(`${s.f.jira.actingAccountId}|CF`);
     const before = await getSettings();

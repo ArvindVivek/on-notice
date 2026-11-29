@@ -200,7 +200,7 @@ export type AuditAction =
   | 'not-a-case'
   | 'reopened';
 
-/** One dz_audit row. INSERT only. `actor` is an accountId or 'day-zero' for the app. */
+/** One dz_audit row. INSERT only. `actor` is an accountId or 'on-notice' for the app. */
 export interface AuditRow {
   id: string;
   issueKey: string;

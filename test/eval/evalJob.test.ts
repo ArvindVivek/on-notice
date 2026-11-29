@@ -37,7 +37,7 @@ beforeEach(async () => {
   await f.kit.api.runMigrations(DZ_MIGRATIONS);
   setGoldenLoader(async () => SET);
   registerEvalJob();
-  // Day Zero flags the rash ticket. The plain prompt also says yes to the gluten question (a false alarm).
+  // On Notice flags the rash ticket. The plain prompt also says yes to the gluten question (a false alarm).
   f.kit.llm.on('dz.screen', (req) =>
     llmOk({ possibleSideEffect: req.user.includes('rash'), quotes: req.user.includes('rash') ? [{ segmentId: 'desc', text: 'a rash' }] : [], reason: 'r' }),
   );
@@ -59,7 +59,7 @@ beforeEach(async () => {
 afterEach(() => setGoldenLoader(null));
 
 describe('dz.eval', () => {
-  it('runs nothing until enqueued, then saves a Day Zero row and a plain-prompt row', async () => {
+  it('runs nothing until enqueued, then saves an On Notice row and a plain-prompt row', async () => {
     expect(f.kit.jobs).toHaveLength(0);
     expect(f.kit.llm.calls).toHaveLength(0);
     const { jobId } = await enqueueEval();

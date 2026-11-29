@@ -1,5 +1,5 @@
 /**
- * Day Zero's colors for the global page, exposed as CSS custom properties (design 1.2, 1.3).
+ * On Notice's colors for the global page, exposed as CSS custom properties (design 1.2, 1.3).
  * The teal accent comes from BRAND. The four detail colors mark the four details a valid
  * report needs: patient, reporter, reaction and product. Each has a text color and a
  * background color, in a light and a dark value; test/home/theme.test.ts measures that

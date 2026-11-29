@@ -5,7 +5,7 @@
  * row comes only from the bundled reference (design 2.6) so one run stays near 220,000 tokens.
  *
  * - Steps: 1 run the tickets through the kit `runEval` (3 at a time, inside this job step),
- *   2 save the Day Zero row, 3 save the plain-prompt row.
+ *   2 save the On Notice row, 3 save the plain-prompt row.
  * - No reservations: every call goes through `generateJSON`, which applies the kit caps itself.
  *   On `cap_reached` the run stops, nothing is retried, and the rows are saved as
  *   `stopped-daily-limit` with `ticketsChecked`.
@@ -171,7 +171,7 @@ async function runCareful(segments: Segment[], ctx: RunContext): Promise<Careful
 
 /**
  * Runs one ticket. The variants run side by side (the plain and careful questions do not depend on
- * Day Zero), so a ticket takes as long as its slowest chain. After a `cap_reached` the ticket's
+ * On Notice), so a ticket takes as long as its slowest chain. After a `cap_reached` the ticket's
  * unanswered variants stay null and every later ticket makes no calls.
  */
 export async function runTicket(ticket: EvalTicket, ctx: RunContext): Promise<TicketRun> {

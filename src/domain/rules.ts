@@ -6,7 +6,7 @@
  * Two principles shape every choice below:
  * - Failures fail toward flagging. An unverifiable quote makes a detail "not found yet",
  *   which keeps the request open; it never clears it.
- * - Day Zero never decides a request is or is not a case. `confirmed` and `not-a-case`
+ * - On Notice never decides a request is or is not a case. `confirmed` and `not-a-case`
  *   come only from a person's action stored in the body.
  */
 import type { CaseStatus, Settings } from './api';
@@ -96,7 +96,7 @@ export function evaluate(input: EvaluateInput): EvaluateResult {
   const isLater = (a: string, b: string): boolean => Date.parse(a) > Date.parse(b);
 
   // Rule 1: a quote counts only if it verifies against the segment it claims to come from.
-  // Day Zero's own messages ('app') are never evidence. The stored quote is the original
+  // On Notice's own messages ('app') are never evidence. The stored quote is the original
   // substring, so it is exactly what was written.
   const check = (quote: string, segmentId: string): Found | null => {
     const seg = segById.get(segmentId);

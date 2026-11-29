@@ -3,7 +3,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import Quality, { PLACEHOLDER_PLAIN_PROMPT } from '../../static/home/src/pages/Quality';
+import Quality from '../../static/home/src/pages/Quality';
+import { CAREFUL_PROMPT_TEXT, PLAIN_PROMPT_TEXT } from '../../src/ai/promptText';
 import { setInvoke } from '../../static/shared/invoke';
 import type { EvalRow, QualityView } from '../../src/domain/api';
 
@@ -167,13 +168,21 @@ describe('Check quality: the table', () => {
     mock({ getQuality: () => view() });
     const user = userEvent.setup();
     render(<Quality carefulPrompt="CAREFUL TEXT HERE" />);
-    expect(await screen.findByText(PLACEHOLDER_PLAIN_PROMPT)).toBeInTheDocument();
+    expect(await screen.findByText(PLAIN_PROMPT_TEXT)).toBeInTheDocument();
     expect(screen.queryByText('CAREFUL TEXT HERE')).toBeNull();
     const toggle = screen.getByRole('button', { name: 'Show prompt' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await user.click(toggle);
     expect(screen.getByText('CAREFUL TEXT HERE')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Hide prompt' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('shows the careful prompt the eval actually sends by default', async () => {
+    mock({ getQuality: () => view() });
+    const user = userEvent.setup();
+    render(<Quality />);
+    await user.click(await screen.findByRole('button', { name: 'Show prompt' }));
+    expect(screen.getByText((_, el) => el?.textContent === CAREFUL_PROMPT_TEXT && el.children.length === 0)).toBeInTheDocument();
   });
 
   it('writes the quotes-dropped line and the AI-help footer line', async () => {

@@ -11,25 +11,11 @@ import ChevronDownIcon from '@atlaskit/icon/core/chevron-down';
 import ChevronRightIcon from '@atlaskit/icon/core/chevron-right';
 import CrossCircleIcon from '@atlaskit/icon/core/cross-circle';
 import { ErrorState, JobProgress, LoadingState } from '@kit/ui';
+import { CAREFUL_PROMPT_TEXT, PLAIN_PROMPT_TEXT } from '../../../../src/ai/promptText';
 import type { EvalRow, QualityView } from '../../../../src/domain/api';
 import { api } from '../api';
 import { ACCENT_VAR, detailVars } from '../theme';
 
-/**
- * CONTRACT GAP: QualityView carries no prompt text. WP5 is meant to export the real texts; until
- * it does, these placeholders stand in. The plain text is the one design 1.3 D prints verbatim.
- * The careful text below is a PLACEHOLDER written from the design's description, not WP5's prompt.
- */
-export const PLACEHOLDER_PLAIN_PROMPT =
-  'Does this support ticket mention a possible side effect? Answer yes or no.';
-export const PLACEHOLDER_CAREFUL_PROMPT = [
-  'PLACEHOLDER until WP5 exports the real careful prompt.',
-  'You read one support ticket. Decide whether it reports a possible side effect of a product.',
-  'A valid report needs four details: the patient, the reporter, the reaction and the product.',
-  'The reporter’s opinion that the product did not cause the reaction does not clear a report.',
-  'The reporting clock runs for 15 business days from the message where the last detail arrived.',
-  'Answer yes or no, give the start date, and quote the words that support each detail.',
-].join('\n');
 
 /** Tickets in the locked set (design 1.3 D subtitle). */
 const TICKET_TOTAL = 100;
@@ -49,9 +35,9 @@ const REFUSED_MESSAGES = {
 type Refusal = keyof typeof REFUSED_MESSAGES;
 
 export interface QualityProps {
-  /** Full text of the plain prompt. Defaults to the placeholder until WP5 exports it. */
+  /** Full text of the plain prompt. Defaults to the one the eval sends (WP5). */
   plainPrompt?: string;
-  /** Full text of the careful prompt. Defaults to the placeholder until WP5 exports it. */
+  /** Full text of the careful prompt. Defaults to the one the eval sends (WP5). */
   carefulPrompt?: string;
 }
 
@@ -161,8 +147,8 @@ function TrapResult({ value }: { value: 'pass' | 'miss' | 'n/a' }) {
 }
 
 export default function Quality(props: QualityProps = {}) {
-  const plainPrompt = props.plainPrompt ?? PLACEHOLDER_PLAIN_PROMPT;
-  const carefulPrompt = props.carefulPrompt ?? PLACEHOLDER_CAREFUL_PROMPT;
+  const plainPrompt = props.plainPrompt ?? PLAIN_PROMPT_TEXT;
+  const carefulPrompt = props.carefulPrompt ?? CAREFUL_PROMPT_TEXT;
 
   const [view, setView] = useState<QualityView | null>(null);
   const [failed, setFailed] = useState(false);

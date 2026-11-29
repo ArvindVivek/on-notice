@@ -19,6 +19,10 @@ describe('prompts', () => {
     expect(PROMPT_PARTS.map((p) => p.name)).toEqual(['dz.screen', 'dz.extract', 'dz.baseline', 'dz.careful']);
   });
 
+  it('PROMPT_HASH is the tuned one (round 3 on eval/tuning.json); a prompt edit must retune and update this', () => {
+    expect(PROMPT_HASH).toBe('30c42dc2cebf559f1b626f2a887d3a187d3e86053dd61bd2b6c85ae3b21e3698');
+  });
+
   it('changes when any system text changes', () => {
     for (let i = 0; i < PROMPT_PARTS.length; i++) {
       const parts = PROMPT_PARTS.map((p, j) => (j === i ? { ...p, system: `${p.system} ` } : p));

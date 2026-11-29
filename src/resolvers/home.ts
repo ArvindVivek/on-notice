@@ -4,8 +4,9 @@
  * resolvers enqueue: a sweep (screens requests) and `rerunEval` (the on-site quality run).
  *
  * Access: every handler that returns issue data filters it to the requests the person
- * can browse (`visibleIssueKeys`, run as the user), and fails closed. Settings and
- * sample data changes need a Jira admin or a project admin (`canAdministerDayZero`).
+ * can browse (`visibleIssueKeys`, run as the user), and fails closed. Settings, sample
+ * data and the quality re-run need a Jira admin or a project admin (`canAdministerDayZero`);
+ * a sweep needs browse access to the configured project.
  */
 import reference from '../../eval/reference-result.json';
 import { recordToRow } from '../../eval/score';
@@ -15,7 +16,7 @@ import type { CaseRecord } from '../domain/types';
 import { EVAL_SET_ID, enqueueEval } from '../jobs/evalJob';
 import { enqueueSeed } from '../jobs/seedJob';
 import { enqueueSweep, getSweepRun, sweepKey } from '../jobs/sweepJob';
-import { canAdministerDayZero, visibleIssueKeys } from '../jira/access';
+import { canAdministerDayZero, canBrowseProject, visibleIssueKeys } from '../jira/access';
 import { siteId } from '../platform/context';
 import { jiraOk } from '../platform/jira';
 import { canRerun, getJob, kitUserError } from '../platform/kit';
@@ -58,6 +59,8 @@ const SAMPLE_DATES: readonly Settings['sampleDates'][] = ['shifted', 'real'];
 const FILTERS: readonly CaseFilter[] = ['open', 'confirmed', 'not-a-case', 'all'];
 
 export const ADMIN_ONLY_MESSAGE = 'Only a Jira admin can change Day Zero settings.';
+export const RERUN_ADMIN_ONLY_MESSAGE = 'Only a Jira admin can run the quality check on this site.';
+export const SWEEP_NO_ACCESS_MESSAGE = 'You need access to the service project in Settings to run a sweep.';
 export const VISIBILITY_FAILED_MESSAGE = 'Day Zero could not check which requests you can see. Try again.';
 
 /**
@@ -82,8 +85,8 @@ async function adminProjectKeys(nextProjectKey?: string | null): Promise<string[
   return nextProjectKey && nextProjectKey !== projectKey ? [projectKey, nextProjectKey] : [projectKey];
 }
 
-async function requireAdmin(nextProjectKey?: string | null): Promise<void> {
-  if (!(await canAdministerDayZero(await adminProjectKeys(nextProjectKey)))) throw kitUserError(ADMIN_ONLY_MESSAGE);
+async function requireAdmin(nextProjectKey?: string | null, message = ADMIN_ONLY_MESSAGE): Promise<void> {
+  if (!(await canAdministerDayZero(await adminProjectKeys(nextProjectKey)))) throw kitUserError(message);
 }
 
 async function isActive(ref: JobRef | undefined): Promise<boolean> {
@@ -134,6 +137,8 @@ export const homeHandlers: { [K in keyof HomeApi]: (p: Parameters<HomeApi[K]>[0]
   async startSweep() {
     const { projectKey } = await getSettings();
     if (!projectKey) return { refused: 'no-project' };
+    // Open to anyone who can browse the project (the core triage flow; the kit caps its cost).
+    if (!(await canBrowseProject(projectKey))) throw kitUserError(SWEEP_NO_ACCESS_MESSAGE);
     const last = await kvs().get<JobRef>(LAST_SWEEP_KEY);
     if (await isActive(last)) return { refused: 'running' };
     // One sweep per site per UTC hour: the same rule as the job's idempotency key.
@@ -182,11 +187,14 @@ export const homeHandlers: { [K in keyof HomeApi]: (p: Parameters<HomeApi[K]>[0]
       labelsHash: REFERENCE.labelsHash,
       promptHash: REFERENCE.promptHash,
       canRerun: await canRerun(EVAL_SET_ID),
+      isAdmin: await canAdministerDayZero(await adminProjectKeys()),
       ...(eval_ && (await isActive(eval_)) ? { jobId: eval_.jobId } : {}),
     };
   },
 
   async rerunEval() {
+    // Admin only: one on-site run uses about 220,000 of the 400,000 daily tokens.
+    await requireAdmin(undefined, RERUN_ADMIN_ONLY_MESSAGE);
     const { projectKey } = await getSettings();
     if (!projectKey) return { refused: 'no-project' };
     if (!(await canRerun(EVAL_SET_ID))) return { refused: 'already-today' };

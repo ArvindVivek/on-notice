@@ -11,7 +11,8 @@
  *        (honors `project = X`, `labels = x`, `labels != x` / `labels not in (x)`, and ORDER BY created ASC|DESC)
  * - GET  /rest/api/3/project/search  -> { values: [{ key, name }] }
  * - GET  /rest/api/3/mypermissions?issueKey=K&permissions=BROWSE_PROJECTS -> { permissions: { BROWSE_PROJECTS: { havePermission } } }
- *        (also ADMINISTER, and ADMINISTER_PROJECTS with projectKey=P, from `siteAdmins` and `projectAdmins`)
+ *        (also ADMINISTER, and ADMINISTER_PROJECTS with projectKey=P, from `siteAdmins` and `projectAdmins`;
+ *        BROWSE_PROJECTS with projectKey=P is allowed unless listed in `projectBrowseDenied`)
  * - POST /rest/api/3/issue/bulkfetch   { issueIdsOrKeys (max 100) } -> { issues: [{ id, key, fields }], issueErrors }
  *        (a `user` call lists denied issues under issueErrors, like a missing one)
  *
@@ -91,6 +92,8 @@ export interface FakeJira {
   siteAdmins: Set<string>;
   /** `${accountId}|${projectKey}` pairs with ADMINISTER_PROJECTS (default: none). */
   projectAdmins: Set<string>;
+  /** `${accountId}|${projectKey}` pairs denied BROWSE_PROJECTS on a project (default: none). */
+  projectBrowseDenied: Set<string>;
 }
 
 export function createFakeJira(opts: { now?: () => string } = {}): FakeJira {
@@ -115,6 +118,7 @@ export function createFakeJira(opts: { now?: () => string } = {}): FakeJira {
     failBulkFetchWith: null,
     siteAdmins: new Set(['user-1']),
     projectAdmins: new Set(),
+    projectBrowseDenied: new Set(),
     addIssue(p) {
       const projectKey = p.key.split('-')[0]!;
       if (!projects.some((x) => x.key === projectKey)) projects.push({ key: projectKey, name: `${projectKey} support` });
@@ -259,8 +263,14 @@ export function createFakeJira(opts: { now?: () => string } = {}): FakeJira {
         const wanted = (q.get('permissions') ?? '').split(',');
         const permissions: Record<string, { havePermission: boolean }> = {};
         if (wanted.includes('BROWSE_PROJECTS')) {
-          const key = q.get('issueKey') ?? '';
-          permissions.BROWSE_PROJECTS = { havePermission: Boolean(find(key)) && !denied.has(`${fake.actingAccountId}|${key}`) };
+          const key = q.get('issueKey');
+          const project = q.get('projectKey');
+          permissions.BROWSE_PROJECTS = {
+            havePermission:
+              key !== null
+                ? Boolean(find(key)) && !denied.has(`${fake.actingAccountId}|${key}`)
+                : project !== null && !fake.projectBrowseDenied.has(`${fake.actingAccountId}|${project}`),
+          };
         }
         if (wanted.includes('ADMINISTER')) permissions.ADMINISTER = { havePermission: fake.siteAdmins.has(fake.actingAccountId) };
         if (wanted.includes('ADMINISTER_PROJECTS')) {

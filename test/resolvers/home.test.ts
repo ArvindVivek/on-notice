@@ -9,7 +9,12 @@ import { DEMO_TIMELINE_PROPERTY } from '../../src/jira/properties';
 import { registerJobs } from '../../src/jobs/register';
 import { sweepRunKey } from '../../src/jobs/sweepJob';
 import { setJiraClient } from '../../src/platform/jira';
-import { ADMIN_ONLY_MESSAGE, VISIBILITY_FAILED_MESSAGE, createHomeResolver, homeHandlers } from '../../src/resolvers/home';
+import {
+  ADMIN_ONLY_MESSAGE,
+  RERUN_ADMIN_ONLY_MESSAGE,
+  SWEEP_NO_ACCESS_MESSAGE,
+  VISIBILITY_FAILED_MESSAGE,
+  createHomeResolver, homeHandlers } from '../../src/resolvers/home';
 import { upsertCase } from '../../src/store/cases';
 import { insertEvalRun } from '../../src/store/evalRuns';
 import { defaultSettings, getSettings, saveSettings } from '../../src/store/settings';
@@ -390,6 +395,28 @@ describe('admin: settings and sample data', () => {
     s.f.jira.projectAdmins.add(`${s.f.jira.actingAccountId}|CF`);
     await saveSettings({ ...defaultSettings(), projectKey: null });
     await expect(homeHandlers.saveSettings({ ...defaultSettings(), projectKey: 'CF' }, ctx)).rejects.toMatchObject(ADMIN_ONLY);
+  });
+
+  it('makes the quality re-run admin only, and reports isAdmin in getQuality', async () => {
+    nonAdmin();
+    expect((await homeHandlers.getQuality(undefined, ctx)).isAdmin).toBe(false);
+    await expect(homeHandlers.rerunEval(undefined, ctx)).rejects.toMatchObject({ name: 'KitUserError', message: RERUN_ADMIN_ONLY_MESSAGE });
+    expect(jobsOf('dz.eval')).toHaveLength(0);
+
+    s.f.jira.siteAdmins.add(s.f.jira.actingAccountId);
+    expect((await homeHandlers.getQuality(undefined, ctx)).isAdmin).toBe(true);
+    expect(await homeHandlers.rerunEval(undefined, ctx)).toEqual({ jobId: expect.any(String) });
+    expect(jobsOf('dz.eval')).toHaveLength(1);
+  });
+
+  it('keeps the sweep open to a non-admin who can browse the project, and refuses one who cannot', async () => {
+    nonAdmin();
+    s.f.jira.projectBrowseDenied.add(`${s.f.jira.actingAccountId}|CF`);
+    await expect(homeHandlers.startSweep(undefined, ctx)).rejects.toMatchObject({ name: 'KitUserError', message: SWEEP_NO_ACCESS_MESSAGE });
+    expect(jobsOf('dz.sweep')).toHaveLength(0);
+
+    s.f.jira.projectBrowseDenied.clear();
+    expect(await homeHandlers.startSweep(undefined, ctx)).toEqual({ jobId: expect.any(String) });
   });
 
   it('fails closed when the permission check errors', async () => {

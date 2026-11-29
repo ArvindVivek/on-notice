@@ -4,12 +4,13 @@
  * The first three columns are the ones a single prompt cannot fill reliably, because code does
  * that work in Day Zero.
  */
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import Button from '@atlaskit/button/new';
 import CheckCircleIcon from '@atlaskit/icon/core/check-circle';
 import ChevronDownIcon from '@atlaskit/icon/core/chevron-down';
 import ChevronRightIcon from '@atlaskit/icon/core/chevron-right';
 import CrossCircleIcon from '@atlaskit/icon/core/cross-circle';
+import Tooltip from '@atlaskit/tooltip';
 import { ErrorState, JobProgress, LoadingState } from '@kit/ui';
 import { CAREFUL_PROMPT_TEXT, PLAIN_PROMPT_TEXT } from '../../../../src/ai/promptText';
 import type { EvalRow, QualityView } from '../../../../src/domain/api';
@@ -33,6 +34,25 @@ const REFUSED_MESSAGES = {
   'no-project': 'Pick a service project in Settings first. Day Zero checks nothing until a project is chosen.',
 } as const;
 type Refusal = keyof typeof REFUSED_MESSAGES;
+
+/** Shown on the disabled run buttons for a person who is not a Jira admin or project admin. */
+export const ADMIN_ONLY_RUN_MESSAGE = 'Only a Jira admin can run the quality check on this site. It uses about half of the daily AI limit.';
+
+/** A run button; for a non-admin it is disabled and wrapped so its tooltip still shows on hover and focus. */
+function RunButton({ adminOnly, children, ...props }: { adminOnly: boolean; children: ReactNode } & ComponentProps<typeof Button>) {
+  if (!adminOnly) return <Button {...props}>{children}</Button>;
+  return (
+    <Tooltip content={ADMIN_ONLY_RUN_MESSAGE}>
+      {(tooltipProps) => (
+        <span {...tooltipProps} tabIndex={0} aria-label={ADMIN_ONLY_RUN_MESSAGE} data-testid="dz-admin-only-run" style={{ display: 'inline-block' }}>
+          <Button {...props} isDisabled>
+            {children}
+          </Button>
+        </span>
+      )}
+    </Tooltip>
+  );
+}
 
 export interface QualityProps {
   /** Full text of the plain prompt. Defaults to the one the eval sends (WP5). */
@@ -221,6 +241,8 @@ export default function Quality(props: QualityProps = {}) {
 
   const running = jobId !== null;
   const { reference, site, baseline, careful } = view;
+  // Disabled unless the resolver says yes: a missing answer never unlocks the run.
+  const adminOnly = view.isAdmin !== true;
   const idleMessage = !view.canRerun
     ? site
       ? REFUSED_MESSAGES['already-today']
@@ -281,9 +303,9 @@ export default function Quality(props: QualityProps = {}) {
                   <td colSpan={COLUMNS.length} style={cellStyle}>
                     {progress ?? (
                       <div>
-                        <Button appearance="primary" isDisabled={starting || !view.canRerun} onClick={() => void startRun()}>
+                        <RunButton adminOnly={adminOnly} appearance="primary" isDisabled={starting || !view.canRerun} onClick={() => void startRun()}>
                           Run it on this site
-                        </Button>
+                        </RunButton>
                         <p style={mutedStyle}>Takes about 10 minutes and uses about half of today&apos;s AI limit.</p>
                         {idleMessage && !notice ? <p style={mutedStyle}>{idleMessage}</p> : null}
                       </div>
@@ -398,9 +420,9 @@ export default function Quality(props: QualityProps = {}) {
         <p style={{ margin: '0 0 8px' }}>Sample tickets were written with AI help.</p>
         {site ? (
           <div>
-            <Button isDisabled={starting || running || !view.canRerun} onClick={() => void startRun()}>
+            <RunButton adminOnly={adminOnly} isDisabled={starting || running || !view.canRerun} onClick={() => void startRun()}>
               Run again
-            </Button>
+            </RunButton>
             {idleMessage && !notice ? <p style={mutedStyle}>{idleMessage}</p> : null}
           </div>
         ) : null}

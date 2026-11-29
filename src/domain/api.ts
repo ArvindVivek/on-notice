@@ -57,6 +57,8 @@ export interface QualityView {
   labelsHash: string;
   promptHash: string;
   canRerun: boolean;
+  /** Jira admin or project admin; only they may start `rerunEval` (about half the daily AI limit). */
+  isAdmin: boolean;
   jobId?: string;
 }
 

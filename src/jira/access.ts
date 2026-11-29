@@ -6,6 +6,7 @@
  *   that returns issue keys, summaries or quotes from more than one request filters
  *   through it (CLAUDE.md gotcha). It throws on any Jira error so callers fail closed.
  * - `canAdministerDayZero`: Jira admin, or project admin on the configured project(s).
+ * - `canBrowseProject`: browse access to a project (the sweep needs it).
  */
 import { jira, jiraOk } from '../platform/jira';
 
@@ -48,7 +49,7 @@ export async function visibleIssueKeys(keys: readonly string[]): Promise<Set<str
   return visible;
 }
 
-type PermissionName = 'ADMINISTER' | 'ADMINISTER_PROJECTS';
+type PermissionName = 'ADMINISTER' | 'ADMINISTER_PROJECTS' | 'BROWSE_PROJECTS';
 
 /** One `mypermissions` read as the user. Any non-2xx answer or odd body means no. */
 async function hasPermission(permission: PermissionName, projectKey?: string): Promise<boolean> {
@@ -57,6 +58,16 @@ async function hasPermission(permission: PermissionName, projectKey?: string): P
   if (res.status < 200 || res.status > 299) return false;
   const perms = (res.json as { permissions?: Record<string, { havePermission?: boolean }> } | null)?.permissions;
   return perms?.[permission]?.havePermission === true;
+}
+
+/** True when the person can browse the project. Fails closed: any error means false. */
+export async function canBrowseProject(projectKey: string): Promise<boolean> {
+  try {
+    return await hasPermission('BROWSE_PROJECTS', projectKey);
+  } catch (err) {
+    console.error('day-zero: could not check project access', err instanceof Error ? err.message : String(err));
+    return false;
+  }
 }
 
 /**

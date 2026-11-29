@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import Quality from '../../static/home/src/pages/Quality';
+import Quality, { ADMIN_ONLY_RUN_MESSAGE } from '../../static/home/src/pages/Quality';
 import { CAREFUL_PROMPT_TEXT, PLAIN_PROMPT_TEXT } from '../../src/ai/promptText';
 import { setInvoke } from '../../static/shared/invoke';
 import type { EvalRow, QualityView } from '../../src/domain/api';
@@ -61,6 +61,7 @@ const view = (over: Partial<QualityView> = {}): QualityView => ({
   labelsHash: LABELS_HASH,
   promptHash: PROMPT_HASH,
   canRerun: true,
+  isAdmin: true,
   ...over,
 });
 
@@ -304,6 +305,24 @@ describe('Check quality: running it on this site', () => {
     render(<Quality />);
     expect(await screen.findByRole('button', { name: 'Run it on this site' })).toBeDisabled();
     expect(screen.getByText(/Pick a service project in Settings first/)).toBeInTheDocument();
+  });
+
+  it('disables both run buttons for a non-admin, with a tooltip saying why, and never starts a run', async () => {
+    const fn = mock({ getQuality: () => view({ isAdmin: false }) });
+    const user = userEvent.setup();
+    render(<Quality />);
+    expect(await screen.findByRole('button', { name: 'Run it on this site' })).toBeDisabled();
+    const wrapper = screen.getByTestId('dz-admin-only-run');
+    expect(wrapper).toHaveAttribute('aria-label', ADMIN_ONLY_RUN_MESSAGE);
+    await user.hover(wrapper);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(ADMIN_ONLY_RUN_MESSAGE);
+    expect(fn).not.toHaveBeenCalledWith('rerunEval', expect.anything());
+  });
+
+  it('disables Run again for a non-admin when the site has a row', async () => {
+    mock({ getQuality: () => view({ isAdmin: false, site: dayZeroRow() }) });
+    render(<Quality />);
+    expect(await screen.findByRole('button', { name: 'Run again' })).toBeDisabled();
   });
 
   it('logs and explains an invoke failure when starting', async () => {

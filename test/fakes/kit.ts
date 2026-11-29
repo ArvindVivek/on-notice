@@ -292,7 +292,7 @@ export function createFakeKit(opts: { sql?: FakeSql; jira?: FakeJira; now?: () =
         const enabled = (req.payload as { enabled?: unknown } | undefined)?.enabled;
         if (typeof enabled !== 'boolean') return { ok: false };
         // The real kit defaults to a site-admin check; the fake needs the app's isAdmin.
-        const allowed = options.isAdmin ? await options.isAdmin(req).catch(() => false) : false;
+        const allowed = options.isAdmin ? await Promise.resolve(options.isAdmin(req)).catch(() => false) : false;
         if (!allowed) return { ok: false };
         limitsInfo.aiOn = enabled;
         return { ok: true, aiOn: limitsInfo.aiOn };

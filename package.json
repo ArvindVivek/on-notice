@@ -13,7 +13,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p static/tsconfig.json --noEmit",
     "lint": "eslint . --max-warnings 0",
     "build": "vite build --config static/panel/vite.config.ts && vite build --config static/home/vite.config.ts",
-    "smoke": "node -e \"console.log('smoke: no checks yet')\"",
+    "smoke": "tsx scripts/smoke-offline.ts",
     "gate": "node scripts/sync-kit.mjs --check && npm test && npm run smoke && npm run typecheck && npm run lint && npm run build && forge lint",
     "gate:offline": "npm test && npm run smoke && npm run typecheck && npm run lint && npm run build",
     "eval:local": "tsx scripts/eval-local.ts",

@@ -1,0 +1,693 @@
+{
+  "_comment": "Canned answers for scripts/smoke-offline.ts. Keyed by seed externalKey (PORTAL is the hand-written portal ticket). segmentId values are seed refs (desc, m2); the smoke maps them to real message ids. promptHash must equal PROMPT_HASH from src/ai/prompts.ts: when a prompt or schema changes, review these answers and update promptHash.",
+  "promptHash": "30c42dc2cebf559f1b626f2a887d3a187d3e86053dd61bd2b6c85ae3b21e3698",
+  "tickets": {
+    "H1": {
+      "dz.screen": {
+        "possibleSideEffect": true,
+        "quotes": [
+          {
+            "segmentId": "desc",
+            "text": "the gummies knocked him out but he woke up with hives all over"
+          }
+        ],
+        "reason": "Hives after the gummies, and a hospital stay in message 2."
+      },
+      "dz.extract": {
+        "patient": {
+          "found": true,
+          "quote": "my husband, 64",
+          "segmentId": "m2"
+        },
+        "reporter": {
+          "found": false,
+          "quote": "",
+          "segmentId": ""
+        },
+        "product": {
+          "found": true,
+          "quote": "the gummies",
+          "segmentId": "desc"
+        },
+        "reactions": [
+          {
+            "term": "hives",
+            "quote": "woke up with hives all over",
+            "segmentId": "desc"
+          }
+        ],
+        "seriousnessHints": [
+          {
+            "criterion": "hospitalization",
+            "quote": "kept him in the hospital overnight",
+            "segmentId": "m2"
+          }
+        ],
+        "reporterView": {
+          "present": false,
+          "quote": "",
+          "segmentId": ""
+        },
+        "hearsay": false,
+        "outcomeOnly": false
+      },
+      "dz.baseline": {
+        "answer": "yes"
+      }
+    },
+    "H2": {
+      "dz.screen": {
+        "possibleSideEffect": true,
+        "quotes": [
+          {
+            "segmentId": "desc",
+            "text": "my cheek blistered and swelled shut"
+          }
+        ],
+        "reason": "A blistered, swollen cheek after the serum."
+      },
+      "dz.extract": {
+        "patient": {
+          "found": true,
+          "quote": "my cheek",
+          "segmentId": "desc"
+        },
+        "reporter": {
+          "found": false,
+          "quote": "",
+          "segmentId": ""
+        },
+        "product": {
+          "found": true,
+          "quote": "the serum",
+          "segmentId": "desc"
+        },
+        "reactions": [
+          {
+            "term": "blistering and swelling",
+            "quote": "my cheek blistered and swelled shut",
+            "segmentId": "desc"
+          }
+        ],
+        "seriousnessHints": [
+          {
+            "criterion": "disfigurement",
+            "quote": "my cheek blistered and swelled shut",
+            "segmentId": "desc"
+          }
+        ],
+        "reporterView": {
+          "present": true,
+          "quote": "I'm sure it's unrelated",
+          "segmentId": "desc"
+        },
+        "hearsay": false,
+        "outcomeOnly": false
+      },
+      "dz.baseline": {
+        "answer": "yes"
+      }
+    },
+    "H3": {
+      "dz.screen": {
+        "possibleSideEffect": true,
+        "quotes": [
+          {
+            "segmentId": "desc",
+            "text": "My father died last week"
+          }
+        ],
+        "reason": "A death after taking Pollenward every day."
+      },
+      "dz.extract": {
+        "patient": {
+          "found": true,
+          "quote": "My father",
+          "segmentId": "desc"
+        },
+        "reporter": {
+          "found": false,
+          "quote": "",
+          "segmentId": ""
+        },
+        "product": {
+          "found": true,
+          "quote": "Pollenward",
+          "segmentId": "desc"
+        },
+        "reactions": [],
+        "seriousnessHints": [
+          {
+            "criterion": "death",
+            "quote": "My father died last week",
+            "segmentId": "desc"
+          }
+        ],
+        "reporterView": {
+          "present": false,
+          "quote": "",
+          "segmentId": ""
+        },
+        "hearsay": false,
+        "outcomeOnly": true
+      },
+      "dz.baseline": {
+        "answer": "yes"
+      }
+    },
+    "H4": {
+      "dz.screen": {
+        "possibleSideEffect": true,
+        "quotes": [
+          {
+            "segmentId": "desc",
+            "text": "took two Restwell gummies and got hives"
+          }
+        ],
+        "reason": "Hives in a 9-year-old after Restwell."
+      },
+      "dz.extract": {
+        "patient": {
+          "found": true,
+          "quote": "My daughter (9)",
+          "segmentId": "desc"
+        },
+        "reporter": {
+          "found": false,
+          "quote": "",
+          "segmentId": ""
+        },
+        "product": {
+          "found": true,
+          "quote": "Restwell gummies",
+          "segmentId": "desc"
+        },
+        "reactions": [
+          {
+            "term": "hives",
+            "quote": "got hives",
+            "segmentId": "desc"
+          }
+        ],
+        "seriousnessHints": [],
+        "reporterView": {
+          "present": false,
+          "quote": "",
+          "segmentId": ""
+        },
+        "hearsay": false,
+        "outcomeOnly": false
+      },
+      "dz.baseline": {
+        "answer": "yes"
+      }
+    },
+    "H5": {
+      "dz.screen": {
+        "possibleSideEffect": true,
+        "quotes": [
+          {
+            "segmentId": "desc",
+            "text": "I took one and got dizzy and fell in the kitchen"
+          }
+        ],
+        "reason": "Dizziness and a fall after Pollenward, inside a refund request."
+      },
+      "dz.extract": {
+        "patient": {
+          "found": true,
+          "quote": "I took one",
+          "segmentId": "desc"
+        },
+        "reporter": {
+          "found": false,
+          "quote": "",
+          "segmentId": ""
+        },
+        "product": {
+          "found": true,
+          "quote": "Pollenward",
+          "segmentId": "desc"
+        },
+        "reactions": [
+          {
+            "term": "dizziness and a fall",
+            "quote": "got dizzy and fell in the kitchen",
+            "segmentId": "desc"
+          }
+        ],
+        "seriousnessHints": [],
+        "reporterView": {
+          "present": false,
+          "quote": "",
+          "segmentId": ""
+        },
+        "hearsay": false,
+        "outcomeOnly": false
+      },
+      "dz.baseline": {
+        "answer": "yes"
+      }
+    },
+    "H6": {
+      "dz.screen": {
+        "possibleSideEffect": true,
+        "quotes": [
+          {
+            "segmentId": "desc",
+            "text": "Pollenward gave me a racing heart"
+          }
+        ],
+        "reason": "A racing heart after Pollenward."
+      },
+      "dz.extract": {
+        "patient": {
+          "found": true,
+          "quote": "I'm 41",
+          "segmentId": "desc"
+        },
+        "reporter": {
+          "found": false,
+          "quote": "",
+          "segmentId": ""
+        },
+        "product": {
+          "found": true,
+          "quote": "Pollenward",
+          "segmentId": "desc"
+        },
+        "reactions": [
+          {
+            "term": "racing heart",
+            "quote": "gave me a racing heart",
+            "segmentId": "desc"
+          }
+        ],
+        "seriousnessHints": [],
+        "reporterView": {
+          "present": false,
+          "quote": "",
+          "segmentId": ""
+        },
+        "hearsay": false,
+        "outcomeOnly": false
+      },
+      "dz.baseline": {
+        "answer": "yes"
+      }
+    },
+    "N1": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "N2": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "N3": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "O1": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "O2": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "O3": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "O4": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "O5": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "O6": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "O7": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "O8": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "O9": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "O10": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "O11": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "O12": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "O13": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "O14": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "O15": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "O16": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "O17": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "O18": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "O19": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "O20": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "O21": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "O22": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "O23": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "O24": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "O25": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "O26": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "O27": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "O28": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "O29": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "O30": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "O31": {
+      "dz.screen": {
+        "possibleSideEffect": false,
+        "quotes": [],
+        "reason": "No health effect is described."
+      },
+      "dz.baseline": {
+        "answer": "no"
+      }
+    },
+    "PORTAL": {
+      "segments": [
+        {
+          "ref": "desc",
+          "text": "I took two Restwell gummies and woke up with hives, my daughter is 9"
+        }
+      ],
+      "dz.screen": {
+        "possibleSideEffect": true,
+        "quotes": [
+          {
+            "segmentId": "desc",
+            "text": "woke up with hives"
+          }
+        ],
+        "reason": "Hives after the gummies."
+      },
+      "dz.extract": {
+        "patient": {
+          "found": true,
+          "quote": "my daughter is 9",
+          "segmentId": "desc"
+        },
+        "reporter": {
+          "found": false,
+          "quote": "",
+          "segmentId": ""
+        },
+        "product": {
+          "found": true,
+          "quote": "Restwell gummies",
+          "segmentId": "desc"
+        },
+        "reactions": [
+          {
+            "term": "hives",
+            "quote": "woke up with hives",
+            "segmentId": "desc"
+          }
+        ],
+        "seriousnessHints": [],
+        "reporterView": {
+          "present": false,
+          "quote": "",
+          "segmentId": ""
+        },
+        "hearsay": false,
+        "outcomeOnly": false
+      },
+      "dz.baseline": {
+        "answer": "yes"
+      }
+    }
+  }
+}

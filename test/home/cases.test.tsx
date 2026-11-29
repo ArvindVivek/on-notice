@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { DAY_ZERO_LINE } from '../../src/brand';
 import type { CaseRow } from '../../src/domain/api';
 import Cases, { daysInReviewText, daysLeftText, dueText, longDate, sortByDue } from '../../static/home/src/pages/Cases';
 import { setInvoke } from '../../static/shared/invoke';
@@ -118,6 +119,9 @@ describe('Cases page', () => {
     expect(bodyRows[1]).toHaveTextContent('5 business days left');
     expect(bodyRows[1]).toHaveTextContent('Demo timeline');
     expect(screen.getByRole('link', { name: 'SUP-1' })).toHaveAttribute('href', '/browse/SUP-1');
+    // The "Day zero" column is explained in view, in plain words, with the table.
+    expect(within(table).getByRole('columnheader', { name: 'Day zero' })).toBeInTheDocument();
+    expect(within(table).getByTestId('dz-day-zero-note')).toHaveTextContent(DAY_ZERO_LINE);
   });
 
   it('asks for the picked filter', async () => {

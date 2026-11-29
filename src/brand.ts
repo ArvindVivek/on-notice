@@ -31,6 +31,12 @@ export const BRAND = {
 export const LIMITS_LINE =
   `Triage aid, not a validated system of record. Sample data is made up. A person confirms every case. ${BRAND.name} never files a report.`;
 
+/**
+ * "Day zero" in plain words. The term stays (see the note at the top), so every screen that
+ * uses it shows this sentence in view with it: the panel's clock block and the Cases table.
+ */
+export const DAY_ZERO_LINE = 'Day zero is the day your company received the report. The legal clock starts then, even if nobody had read it yet.';
+
 /** The name with its line, for any place the name would otherwise stand alone. */
 export const BRAND_LINE = `${BRAND.name}: ${BRAND.tagline}`;
 

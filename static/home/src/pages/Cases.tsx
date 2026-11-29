@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Button from '@atlaskit/button/new';
 import Lozenge from '@atlaskit/lozenge';
 import { EmptyState, ErrorState, LoadingState } from '@kit/ui';
+import { DAY_ZERO_LINE } from '../../../../src/brand';
 import type { CaseRow, CaseStatus, HomeApi } from '../../../../src/domain/api';
 import { formatLongDate } from '../../../../src/domain/clock';
 import { api } from '../api';
@@ -111,6 +112,19 @@ export function CaseTable({ rows }: { rows: readonly CaseRow[] }) {
   const sorted = sortByDue(rows);
   return (
     <table style={{ width: '100%', borderCollapse: 'collapse' }} data-testid="dz-cases-table">
+      {/* The "Day zero" column uses the drug-safety term, so the table explains it in view, under the rows. */}
+      <caption
+        data-testid="dz-day-zero-note"
+        style={{
+          captionSide: 'bottom',
+          padding: '8px 12px 0',
+          textAlign: 'left',
+          font: 'var(--ds-font-body-small, normal 400 12px/16px sans-serif)',
+          color: 'var(--ds-text-subtle, #505258)',
+        }}
+      >
+        {DAY_ZERO_LINE}
+      </caption>
       <thead>
         <tr style={{ borderBottom: '2px solid var(--ds-border, #DCDFE4)' }}>
           {['Request', 'Product', 'Status', 'Day zero', 'Due', 'Days left', 'Days in review'].map((h) => (

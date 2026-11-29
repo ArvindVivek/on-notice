@@ -31,6 +31,14 @@ export async function setCheckedAt(issueKey: string, at: string = nowIso()): Pro
 }
 
 /**
+ * Writes the sample timeline (seeder only). Offsets are signed business days from the
+ * day the request is read: `{ desc: -14, m2: -13 }` means 14 and 13 business days ago.
+ */
+export async function setDemoTimeline(issueKey: string, offsets: Record<string, number>): Promise<void> {
+  await jiraOk({ as: 'app', method: 'PUT', path: propertyPath(issueKey, DEMO_TIMELINE_PROPERTY), body: offsets });
+}
+
+/**
  * The sample timeline offsets, for example `{ desc: -14, m2: -13 }`, or null when the
  * property is missing or holds no usable entry. Entries that are not whole numbers are
  * dropped, because addBusinessDays only takes whole days.

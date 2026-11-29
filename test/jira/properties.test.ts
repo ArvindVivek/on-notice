@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { getDemoTimeline, setCaseProperty, setCheckedAt } from '../../src/jira/properties';
+import { getDemoTimeline, setCaseProperty, setCheckedAt, setDemoTimeline } from '../../src/jira/properties';
 import { setupFakes, type Fakes } from '../fakes';
 import type { FakeIssue } from '../fakes/jira';
 import timelineFixture from './fixtures/demo-timeline-property.json';
@@ -29,6 +29,14 @@ describe('setCheckedAt', () => {
   it('writes the screen time, defaulting to now', async () => {
     await setCheckedAt('SUP-1');
     expect(issue.properties['dayzero.checkedAt']).toBe('2026-12-17T15:00:00.000Z');
+  });
+});
+
+describe('setDemoTimeline', () => {
+  it('writes signed offsets that getDemoTimeline reads back', async () => {
+    await setDemoTimeline('SUP-1', { desc: -14, m2: -13 });
+    expect(f.jira.calls.at(-1)).toMatchObject({ as: 'app', method: 'PUT', path: '/rest/api/3/issue/SUP-1/properties/dayzero.demoTimeline' });
+    expect(await getDemoTimeline('SUP-1')).toEqual({ desc: -14, m2: -13 });
   });
 });
 

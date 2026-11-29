@@ -14,6 +14,8 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@atlaskit/css-reset';
 import reference from '../../../../eval/reference-result.json';
+import { productShown } from '../../../../src/ai/aliases';
+import { SAMPLE_PRODUCTS } from '../../../../src/config';
 import type { CaseRow, EvalRow, HomeApi, PanelView, QualityView } from '../../../../src/domain/api';
 import type { JobStatus } from '../../../../src/kit/types';
 import { configureBridge } from '../../../panel/src/dev/bridgeMock';
@@ -27,9 +29,17 @@ type SettingsAnswer = Awaited<ReturnType<HomeApi['getSettings']>>;
 
 // ---------------------------------------------------------------- made-up answers
 
+/** The sample site's own product list, so the lists here name products the way a seeded site does. */
+const PRODUCTS = SAMPLE_PRODUCTS.map((p) => ({ name: p.name, nicknames: [...p.nicknames] }));
+
+/** The resolver's own step (`toCaseRow`): the customer's words become the product's name from Settings. */
+function named(row: CaseRow): CaseRow {
+  return { ...row, ...productShown(row.product, PRODUCTS) };
+}
+
 function rowOf(view: PanelView): CaseRow {
   if (!view.caseRow) throw new Error('The home harness lists only requests that have a case.');
-  return view.caseRow;
+  return named(view.caseRow);
 }
 
 /** In the order a store would return them, not the order the page shows them. */
@@ -49,10 +59,11 @@ const CONFIRMED_ROW: CaseRow = {
   demoTimeline: false,
 };
 
-const CLOSED_ROW: CaseRow = {
+/** Its product is on no list, so the "All" list shows how a phrase with no match reads. */
+const CLOSED_ROW: CaseRow = named({
   issueKey: 'SUP-127',
   summary: 'Same rash question as last week',
-  product: 'the serum',
+  product: 'the face cream',
   status: 'not-a-case',
   dayZero: null,
   due: null,
@@ -60,7 +71,7 @@ const CLOSED_ROW: CaseRow = {
   daysLeft: null,
   daysInReview: 0,
   demoTimeline: false,
-};
+});
 
 const CASES: Record<Parameters<HomeApi['listCases']>[0]['filter'], CaseRow[]> = {
   open: OPEN_ROWS,
@@ -92,11 +103,7 @@ const SETTINGS: SettingsAnswer = {
   mode: 'us-consumer',
   productType: 'supplement',
   timeZone: 'America/New_York',
-  products: [
-    { name: 'Restwell Sleep Gummies', nicknames: ['the gummies', 'sleep gummies'] },
-    { name: 'Pollenward', nicknames: ['allergy pills'] },
-    { name: 'Clearwell Night Serum', nicknames: ['the serum'] },
-  ],
+  products: PRODUCTS,
   sampleDates: 'shifted',
   sampleCount: 40,
   canEdit: true,
@@ -148,7 +155,7 @@ const SCENES: Record<string, Scene> = {
   'sweep-error': { tab: 'sweep', answers: { getSettings: () => 'fail' } },
   'sweep-no-project': { tab: 'sweep', answers: { getSettings: () => ({ ...SETTINGS, projectKey: null }), startSweep: () => ({ refused: 'no-project' }) } },
   'sweep-refused': { tab: 'sweep', answers: { startSweep: () => ({ refused: 'hourly-limit' }) } },
-  'sweep-queueing': { tab: 'sweep', job: { status: 'running', step: 2, total: 2, message: 'Queuing checks: 20 of 40' } },
+  'sweep-queueing': { tab: 'sweep', job: { status: 'running', step: 2, total: 2, message: 'Starting the checks: 20 of 40 requests' } },
   'sweep-starting': { tab: 'sweep', answers: { sweepResult: () => 'never' } },
   'sweep-checking': {
     tab: 'sweep',

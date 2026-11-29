@@ -7,21 +7,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Button from '@atlaskit/button/new';
 import { DAY_ZERO_LINE } from '../../../../src/brand';
-import type { CaseRow, CaseStatus, HomeApi } from '../../../../src/domain/api';
+import type { CaseRow, CaseStatus } from '../../../../src/domain/api';
 import { formatLongDate } from '../../../../src/domain/clock';
 import { api } from '../api';
 import { CasesTableSkeleton } from '../components/Skeletons';
 import { Failed, Quiet } from '../components/States';
 import { useOpenTab } from '../nav';
-
-type Filter = Parameters<HomeApi['listCases']>[0]['filter'];
-
-const FILTERS: { id: Filter; label: string }[] = [
-  { id: 'open', label: 'Open' },
-  { id: 'confirmed', label: 'Confirmed' },
-  { id: 'not-a-case', label: 'Closed as not a case' },
-  { id: 'all', label: 'All' },
-];
+import { CASE_FILTERS, CASES_SUB, CASES_TITLE, type CaseFilter as Filter } from '../pageText';
 
 /** What a person reads on the status pill. On Notice never says a request is a case; a person does. */
 const STATUS_LABEL: Record<CaseStatus, string> = {
@@ -175,6 +167,26 @@ export function DueSummary({ rows }: { rows: readonly CaseRow[] }) {
 
 const COLUMNS = ['Request', 'Product', 'Status', 'Day zero', 'Due', 'Days left', 'Days in review'];
 
+/** Under a customer's own words when they match no product on the Settings list. */
+export const NOT_ON_LIST = 'Not on your product list';
+
+/**
+ * One clean name per product. The resolver has already turned the customer's words ("the
+ * gummies") into the product's name from Settings; when nothing on the list matches, the words
+ * are shown as a quote and marked, so a raw phrase never reads like a product name.
+ */
+function ProductCell({ row }: { row: CaseRow }) {
+  if (!row.product) return <td className="dz-cell-quiet">Not found yet</td>;
+  if (row.productMatched === false) {
+    return (
+      <td data-product="unmatched">
+        &ldquo;{row.product}&rdquo; <span className="dz-if">{NOT_ON_LIST}</span>
+      </td>
+    );
+  }
+  return <td>{row.product}</td>;
+}
+
 export function CaseTable({ rows }: { rows: readonly CaseRow[] }) {
   const sorted = sortByDue(rows);
   return (
@@ -210,7 +222,7 @@ export function CaseTable({ rows }: { rows: readonly CaseRow[] }) {
                     ) : null}
                   </div>
                 </td>
-                <td className={row.product ? undefined : 'dz-cell-quiet'}>{row.product ?? 'Not found yet'}</td>
+                <ProductCell row={row} />
                 <td>
                   <span className="dz-pill" data-tone={STATUS_TONE[row.status]}>
                     {STATUS_LABEL[row.status]}
@@ -298,13 +310,11 @@ export default function Cases() {
     <>
       <div className="dz-page-head">
         <div>
-          <h2 className="dz-page-title">Flagged requests</h2>
-          <p className="dz-page-sub">
-            Every request On Notice flagged as a possible side effect, soonest deadline first. A person decides on each one.
-          </p>
+          <h2 className="dz-page-title">{CASES_TITLE}</h2>
+          <p className="dz-page-sub">{CASES_SUB}</p>
         </div>
         <div className="dz-seg" role="group" aria-label="Filter cases">
-          {FILTERS.map((f) => (
+          {CASE_FILTERS.map((f) => (
             <button key={f.id} type="button" aria-pressed={f.id === filter} onClick={() => setFilter(f.id)}>
               {f.label}
             </button>

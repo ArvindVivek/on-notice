@@ -5,7 +5,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { DAY_ZERO_LINE } from '../../src/brand';
 import type { CaseRow } from '../../src/domain/api';
-import Cases, { DueSummary, daysInReviewText, daysLeftText, dueSoonest, dueText, longDate, sortByDue } from '../../static/home/src/pages/Cases';
+import Cases, { DueSummary, NOT_ON_LIST, daysInReviewText, daysLeftText, dueSoonest, dueText, longDate, sortByDue } from '../../static/home/src/pages/Cases';
 import { NavContext } from '../../static/home/src/nav';
 import { fakeBridge } from '../../src/kit/testing';
 
@@ -147,6 +147,23 @@ describe('Cases page', () => {
     expect(document.querySelector('[data-layout="table"]')).toBeNull();
   });
 
+  it('holds every part of the Open list in its skeleton: the three numbers above the table, then the table', async () => {
+    // The parts whose place static/home/scripts/skeletons.mjs measures on the built page.
+    const parts = ['.dz-page-head > *', '.dz-summary', '.dz-stat', '.dz-stat > *', '.dz-table-wrap'];
+    const count = () => Object.fromEntries(parts.map((p) => [p, document.querySelectorAll(p).length]));
+    let release: (rows: CaseRow[]) => void = () => undefined;
+    fakeBridge.setInvoke(() => new Promise((resolve) => (release = resolve as typeof release)));
+    render(<Cases />);
+    const skeleton = document.querySelector('[data-layout="table"]') as HTMLElement;
+    const whileLoading = count();
+    expect(whileLoading['.dz-stat']).toBe(3);
+    // Its words are there for their size only: nothing to read or to find.
+    expect(skeleton.textContent).toBe('');
+    release([row()]);
+    await screen.findByTestId('dz-cases-table');
+    expect(count()).toEqual(whileLoading);
+  });
+
   it('lists the cases past due first, with computed text, the demo badge and an issue link', async () => {
     const invokeMock = vi.fn(async () => [
       row({ issueKey: 'SUP-2', summary: 'Second', due: '2026-12-30', demoTimeline: true }),
@@ -176,6 +193,25 @@ describe('Cases page', () => {
     // The "Day zero" column is explained in view, in plain words, with the table.
     expect(within(table).getByRole('columnheader', { name: 'Day zero' })).toBeInTheDocument();
     expect(within(table).getByTestId('dz-day-zero-note')).toHaveTextContent(DAY_ZERO_LINE);
+  });
+
+  it('shows a product name, the customer words marked when they match no product, or that none was found', async () => {
+    fakeBridge.setInvoke(async () => [
+      row({ issueKey: 'SUP-1', product: 'Restwell Sleep Gummies', productMatched: true }),
+      row({ issueKey: 'SUP-2', product: 'the face cream', productMatched: false }),
+      row({ issueKey: 'SUP-3', product: null }),
+      // No product list in Settings: the words are all there is, and nothing is marked.
+      row({ issueKey: 'SUP-4', product: 'the gummies' }),
+    ]);
+    render(<Cases />);
+    const table = await screen.findByTestId('dz-cases-table');
+    const cell = (key: string) => within(within(table).getByRole('link', { name: key }).closest('tr') as HTMLElement).getAllByRole('cell')[1] as HTMLElement;
+    expect(cell('SUP-1').textContent).toBe('Restwell Sleep Gummies');
+    expect(cell('SUP-2')).toHaveTextContent('“the face cream”');
+    expect(within(cell('SUP-2')).getByText(NOT_ON_LIST)).toBeInTheDocument();
+    expect(cell('SUP-3').textContent).toBe('Not found yet');
+    expect(cell('SUP-4').textContent).toBe('the gummies');
+    expect(within(table).getAllByText(NOT_ON_LIST)).toHaveLength(1);
   });
 
   it('asks for the picked filter', async () => {

@@ -8,8 +8,8 @@ shared kit runtime nor a live Atlassian site. The repo is local only (no remote,
 `npm run gate:offline` (sync-kit check, test, smoke, typecheck, lint, build) after the home page
 polish and the Sweep result fix, on `/opt/homebrew/bin/node` (Sat, Nov 28, 2026). Exit code 0.
 
-- Kit: "The vendored kit ... is clean" (`src/kit/KIT_VERSION` is `v0.1.0`)
-- Tests: 859 passed, 8 skipped (867); files 60 passed, 1 skipped (61), and 61 test files are on
+- Kit: "The vendored kit ... is clean" (`src/kit/KIT_VERSION` is `v0.1.1`; see "Kit v0.1.1 sync")
+- Tests: 862 passed, 8 skipped (870); files 61 passed, 1 skipped (62), and 62 test files are on
   disk. The skipped file is the live check (`test/live/kitLive.test.ts`, needs `DZ_LIVE_CHECK=1`).
 - Smoke: "smoke: 10/10 checks ok" (acceptance checks 1 to 6 and 8 to 11). Check 1 now reads
   `sweepResult` once before the queue drains (`pending > 0`) and once after (`pending == 0`).
@@ -296,6 +296,36 @@ What changed:
 
 Spend: about $0.10 in total for this fix (seven tuning runs at about $0.013 to $0.015 each, plus two per-ticket
 runs).
+
+## Kit v0.1.1 sync (Sat, Nov 28, 2026)
+
+`src/kit/` is at `v0.1.1` (kit commit d6faeef), nothing edited. Gate numbers: tests 862 passed,
+8 skipped (870); 61 files passed, 1 skipped (62), and 62 test files are on disk (was 859 and
+61: one new file, `test/resolvers/kitAccess.test.ts`; the unwrap and icon-lint tests went away
+with the code they pinned, one `cjsInterop` test came in). Smoke 10/10, typecheck, lint 0 and
+build clean. Run on a machine at a load of 50 to 130, where the default 5 s test timeout made
+two or three Settings and shell tests flake (they pass alone); the final count was taken with
+`vitest run --maxWorkers=2 --testTimeout=60000`.
+
+- **Sync fallout:** `isAdmin` may now return a plain boolean, so `test/fakes/kit.ts` wraps it in
+  `Promise.resolve` before `.catch`.
+- **Adopted, and deleted:** the kit bridge fake (`setInvoke`, `router`, `requestJira`) replaces
+  the app's `customInvoke` override and wrapper fake (`test/fakes/forgeBridge.ts` is now one
+  line; `static/shared/invoke.ts` is a plain `invoke`). `kitUiVitePreset({ cjsInterop: true })`
+  replaces the icon unwrap and its lint rule; the production build rendered Settings and Quality
+  with plain default icon imports (home screens exit 0). `stateFor` now limits what the browser
+  sees of `dz.screen` and `dz.extract` job state to the outcome.
+- **Not applicable:** `runInJob`/`DEFAULT_TEST_JOB` (no deep import or local copy in the app),
+  `getInstallId` (the app never reads the install id).
+- **Kept, read against the code but not tried on screen:** `AppShell compact` (16px heading;
+  the panel's small-font name row is pinned by `test/panel/states.test.tsx` and sits in the
+  panel's own padding), `ErrorState align="left"` (one title; the panel says two short parts),
+  `LimitsLine atLimit="line"` (`UsageLine` also uses the Jira profile time zone and says "less
+  than 1%"). Revisit if the panel frame is ever simplified.
+- **Screens:** all home and panel screenshots retaken on the production build (exit 0); six PNGs
+  changed (animation frames). Opened Cases (light), Sweep (dark), Settings (light) and the panel
+  H1 (dark): compact title, icons, and the usage line show correctly. The other theme of each
+  was retaken but not opened.
 
 ## Kit v0.1.0 sync (Sat, Nov 28, 2026)
 

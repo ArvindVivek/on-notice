@@ -69,6 +69,25 @@ describe('Settings page', () => {
     expect(screen.queryByLabelText('Service project')).toBeNull();
   });
 
+  it('holds every part of the page in its skeleton: three cards, their fields and buttons, and Advanced', async () => {
+    // The parts whose place and size static/home/scripts/skeletons.mjs measures on the built page.
+    const parts = ['.dz-settings > *', '.dz-form > *', '.dz-field > *', '.dz-form-row > *', '.dz-switch > *', '.dz-sent > *', '.dz-save-row > *', '.dz-buttons > *', '.dz-toggle'];
+    const count = () => Object.fromEntries(parts.map((p) => [p, document.querySelectorAll(p).length]));
+    let release: (v: unknown) => void = () => undefined;
+    mock({ getSettings: () => new Promise((r) => (release = r)) });
+    render(<Settings />);
+    const skeleton = document.querySelector('[data-layout="detail"]') as HTMLElement;
+    const whileLoading = count();
+    expect(whileLoading['.dz-settings > *']).toBe(4);
+    // Its words are there for their size only: nothing to read, to find or to tab to.
+    expect(skeleton.textContent).toBe('');
+    expect(skeleton.querySelectorAll('button:not([disabled]), input, select, textarea, a[href]')).toHaveLength(0);
+    release({ ...SAVED, sampleCount: 40, canEdit: true });
+    await screen.findByLabelText('Service project');
+    expect(document.querySelector('[data-layout="detail"]')).toBeNull();
+    expect(count()).toEqual(whileLoading);
+  });
+
   it('shows a themed error, logs the raw one, and retries', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     let fail = true;

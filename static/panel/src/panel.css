@@ -1,0 +1,999 @@
+/*
+ * The issue panel's layout and color use. Neutral colors are Atlaskit tokens (--ds-*), so they
+ * follow Jira's light and dark setting; the fallbacks are the light values. The teal accent and
+ * the four detail colors are the --dz-* properties from static/home/src/theme.ts. No other raw
+ * color lives here: tints are mixed from those tokens.
+ */
+
+.dz-panel {
+  --dz-text: var(--ds-text, #292a2e);
+  --dz-subtle: var(--ds-text-subtle, #505258);
+  --dz-surface: var(--ds-surface, #ffffff);
+  --dz-raised: var(--ds-surface-raised, #ffffff);
+  --dz-sunken: var(--ds-surface-sunken, #f8f8f8);
+  --dz-line: var(--ds-border, #0b120e24);
+  --dz-neutral: var(--ds-background-neutral, #0515240f);
+  --dz-danger: var(--ds-text-danger, #ae2e24);
+  --dz-danger-bg: var(--ds-background-danger, #ffeceb);
+  --dz-warning: var(--ds-text-warning, #9e4c00);
+  --dz-warning-bg: var(--ds-background-warning, #fff5db);
+  --dz-success: var(--ds-text-success, #4c6b1f);
+  --dz-focus: var(--ds-border-focused, #4688ec);
+  /* The accent as text: mixed toward the text color so it stays readable on a tint. */
+  --dz-accent-text: color-mix(in srgb, var(--dz-accent) 82%, var(--dz-text));
+  --dz-accent-tint: color-mix(in srgb, var(--dz-accent) 10%, transparent);
+  --dz-accent-line: color-mix(in srgb, var(--dz-accent) 55%, transparent);
+  --dz-font-stack: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Ubuntu, 'Helvetica Neue', sans-serif;
+  --dz-font-body: var(--ds-font-body, normal 400 14px/20px var(--dz-font-stack));
+  --dz-font-small: var(--ds-font-body-small, normal 400 12px/16px var(--dz-font-stack));
+  --dz-font-h-medium: var(--ds-font-heading-medium, normal 653 20px/24px var(--dz-font-stack));
+  --dz-font-h-small: var(--ds-font-heading-small, normal 653 16px/20px var(--dz-font-stack));
+  --dz-font-h-xsmall: var(--ds-font-heading-xsmall, normal 653 14px/20px var(--dz-font-stack));
+  --dz-radius: var(--ds-radius-large, 8px);
+  color: var(--dz-text);
+}
+
+/* Clears the browser and css-reset spacing. `:where` keeps this as weak as one class, so any rule below can set its own. */
+.dz-panel :where(p, h2, h3, dl, dt, dd, ol, ul, li, fieldset) {
+  margin: 0;
+  padding: 0;
+}
+
+.dz-panel :where(fieldset) {
+  border: 0;
+  min-width: 0;
+}
+
+.dz-panel :where(ol, ul) {
+  list-style: none;
+}
+
+.dz-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.dz-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- small pieces */
+
+.dz-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  /* As tall as the "i" button, so a label with one lines up with a label without. */
+  min-height: 20px;
+  font: var(--dz-font-small);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dz-subtle);
+}
+
+.dz-info,
+.dz-link {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 3px;
+}
+
+.dz-info {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  color: var(--dz-subtle);
+}
+
+.dz-info:hover {
+  color: var(--dz-text);
+  background: var(--dz-neutral);
+}
+
+/* Links speak in Day Zero's teal, so Atlaskit blue is left for the one primary button. */
+.dz-link {
+  color: var(--dz-accent-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 2px;
+}
+
+.dz-link:hover {
+  text-decoration-color: currentColor;
+}
+
+.dz-link:disabled {
+  cursor: default;
+  text-decoration: none;
+}
+
+/* A quiet link sits in a line of small gray text and takes its color. */
+.dz-link[data-quiet] {
+  color: inherit;
+  font-weight: 600;
+}
+
+.dz-inline-quote {
+  font-weight: 600;
+  color: var(--dz-text);
+}
+
+.dz-info:focus-visible,
+.dz-link:focus-visible,
+.dz-focusable:focus-visible {
+  outline: 2px solid var(--dz-focus);
+  outline-offset: 2px;
+}
+
+.dz-wait {
+  display: inline-block;
+  width: 6em;
+  height: 0.8em;
+  border-radius: 3px;
+  background: var(--ds-skeleton, #0515240f);
+  vertical-align: baseline;
+}
+
+.dz-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 4px;
+  font: var(--dz-font-small);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.dz-pill[data-tone='accent'] {
+  background: var(--dz-accent-tint);
+  color: var(--dz-accent-text);
+  box-shadow: inset 0 0 0 1px var(--dz-accent-line);
+}
+
+.dz-pill[data-tone='success'] {
+  background: var(--ds-background-success, #efffd6);
+  color: var(--dz-success);
+}
+
+.dz-pill[data-tone='neutral'] {
+  background: var(--dz-neutral);
+  color: var(--dz-subtle);
+}
+
+.dz-alert {
+  font: var(--dz-font-small);
+  color: var(--dz-danger);
+}
+
+.dz-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: var(--dz-font-small);
+  color: var(--dz-success);
+}
+
+/* ---------------------------------------------------------------- the clock block */
+
+.dz-clock {
+  border: 1px solid var(--dz-line);
+  border-radius: var(--dz-radius);
+  background: var(--dz-raised);
+  overflow: hidden;
+}
+
+.dz-clock-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--dz-line);
+  background: var(--dz-sunken);
+}
+
+.dz-clock-status p {
+  color: var(--dz-subtle);
+}
+
+.dz-urgent {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--dz-line);
+  background: var(--dz-danger-bg);
+  color: var(--dz-danger);
+  font-weight: 600;
+}
+
+.dz-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.dz-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px 16px;
+}
+
+.dz-stat + .dz-stat {
+  border-left: 1px solid var(--dz-line);
+}
+
+.dz-stat[data-wide] {
+  grid-column: span 2;
+}
+
+.dz-stat-value {
+  font: var(--dz-font-h-medium);
+  color: var(--dz-text);
+  /* "Past due by 2 business days" takes two lines; this keeps them about the same length. */
+  text-wrap: balance;
+}
+
+.dz-stat-value[data-tone='accent'] {
+  color: var(--dz-accent-text);
+}
+
+.dz-stat-value[data-tone='danger'] {
+  color: var(--dz-danger);
+}
+
+.dz-stat-value[data-tone='quiet'] {
+  color: var(--dz-subtle);
+}
+
+.dz-stat-sub {
+  font: var(--dz-font-small);
+  color: var(--dz-subtle);
+}
+
+.dz-meter {
+  height: 4px;
+  margin: 6px 0;
+  border-radius: 2px;
+  background: var(--dz-neutral);
+  overflow: hidden;
+}
+
+.dz-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--dz-accent);
+}
+
+.dz-meter[data-tone='danger'] > span {
+  background: var(--ds-icon-danger, #c9372c);
+}
+
+.dz-demo {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--dz-line);
+  background: var(--dz-warning-bg);
+  color: var(--dz-warning);
+  font: var(--dz-font-small);
+}
+
+.dz-demo strong {
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------------------- sections */
+
+.dz-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.dz-section-title {
+  font: var(--dz-font-h-small);
+  color: var(--dz-text);
+}
+
+.dz-messages .dz-section-title,
+.dz-dialog .dz-section-title {
+  font: var(--dz-font-h-xsmall);
+}
+
+.dz-section-hint {
+  margin-top: 2px;
+  font: var(--dz-font-small);
+  color: var(--dz-subtle);
+}
+
+.dz-rule {
+  padding-top: 20px;
+  border-top: 1px solid var(--dz-line);
+}
+
+/* ---------------------------------------------------------------- the four detail cards */
+
+.dz-details {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.dz-detail,
+.dz-hl,
+.dz-chip {
+  --d-fg: var(--dz-text);
+  --d-bg: var(--dz-neutral);
+}
+
+[data-detail='patient'],
+[data-kind='patient'] {
+  --d-fg: var(--dz-patient-fg);
+  --d-bg: var(--dz-patient-bg);
+}
+
+[data-detail='reporter'],
+[data-kind='reporter'] {
+  --d-fg: var(--dz-reporter-fg);
+  --d-bg: var(--dz-reporter-bg);
+}
+
+[data-detail='reaction'],
+[data-kind='reaction'] {
+  --d-fg: var(--dz-reaction-fg);
+  --d-bg: var(--dz-reaction-bg);
+}
+
+[data-detail='product'],
+[data-kind='product'] {
+  --d-fg: var(--dz-product-fg);
+  --d-bg: var(--dz-product-bg);
+}
+
+[data-kind='view'] {
+  --d-fg: var(--dz-text);
+  --d-bg: var(--ds-background-accent-gray-subtler, #dddee1);
+}
+
+.dz-detail {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 132px;
+  padding: 15px 12px 12px;
+  border: 1px solid var(--dz-line);
+  border-radius: var(--dz-radius);
+  background: var(--dz-raised);
+  overflow: hidden;
+}
+
+/* The color bar: solid when the detail is found (and while a check runs), dashed while it is still open. */
+.dz-detail::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--d-fg);
+}
+
+.dz-detail[data-state='not-found-yet']::before {
+  background: repeating-linear-gradient(90deg, var(--d-fg) 0 6px, transparent 6px 10px);
+}
+
+.dz-detail[data-state='confirmed-missing']::before {
+  opacity: 0.45;
+}
+
+.dz-detail-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: var(--dz-font-small);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--d-fg);
+}
+
+.dz-quote {
+  font: var(--dz-font-body);
+  font-size: 15px;
+  line-height: 26px;
+  font-weight: 600;
+}
+
+.dz-hl {
+  padding: 3px 5px;
+  border-radius: 4px;
+  background: var(--d-bg);
+  color: var(--d-fg);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.dz-detail-text {
+  font-weight: 600;
+  color: var(--dz-text);
+}
+
+.dz-detail-state {
+  font-weight: 600;
+  color: var(--dz-text);
+}
+
+/* The "i" follows the last word, also when the words take two lines. */
+.dz-detail-state .dz-info {
+  margin-left: 2px;
+  vertical-align: -3px;
+}
+
+.dz-detail-help,
+.dz-detail-note {
+  font: var(--dz-font-small);
+  color: var(--dz-subtle);
+}
+
+.dz-detail-note {
+  display: flex;
+  gap: 4px;
+  color: var(--dz-warning);
+}
+
+.dz-detail-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin-top: auto;
+  padding-top: 4px;
+  font: var(--dz-font-small);
+  color: var(--dz-subtle);
+}
+
+/* A date and a time each stay whole; a narrow card breaks between them. */
+.dz-nowrap {
+  white-space: nowrap;
+}
+
+/* The card's foot: one action across the full width, under a hairline. */
+.dz-detail-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: auto -12px -12px;
+  padding: 0;
+  border-top: 1px solid var(--dz-line);
+}
+
+.dz-detail-foot .dz-alert {
+  padding: 0 12px 8px;
+}
+
+.dz-tip-wrap {
+  display: flex;
+  cursor: not-allowed;
+}
+
+.dz-tip-wrap:focus-visible {
+  outline: 2px solid var(--dz-focus);
+  outline-offset: -2px;
+}
+
+.dz-card-action {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  background: none;
+  font: var(--dz-font-small);
+  font-weight: 600;
+  text-align: left;
+  color: var(--dz-text);
+  cursor: pointer;
+}
+
+.dz-card-action:hover:not(:disabled) {
+  background: var(--dz-neutral);
+}
+
+.dz-card-action:focus-visible {
+  outline: 2px solid var(--dz-focus);
+  outline-offset: -2px;
+}
+
+/* Locked, but still readable: the lock and the gray carry "not yet", not faint text. */
+.dz-card-action:disabled {
+  color: var(--dz-subtle);
+  background: var(--dz-sunken);
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------- the messages drawer */
+
+.dz-messages {
+  margin-top: 12px;
+  border: 1px solid var(--dz-line);
+  border-radius: var(--dz-radius);
+  background: var(--dz-sunken);
+  overflow: hidden;
+}
+
+.dz-messages:focus {
+  outline: none;
+}
+
+.dz-messages-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  padding: 10px 12px 10px 16px;
+  border-bottom: 1px solid var(--dz-line);
+}
+
+.dz-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font: var(--dz-font-small);
+  color: var(--dz-subtle);
+}
+
+.dz-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--d-bg);
+  color: var(--d-fg);
+  font: var(--dz-font-small);
+  font-weight: 600;
+}
+
+.dz-chip[data-kind='serious'] {
+  background: none;
+  color: var(--dz-subtle);
+  border-bottom: 2px dashed var(--dz-accent);
+  border-radius: 0;
+  padding: 0 1px;
+}
+
+.dz-message {
+  padding: 14px 16px 16px;
+  background: var(--dz-raised);
+}
+
+.dz-message + .dz-message {
+  border-top: 1px solid var(--dz-line);
+}
+
+.dz-message:focus {
+  outline: none;
+}
+
+.dz-message[data-focus] {
+  box-shadow: inset 3px 0 0 var(--dz-accent);
+}
+
+.dz-message-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-bottom: 6px;
+  font: var(--dz-font-small);
+  color: var(--dz-subtle);
+}
+
+.dz-message-head strong {
+  font-weight: 700;
+  color: var(--dz-text);
+}
+
+.dz-message-text {
+  font: var(--dz-font-body);
+  line-height: 26px;
+  color: var(--dz-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Inside running text the highlight hugs the words, so the spacing of the sentence does not change. */
+.dz-message-text .dz-hl {
+  padding: 2px 1px;
+  border-radius: 3px;
+  font-weight: 600;
+}
+
+.dz-message-text [data-under~='serious'] {
+  text-decoration: underline dashed var(--dz-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
+.dz-message-text .dz-hl[data-under~='reaction'] {
+  box-shadow: inset 0 -2px 0 var(--dz-reaction-fg);
+}
+
+.dz-message-text .dz-hl[data-under~='patient'] {
+  box-shadow: inset 0 -2px 0 var(--dz-patient-fg);
+}
+
+.dz-message-text .dz-hl[data-under~='product'] {
+  box-shadow: inset 0 -2px 0 var(--dz-product-fg);
+}
+
+.dz-message-text .dz-hl[data-under~='reporter'] {
+  box-shadow: inset 0 -2px 0 var(--dz-reporter-fg);
+}
+
+/* ---------------------------------------------------------------- the reporter's view */
+
+.dz-view {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px;
+  border-radius: var(--dz-radius);
+  background: var(--dz-neutral);
+  color: var(--dz-text);
+}
+
+.dz-view-fixed {
+  color: var(--dz-subtle);
+}
+
+/* ---------------------------------------------------------------- seriousness */
+
+.dz-criteria {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 16px;
+}
+
+.dz-criterion {
+  padding: 4px 8px;
+  border: 1px dashed transparent;
+  border-radius: 6px;
+}
+
+/* A suggestion takes the full row, so its quote has room. */
+.dz-criterion[data-suggested],
+.dz-decision-item[data-suggested] {
+  grid-column: 1 / -1;
+  padding: 8px 12px 10px 8px;
+  border: 1px dashed var(--dz-accent-line);
+  border-radius: 6px;
+  background: var(--dz-accent-tint);
+}
+
+/* After a person decides, the same words stay as evidence, without the dashes. */
+.dz-criterion[data-evidence] {
+  grid-column: 1 / -1;
+  padding-bottom: 8px;
+}
+
+/* A confirmed or closed case: the decision as plain text. */
+.dz-decision {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dz-decision-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--dz-text);
+}
+
+.dz-decision-check {
+  display: inline-flex;
+  color: var(--dz-accent-text);
+}
+
+.dz-decision-item .dz-criterion-hint {
+  margin-left: 24px;
+}
+
+.dz-decision-item[data-suggested] .dz-criterion-hint {
+  margin-left: 0;
+}
+
+.dz-criterion[data-none] {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--dz-line);
+  border-radius: 0;
+}
+
+.dz-criterion-hint {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  /* Lines up with the checkbox label. */
+  margin: 2px 0 0 28px;
+  font: var(--dz-font-small);
+  color: var(--dz-subtle);
+}
+
+.dz-save-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 12px;
+  min-height: 32px;
+}
+
+.dz-save-row p {
+  font: var(--dz-font-small);
+  color: var(--dz-subtle);
+}
+
+/* ---------------------------------------------------------------- ask the customer */
+
+/* Every wrapper of an Atlaskit text box is a grid, not a flex column: the box carries
+   "flex: 1 1 100%", and in a flex column that basis replaces its height, so it could neither
+   grow to fit its text nor be dragged taller. */
+.dz-draft {
+  display: grid;
+  gap: 8px;
+}
+
+.dz-draft-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-height: 32px;
+}
+
+.dz-draft-row p {
+  font: var(--dz-font-small);
+  color: var(--dz-subtle);
+}
+
+.dz-followups {
+  margin-top: 12px;
+}
+
+.dz-followups li {
+  position: relative;
+  padding: 2px 0 2px 16px;
+  font: var(--dz-font-small);
+  color: var(--dz-subtle);
+}
+
+.dz-followups li::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 8px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dz-accent);
+}
+
+.dz-followups b {
+  font-weight: 600;
+  color: var(--dz-text);
+}
+
+/* ---------------------------------------------------------------- actions and the dialog */
+
+.dz-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dz-actions-note {
+  margin-top: 8px;
+  font: var(--dz-font-small);
+  color: var(--dz-subtle);
+}
+
+.dz-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--dz-line);
+  border-radius: var(--dz-radius);
+  background: var(--dz-raised);
+  box-shadow: var(--ds-shadow-raised, 0 1px 1px #1e1f2140, 0 0 1px #1e1f214f);
+}
+
+.dz-dialog:focus {
+  outline: none;
+}
+
+.dz-dialog-options {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dz-dialog-extra {
+  display: grid;
+  gap: 4px;
+  max-width: 420px;
+  margin: 0 0 6px 28px;
+}
+
+.dz-dialog-extra label,
+.dz-field-label {
+  font: var(--dz-font-small);
+  font-weight: 600;
+  color: var(--dz-subtle);
+}
+
+.dz-dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dz-dialog-actions p {
+  flex: 1 1 200px;
+  margin-top: 0;
+}
+
+/* A grid for the same reason as .dz-draft: in a flex column the last line of the summary was cut. */
+.dz-summary {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+/* ---------------------------------------------------------------- quiet states and the footer */
+
+.dz-quiet {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 56px;
+}
+
+.dz-quiet-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--dz-accent-tint);
+  color: var(--dz-accent-text);
+}
+
+.dz-quiet-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding-top: 6px;
+  min-width: 0;
+}
+
+.dz-quiet-body p + p {
+  font: var(--dz-font-small);
+  color: var(--dz-subtle);
+}
+
+.dz-checking-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--dz-subtle);
+}
+
+.dz-footer {
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid var(--dz-line);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font: var(--dz-font-small);
+  color: var(--dz-subtle);
+}
+
+/* ---------------------------------------------------------------- skeleton motion */
+
+@keyframes dz-shimmer {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.dz-panel .kit-skeleton-bar,
+.dz-skel {
+  animation: dz-shimmer 1.6s ease-in-out infinite;
+}
+
+.dz-skel {
+  display: block;
+  border-radius: 4px;
+  background: var(--ds-skeleton, #0515240f);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dz-panel .kit-skeleton-bar,
+  .dz-skel {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------- narrow panels */
+
+@media (max-width: 620px) {
+  .dz-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dz-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dz-stat {
+    min-height: 0;
+  }
+
+  .dz-stat + .dz-stat {
+    border-left: 0;
+    border-top: 1px solid var(--dz-line);
+  }
+
+  .dz-stat[data-wide] {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 380px) {
+  .dz-details,
+  .dz-criteria {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

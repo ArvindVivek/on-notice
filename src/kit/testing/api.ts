@@ -1,10 +1,7 @@
-// Copied from forge-agent-kit v0.1.0-rc1 (8fc8a7f) test/fakes/api.ts; sync-kit does not vendor
-// the fakes. Unchanged apart from this header.
-//
 // Fake @forge/api: getAppContext, asApp()/asUser() product requests, fetch, and the real route.
 //
-//   vi.mock('@forge/api', async () => (await import('../../test/fakes/api')).apiModule());
-//   import { fakeApi } from '../../test/fakes/api';
+//   vi.mock('@forge/api', async () => (await import('../testing/api')).apiModule());
+//   import { fakeApi } from '../testing/api';
 //   beforeEach(() => fakeApi.reset());
 //
 //   fakeApi.installId = 'install-2';                        // what getAppContext() reports

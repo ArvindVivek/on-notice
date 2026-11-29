@@ -1,6 +1,3 @@
-// Copied from forge-agent-kit v0.1.0-rc1 (8fc8a7f) test/fakes/clock.ts; sync-kit does not vendor
-// the fakes. Only the import path changed (kit src/ lives at src/kit/ here). Do not edit otherwise.
-//
 // A controllable clock for the kit's src/internal/clock.ts.
 //
 //   const clock = installFakeClock('2026-11-29T10:00:00.000Z');
@@ -9,7 +6,7 @@
 //                                   // yields one macrotask so other pending work can run
 //   clock.sleeps                    // every sleep duration requested, in order
 //   clock.restore();                // back to the real clock (also done by installFakeClock again)
-import { setClockForTests, type Clock } from '../../../src/kit/internal/clock';
+import { setClockForTests, type Clock } from '../internal/clock';
 
 export interface FakeClock extends Clock {
   advance(ms: number): void;

@@ -1,6 +1,3 @@
-// Copied from forge-agent-kit v0.1.0-rc1 (8fc8a7f) test/fakes/sql.ts; sync-kit does not vendor
-// the fakes. Only the import path changed (kit src/ lives at src/kit/ here). Do not edit otherwise.
-//
 // SQL fakes. Unit tests never parse SQL text (design section 12): each module's store is faked
 // through its own interface, built on FakeTable below. The SQL text itself is exercised live.
 //
@@ -16,10 +13,10 @@
 // 2. fakeSql / fakeMigrationRunner: a fake @forge/sql module for code that talks to it directly
 //    (migrations, and a store's own SQL smoke tests). It records every statement and lets a test
 //    script replies by regex:
-//      vi.mock('@forge/sql', async () => (await import('../../test/fakes/sql')).sqlModule());
+//      vi.mock('@forge/sql', async () => (await import('../testing/sql')).sqlModule());
 //      fakeSql.on(/SELECT .* FROM kit_job/i, (params) => ({ rows: [...] }));
 //    Unmatched statements return { rows: [] } for SELECT and { rows: { affectedRows: 0 } } otherwise.
-import { isDuplicateKeyError } from '../../../src/kit/internal/sql';
+import { isDuplicateKeyError } from '../internal/sql';
 
 /** The error Forge SQL raises on a unique-key clash; isDuplicateKeyError() recognizes it. */
 export function duplicateKeyError(table: string, key: string): Error {

@@ -1,12 +1,9 @@
-// Copied from forge-agent-kit v0.1.0-rc1 (8fc8a7f) test/fakes/events.ts; sync-kit does not vendor
-// the fakes. Unchanged apart from this header.
-//
 // Fake @forge/events Queue. InvocationError and InvocationErrorCode stay real.
 // Note: the real `new InvocationError(opts)` returns plain JSON, { _retry: true, retryOptions },
 // not an instance, so tests assert on that shape and never use instanceof.
 //
-//   vi.mock('@forge/events', async () => (await import('../../test/fakes/events')).eventsModule());
-//   import { queueHub } from '../../test/fakes/events';
+//   vi.mock('@forge/events', async () => (await import('../testing/events')).eventsModule());
+//   import { queueHub } from '../testing/events';
 //   beforeEach(() => queueHub.reset());
 //
 //   queueHub.pushes            // every pushed event in order: { queue, body, delayInSeconds }

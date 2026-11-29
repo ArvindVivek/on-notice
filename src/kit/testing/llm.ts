@@ -1,10 +1,7 @@
-// Copied from forge-agent-kit v0.1.0-rc1 (8fc8a7f) test/fakes/llm.ts; sync-kit does not vendor
-// the fakes. Unchanged apart from this header.
-//
 // Fake @forge/llm: chat() and list().
 //
-//   vi.mock('@forge/llm', async () => (await import('../../test/fakes/llm')).llmModule());
-//   import { fakeLlm } from '../../test/fakes/llm';
+//   vi.mock('@forge/llm', async () => (await import('../testing/llm')).llmModule());
+//   import { fakeLlm } from '../testing/llm';
 //   beforeEach(() => fakeLlm.reset());
 //
 //   fakeLlm.reply({ choices: [...], usage: {...} });   // queue the next chat() result

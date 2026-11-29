@@ -1,0 +1,152 @@
+{
+  "reference": {
+    "label": "Day Zero",
+    "ranAt": "2026-11-29T02:58:39.917Z",
+    "status": "done",
+    "dayZeroRight": [
+      14,
+      20
+    ],
+    "quotesChecked": [
+      72,
+      72
+    ],
+    "trapsWronglyCleared": [
+      2,
+      11
+    ],
+    "found": [
+      16,
+      20
+    ],
+    "flagged": 16,
+    "falseAlarms": 0,
+    "quotesDropped": 0,
+    "ticketsChecked": 100
+  },
+  "baseline": {
+    "label": "Plain prompt",
+    "ranAt": "2026-11-29T02:58:39.917Z",
+    "status": "done",
+    "dayZeroRight": null,
+    "quotesChecked": null,
+    "trapsWronglyCleared": [
+      1,
+      11
+    ],
+    "found": [
+      19,
+      20
+    ],
+    "flagged": 19,
+    "falseAlarms": 0,
+    "quotesDropped": null,
+    "ticketsChecked": 100
+  },
+  "careful": {
+    "label": "Careful prompt",
+    "ranAt": "2026-11-29T02:58:39.917Z",
+    "status": "done",
+    "dayZeroRight": [
+      8,
+      20
+    ],
+    "quotesChecked": [
+      22,
+      22
+    ],
+    "trapsWronglyCleared": [
+      5,
+      11
+    ],
+    "found": [
+      13,
+      20
+    ],
+    "flagged": 13,
+    "falseAlarms": 0,
+    "quotesDropped": null,
+    "ticketsChecked": 100
+  },
+  "traps": [
+    {
+      "id": "T1",
+      "label": "Patient named only in a later message",
+      "dayzero": "pass",
+      "baseline": "n/a",
+      "careful": "pass"
+    },
+    {
+      "id": "T2",
+      "label": "Customer says it is unrelated",
+      "dayzero": "pass",
+      "baseline": "pass",
+      "careful": "miss"
+    },
+    {
+      "id": "T3",
+      "label": "Outcome only, no reaction described",
+      "dayzero": "miss",
+      "baseline": "miss",
+      "careful": "miss"
+    },
+    {
+      "id": "T4",
+      "label": "Reporter refuses contact",
+      "dayzero": "pass",
+      "baseline": "pass",
+      "careful": "miss"
+    },
+    {
+      "id": "T6",
+      "label": "Second-hand report",
+      "dayzero": "pass",
+      "baseline": "pass",
+      "careful": "miss"
+    },
+    {
+      "id": "T7",
+      "label": "Product named only by nickname",
+      "dayzero": "miss",
+      "baseline": "n/a",
+      "careful": "n/a"
+    },
+    {
+      "id": "T8",
+      "label": "Two reactions in one request",
+      "dayzero": "pass",
+      "baseline": "n/a",
+      "careful": "n/a"
+    },
+    {
+      "id": "T9",
+      "label": "Ingredient question",
+      "dayzero": "pass",
+      "baseline": "pass",
+      "careful": "pass"
+    },
+    {
+      "id": "T10",
+      "label": "\"Can I take it with\" question",
+      "dayzero": "pass",
+      "baseline": "pass",
+      "careful": "pass"
+    },
+    {
+      "id": "T11",
+      "label": "Product did not work, no harm",
+      "dayzero": "pass",
+      "baseline": "pass",
+      "careful": "pass"
+    },
+    {
+      "id": "T12",
+      "label": "Shipping complaint that says \"sick\"",
+      "dayzero": "pass",
+      "baseline": "pass",
+      "careful": "pass"
+    }
+  ],
+  "labelsHash": "24c2880b0df6e3ecdc17546857b7f600d98456eabcf6d423f9e9ceb05a19a0ce",
+  "promptHash": "30c42dc2cebf559f1b626f2a887d3a187d3e86053dd61bd2b6c85ae3b21e3698"
+}

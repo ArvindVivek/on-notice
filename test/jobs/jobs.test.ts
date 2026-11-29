@@ -19,6 +19,10 @@ import type { FakeIssue } from '../fakes/jira';
 
 const DESC = 'I bought Restwell Sleep Gummies and someone in my house broke out in hives.';
 const AGE = "It's my husband, 64.";
+/** A request with no health word: a clear screen on it stays clear (the recall net, src/ai/aliases.ts, does not fire). */
+const SHIPPING = 'Where is my order? It was due on Monday.';
+/** A reaction with no product named: flaggable by the model, but not by the recall net. */
+const NO_PRODUCT = 'Someone in my house broke out in hives last night.';
 
 let f: Fakes;
 
@@ -242,7 +246,7 @@ describe('dz.screen and dz.extract', () => {
   it('retries a timed-out screen step instead of giving up', async () => {
     let n = 0;
     f.kit.llm.on('dz.screen', () => (++n === 1 ? llmFail('timeout') : clearScreen()));
-    const issue = addRequest();
+    const issue = addRequest('CF-1', SHIPPING);
     await onIssueCreated(createdEvent(issue));
     await f.kit.drain();
     expect(n).toBe(2);
@@ -300,7 +304,8 @@ describe('dz.screen and dz.extract', () => {
   it('leaves a not-a-case request alone when the new screen is clear', async () => {
     f.kit.llm.on('dz.screen', flaggedScreen);
     f.kit.llm.on('dz.extract', () => llmOk(extractWithoutPatient()));
-    const issue = addRequest();
+    // No product named, so the recall net cannot overrule the clear screen below.
+    const issue = addRequest('CF-1', NO_PRODUCT);
     await onIssueCreated(createdEvent(issue));
     await f.kit.drain();
     const c = (await getCase('CF-1'))!;

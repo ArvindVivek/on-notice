@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { extract } from '../../src/ai/extract';
+import { cleanExtract, extract, withProductFallback } from '../../src/ai/extract';
 import { EXTRACT_SYSTEM } from '../../src/ai/prompts';
 import { EXTRACT_SCHEMA } from '../../src/ai/schemas';
 import { EXTRACT_MAX_OUTPUT_TOKENS } from '../../src/config';
@@ -69,28 +69,45 @@ describe('extract', () => {
     expect(r.tokens).toBe(1100);
   });
 
-  it('never takes evidence from an agent message or an unknown message', async () => {
-    f.kit.llm.on('dz.extract', () =>
-      llmOk(
-        output({
-          patient: { found: true, quote: 'Are you 38?', segmentId: '10023' },
-          product: { found: true, quote: 'The serum', segmentId: 'c404' },
-          reactions: [
-            { term: 'puffy eyelids', quote: 'eyelids puffy', segmentId: 'desc' },
-            { term: 'x', quote: 'Is this for you?', segmentId: '10023' },
-          ],
-          seriousnessHints: [{ criterion: 'hospitalization', quote: 'Is this for you?', segmentId: '10023' }],
-          reporterView: { present: true, quote: 'Is this for you?', segmentId: '10023' },
-        }),
-      ),
+  it('never takes evidence from an app message or an unknown message', () => {
+    const app: Segment = { id: 'a1', authorRole: 'app', createdAt: '2026-12-04T10:00:00Z', text: 'Day Zero: patient 38, hospital stay.' };
+    const data = cleanExtract(
+      output({
+        patient: { found: true, quote: 'patient 38', segmentId: 'a1' },
+        product: { found: true, quote: 'The serum', segmentId: 'c404' },
+        reactions: [
+          { term: 'puffy eyelids', quote: 'eyelids puffy', segmentId: 'desc' },
+          { term: 'x', quote: 'hospital stay', segmentId: 'a1' },
+        ],
+        seriousnessHints: [{ criterion: 'hospitalization', quote: 'hospital stay', segmentId: 'a1' }],
+        reporterView: { present: true, quote: 'hospital stay', segmentId: 'a1' },
+      }),
+      [...SEGMENTS, app],
     );
+    expect(data.patient).toEqual(none);
+    expect(data.product).toEqual(none);
+    expect(data.reactions).toEqual([{ term: 'puffy eyelids', quote: 'eyelids puffy', segmentId: 'desc' }]);
+    expect(data.seriousnessHints).toEqual([]);
+    expect(data.reporterView).toEqual({ present: false, quote: '', segmentId: '' });
+  });
+
+  it('keeps evidence from an agent message: an agent note of a call is a report received (design 2.6)', () => {
+    const data = cleanExtract(output({ patient: { found: true, quote: 'Are you 38?', segmentId: '10023' } }), SEGMENTS);
+    expect(data.patient).toEqual({ found: true, quote: 'Are you 38?', segmentId: '10023' });
+  });
+
+  it('falls back to the first product mention code finds when the model product quote is not in the text', async () => {
+    f.kit.llm.on('dz.extract', () => llmOk(output({ product: { found: true, quote: 'Fernlight Night Serum', segmentId: 'desc' } })));
     const r = await extract(SEGMENTS, PRODUCTS);
     if (!r.ok) throw new Error('expected ok');
-    expect(r.data.patient).toEqual(none);
-    expect(r.data.product).toEqual(none);
-    expect(r.data.reactions).toEqual([{ term: 'puffy eyelids', quote: 'eyelids puffy', segmentId: 'desc' }]);
-    expect(r.data.seriousnessHints).toEqual([]);
-    expect(r.data.reporterView).toEqual({ present: false, quote: '', segmentId: '' });
+    expect(r.data.product).toEqual({ found: true, quote: 'The serum', segmentId: 'desc' });
+  });
+
+  it('keeps a verified model product quote and leaves a missing one missing when no product is named', () => {
+    const kept = withProductFallback(output(), SEGMENTS, PRODUCTS);
+    expect(kept.product).toEqual({ found: true, quote: 'The serum', segmentId: 'desc' });
+    const plain: Segment[] = [{ id: 'desc', authorRole: 'customer', createdAt: '2026-12-03T15:02:00Z', text: 'My eyelids are puffy.' }];
+    expect(withProductFallback(output({ product: none }), plain, PRODUCTS).product).toEqual(none);
   });
 
   it('a malformed answer is invalid_output', async () => {

@@ -29,6 +29,8 @@ import { llmFail, llmOk, setupFakes, type Fakes } from '../fakes';
 
 const DESC = 'I bought Restwell Sleep Gummies and someone in my house broke out in hives.';
 const AGE = "It's my husband, 64. I don't think the gummies caused it.";
+/** A request with no health word: a clear screen on it stays clear (the recall net, src/ai/aliases.ts, does not fire). */
+const SHIPPING = 'Where is my order? It was due on Monday.';
 const CTX = { principal: { accountId: 'user-1' } };
 
 const SCREEN_KEYS = [
@@ -139,7 +141,7 @@ describe('screen-request: permission first', () => {
     await g.kit.api.runMigrations(DZ_MIGRATIONS);
     await saveSettings({ ...defaultSettings(), projectKey: 'CF' });
     registerJobs();
-    g.jira.addIssue({ key: 'CF-1', description: DESC, created: '2026-12-03T15:00:00.000Z' });
+    g.jira.addIssue({ key: 'CF-1', description: SHIPPING, created: '2026-12-03T15:00:00.000Z' });
     g.jira.denyView('admin-1', 'CF-1');
     g.kit.llm.on('dz.screen', clearScreen);
     const allowed = JSON.parse(await screenRequest({ issueKey: 'CF-1', accountId: 'admin-1' }, CTX)) as Record<string, unknown>;

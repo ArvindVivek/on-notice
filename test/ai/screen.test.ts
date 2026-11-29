@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { SCREEN_FAILSAFE_REASON, screen } from '../../src/ai/screen';
+import { RECALL_NET_REASON, SCREEN_FAILSAFE_REASON, screen } from '../../src/ai/screen';
 import { SCREEN_SYSTEM } from '../../src/ai/prompts';
 import { SCREEN_SCHEMA } from '../../src/ai/schemas';
 import { SAMPLE_PRODUCTS, SCREEN_MAX_OUTPUT_TOKENS, SCREEN_MAX_QUOTES, SCREEN_MAX_REASON_CHARS } from '../../src/config';
@@ -17,7 +17,11 @@ const SEGMENTS: Segment[] = [
   },
   { id: '10023', authorRole: 'agent', createdAt: '2026-12-03T16:00:00Z', text: 'Sorry to hear your eyelids puffed up.' },
   { id: '10024', authorRole: 'customer', createdAt: '2026-12-04T09:00:00Z', text: 'Also a rash on my neck & chin.' },
+  { id: '10025', authorRole: 'app', createdAt: '2026-12-04T10:00:00Z', text: 'Day Zero: reaction "eyelids puffed up" found.' },
 ];
+
+/** A request with no health word and no product: the recall net stays out of it. */
+const SHIPPING: Segment[] = [{ id: 'desc', authorRole: 'customer', createdAt: '2026-12-03T15:02:00Z', text: 'Where is my order? It was due Monday.' }];
 
 let f: Fakes;
 beforeEach(() => {
@@ -59,12 +63,12 @@ describe('screen', () => {
     });
   });
 
-  it('drops quotes that fail verify, name an unknown message, or come from an agent, and counts them', async () => {
+  it('drops quotes that fail verify, name an unknown message, or come from the app, and counts them', async () => {
     f.kit.llm.on('dz.screen', () =>
       answer([
         { segmentId: 'desc', text: 'my eyelids swelled shut' }, // not in the text
         { segmentId: 'c99', text: 'eyelids puffed up' }, // no such message
-        { segmentId: '10023', text: 'your eyelids puffed up' }, // agent: context only
+        { segmentId: '10025', text: 'eyelids puffed up' }, // app: never evidence
         { segmentId: 'desc', text: 'eyelids puffed up' },
       ]),
     );
@@ -72,6 +76,27 @@ describe('screen', () => {
     expect(r.ok && r.quotes).toEqual([{ segmentId: 'desc', text: 'eyelids puffed up' }]);
     expect(r.ok && r.quotesDropped).toBe(3);
     expect(r.ok && r.flagged).toBe(true);
+  });
+
+  it('keeps a verified agent quote: an agent note of a call is a report received (design 2.6)', async () => {
+    f.kit.llm.on('dz.screen', () => answer([{ segmentId: '10023', text: 'your eyelids puffed up' }]));
+    const r = await screen(SEGMENTS, PRODUCTS);
+    expect(r.ok && r.quotes).toEqual([{ segmentId: '10023', text: 'your eyelids puffed up' }]);
+    expect(r.ok && r.quotesDropped).toBe(0);
+  });
+
+  it('the recall net turns a "no" into a flag when a message names a body outcome and a product', async () => {
+    f.kit.llm.on('dz.screen', () => answer([], 'A request to skip a box.', false));
+    const r = await screen(SEGMENTS, PRODUCTS);
+    expect(r).toMatchObject({ ok: true, flagged: true, failSafe: false, quotes: [], reason: RECALL_NET_REASON, quotesDropped: 0 });
+    expect(RECALL_NET_REASON).toBe('Mentions a health problem and one of the products. A person should look.');
+  });
+
+  it('the recall net never reads app messages', async () => {
+    f.kit.llm.on('dz.screen', () => answer([], 'A shipping question.', false));
+    const app: Segment = { id: 'a1', authorRole: 'app', createdAt: '2026-12-03T16:00:00Z', text: 'Fernlight: rash reported.' };
+    const r = await screen([...SHIPPING, app], PRODUCTS);
+    expect(r.ok && r.flagged).toBe(false);
   });
 
   it('accepts a quote the model copied in escaped form', async () => {
@@ -102,9 +127,10 @@ describe('screen', () => {
 
   it('passes a not-flagged answer through', async () => {
     f.kit.llm.on('dz.screen', () => answer([], 'A shipping question.', false));
-    const r = await screen(SEGMENTS, PRODUCTS);
+    const r = await screen(SHIPPING, PRODUCTS);
     expect(r.ok && r.flagged).toBe(false);
     expect(r.ok && r.failSafe).toBe(false);
+    expect(r.ok && r.reason).toBe('A shipping question.');
   });
 
   it.each(['refused', 'invalid_output'] as const)('a %s result fails safe: flagged with the fixed reason', async (reason) => {

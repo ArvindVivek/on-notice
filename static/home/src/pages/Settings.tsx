@@ -37,14 +37,16 @@ const SAMPLE_DATES: { value: SettingsData['sampleDates']; label: string }[] = [
 ];
 
 export const AI_SWITCH_ID = 'dz-use-ai';
+/** Why the switch cannot be clicked (kit rc1 has no runtime AI setter; docs/STATUS.md). */
+export const AI_OWNER_NOTE = 'Only the person who installed Day Zero can change this.';
 
 /** The "Your data" paragraph. The judge guide repeats it word for word. */
 function YourData() {
   return (
     <p data-testid="dz-your-data">
       Day Zero sends only the text of request descriptions and comments in the project you picked, and only to check them
-      for side effects. It never sends names, emails, attachments or other projects. Turn off <strong>Use AI</strong>{' '}
-      below and nothing is sent; requests are then saved and wait for a person or for AI to be turned back on. Teams that
+      for side effects. It never sends names, emails, attachments or other projects. When <strong>Use AI</strong>{' '}
+      below is off, nothing is sent; requests are then saved and wait for a person or for AI to be turned back on. Teams that
       need text to stay inside Atlassian can switch Day Zero to Atlassian-hosted models (Forge LLMs), which run on the
       Atlassian platform; this option is off by default and is not yet tested at full quality.
     </p>
@@ -111,7 +113,7 @@ type Loaded = {
   saved: SettingsData;
   sampleCount: number;
   projects: Project[];
-  /** null when the resolver could not say; the switch is then shown but disabled. */
+  /** `aiOn` from the kit's `kit.limits`; null when it could not say. */
   aiEnabled: boolean | null;
   /** Jira admin or project admin. Everyone else sees the settings read-only. */
   canEdit: boolean;
@@ -126,8 +128,6 @@ export default function Settings() {
   const [productsText, setProductsText] = useState('');
   const [save, setSave] = useState<SaveState>('idle');
   const [advancedOpen, setAdvancedOpen] = useState(false);
-  const [aiBusy, setAiBusy] = useState(false);
-  const [aiFailed, setAiFailed] = useState(false);
 
   const [addJob, setAddJob] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
@@ -139,7 +139,7 @@ export default function Settings() {
     const [settings, projects, ai] = await Promise.all([
       api.getSettings(),
       api.listProjects(),
-      call<{ enabled: boolean }>('kit.getAiEnabled'),
+      call<{ aiOn?: unknown }>('kit.limits'),
     ]);
     if (!settings.ok || !projects.ok) {
       setLoad({ state: 'error' });
@@ -151,7 +151,7 @@ export default function Settings() {
     setLoad({
       state: 'ready',
       // Read-only unless the resolver says yes: a missing answer never unlocks the controls.
-      data: { saved, sampleCount, projects: projects.data, aiEnabled: ai.ok ? ai.data.enabled : null, canEdit: canEdit === true },
+      data: { saved, sampleCount, projects: projects.data, aiEnabled: ai.ok && typeof ai.data?.aiOn === 'boolean' ? ai.data.aiOn : null, canEdit: canEdit === true },
     });
   }, []);
 
@@ -185,18 +185,6 @@ export default function Settings() {
     setProductsText(productsToText(result.data.products));
     setLoad({ state: 'ready', data: { ...load.data, saved: result.data } });
     setSave('saved');
-  };
-
-  const onToggleAi = async (enabled: boolean) => {
-    setAiBusy(true);
-    setAiFailed(false);
-    const result = await call<{ enabled: boolean }>('kit.setAiEnabled', { enabled });
-    setAiBusy(false);
-    if (!result.ok) {
-      setAiFailed(true);
-      return;
-    }
-    setLoad({ state: 'ready', data: { ...load.data, aiEnabled: result.data.enabled } });
   };
 
   const refreshCount = async () => {
@@ -329,12 +317,9 @@ export default function Settings() {
       <Section title="Your data">
         <YourData />
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '12px 0' }}>
-          <Toggle
-            id={AI_SWITCH_ID}
-            isChecked={aiEnabled === true}
-            isDisabled={readOnly || aiEnabled === null || aiBusy}
-            onChange={(e) => void onToggleAi(e.target.checked)}
-          />
+          {/* Shows the kit's state only. Kit rc1 has no way to change it from the app: AI is
+              turned off with the LLM_PROVIDER variable, set when Day Zero is installed. */}
+          <Toggle id={AI_SWITCH_ID} isChecked={aiEnabled === true} isDisabled />
           <label htmlFor={AI_SWITCH_ID} style={{ fontWeight: 600 }}>
             Use AI
           </label>
@@ -345,8 +330,8 @@ export default function Settings() {
             : aiEnabled
               ? 'On. Requests in the picked project are checked.'
               : 'Off. Nothing is sent. Requests are saved and wait.'}
+          {aiEnabled === null ? null : ` ${AI_OWNER_NOTE}`}
         </p>
-        {aiFailed ? <p role="alert">Day Zero could not change this setting. Try again.</p> : null}
         <h3 style={{ fontSize: 14, margin: '16px 0 4px' }}>What Day Zero sends outside Atlassian</h3>
         <p data-testid="dz-disclosure" style={{ margin: 0 }}>
           The text of requests and comments in {projectName ?? 'the project you pick'} goes to Anthropic (api.anthropic.com) to

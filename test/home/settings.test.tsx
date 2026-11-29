@@ -16,7 +16,7 @@ const SAVED = {
 };
 
 const YOUR_DATA =
-  'Day Zero sends only the text of request descriptions and comments in the project you picked, and only to check them for side effects. It never sends names, emails, attachments or other projects. Turn off Use AI below and nothing is sent; requests are then saved and wait for a person or for AI to be turned back on. Teams that need text to stay inside Atlassian can switch Day Zero to Atlassian-hosted models (Forge LLMs), which run on the Atlassian platform; this option is off by default and is not yet tested at full quality.';
+  'Day Zero sends only the text of request descriptions and comments in the project you picked, and only to check them for side effects. It never sends names, emails, attachments or other projects. When Use AI below is off, nothing is sent; requests are then saved and wait for a person or for AI to be turned back on. Teams that need text to stay inside Atlassian can switch Day Zero to Atlassian-hosted models (Forge LLMs), which run on the Atlassian platform; this option is off by default and is not yet tested at full quality.';
 
 type Handlers = Record<string, (payload?: Record<string, unknown>) => unknown>;
 
@@ -27,7 +27,7 @@ function mock(handlers: Handlers = {}) {
       { key: 'SUP', name: 'Calder Support' },
       { key: 'HELP', name: 'Help Desk' },
     ],
-    'kit.getAiEnabled': () => ({ enabled: true }),
+    'kit.limits': () => ({ aiOn: true, usedTokens: 0, dailyLimit: 400000, resetsAt: '2026-11-29T00:00:00.000Z' }),
     ...handlers,
   };
   const fn = vi.fn(async (key: string, payload?: Record<string, unknown>) => {
@@ -174,22 +174,37 @@ describe('Settings page', () => {
     expect(screen.queryByText('Sample dates')).toBeNull();
   });
 
-  it('turns Use AI off through the kit setting', async () => {
-    const setAi = vi.fn((payload?: Record<string, unknown>) => ({ enabled: payload?.enabled }));
-    const fn = mock({ 'kit.setAiEnabled': setAi });
+  // Kit rc1 has no runtime AI setter (docs/STATUS.md, "Kit rc1 findings"): the switch shows
+  // the kit's own `aiOn` and says who can change it, and nothing in the app tries to.
+  it('shows Use AI as the kit reports it, and says who can change it', async () => {
+    const fn = mock();
     const user = userEvent.setup();
     render(<Settings />);
     const aiSwitch = await screen.findByRole('checkbox', { name: 'Use AI' });
+    expect(aiSwitch).toBeChecked();
+    expect(aiSwitch).toBeDisabled();
+    expect(
+      screen.getByText('On. Requests in the picked project are checked. Only the person who installed Day Zero can change this.'),
+    ).toBeInTheDocument();
     await user.click(aiSwitch);
-    expect(fn).toHaveBeenCalledWith('kit.setAiEnabled', { enabled: false });
-    expect(await screen.findByText('Off. Nothing is sent. Requests are saved and wait.')).toBeInTheDocument();
+    expect(aiSwitch).toBeChecked();
+    expect(fn.mock.calls.map(([key]) => key)).not.toContain('kit.setAiEnabled');
+  });
+
+  it('shows Use AI as off when the kit says AI is off', async () => {
+    mock({ 'kit.limits': () => ({ aiOn: false, usedTokens: 0, dailyLimit: 400000, resetsAt: '2026-11-29T00:00:00.000Z' }) });
+    render(<Settings />);
+    const aiSwitch = await screen.findByRole('checkbox', { name: 'Use AI' });
     expect(aiSwitch).not.toBeChecked();
+    expect(
+      screen.getByText('Off. Nothing is sent. Requests are saved and wait. Only the person who installed Day Zero can change this.'),
+    ).toBeInTheDocument();
   });
 
   it('disables the Use AI switch with a plain note when its state cannot be read', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     mock({
-      'kit.getAiEnabled': () => {
+      'kit.limits': () => {
         throw new Error('raw: no such function');
       },
     });

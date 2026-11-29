@@ -21,7 +21,7 @@ import {
   longDate,
   ruleSpan,
 } from '../format';
-import { WarningIcon } from '../icons';
+import { WarningIcon } from '../../../shared/icons';
 import { InfoTip, MessageLink, Who } from './bits';
 
 export const POSSIBLE_HELP = 'This request may describe a side effect. A person needs to look.';

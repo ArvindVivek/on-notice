@@ -13,7 +13,7 @@ import type { CaseBody, NotACaseReason } from '../../../../src/domain/types';
 import { DETAIL_KEYS } from '../../../../src/domain/types';
 import { api } from '../api';
 import { DETAIL_LABEL, NOT_A_CASE_REASONS, listWords } from '../format';
-import { CheckCircleIcon, CopyIcon } from '../icons';
+import { CheckCircleIcon, CopyIcon } from '../../../shared/icons';
 
 /** The shortest note that explains an "Other" reason (design 1.3 A). */
 export const MIN_NOTE = 10;

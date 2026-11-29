@@ -9,7 +9,7 @@ import Button from '@atlaskit/button/new';
 import Spinner from '@atlaskit/spinner';
 import { DAY_ZERO_LINE } from '../../../../src/brand';
 import { clockTime, longDate } from '../format';
-import { CheckCircleIcon, ClockIcon, ErrorIcon } from '../icons';
+import { CheckCircleIcon, ClockIcon, ErrorIcon } from '../../../shared/icons';
 import { LoadingState } from '../kit';
 import { FOUR_DETAILS_HELP, FOUR_DETAILS_TITLE } from './CasePanel';
 import { DetailCardsSkeleton } from './DetailCards';

@@ -6,12 +6,9 @@
  */
 import { useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import Button from '@atlaskit/button/new';
-import CheckCircleIcon from '@atlaskit/icon/core/check-circle';
-import ChevronDownIcon from '@atlaskit/icon/core/chevron-down';
-import ChevronRightIcon from '@atlaskit/icon/core/chevron-right';
-import CrossCircleIcon from '@atlaskit/icon/core/cross-circle';
 import Tooltip from '@atlaskit/tooltip';
 import { ErrorState, JobProgress, LoadingState } from '@kit/ui';
+import { CheckCircleIcon, ChevronDownIcon, ChevronRightIcon, CrossCircleIcon } from '../../../shared/icons';
 import { CAREFUL_PROMPT_TEXT, PLAIN_PROMPT_TEXT } from '../../../../src/ai/promptText';
 import type { EvalRow, QualityView } from '../../../../src/domain/api';
 import { api } from '../api';

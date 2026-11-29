@@ -11,7 +11,7 @@ import type { PanelView } from '../../../../src/domain/api';
 import type { Detail, DetailKey } from '../../../../src/domain/types';
 import { DETAIL_KEYS } from '../../../../src/domain/types';
 import { DETAIL_LABEL, lookedIn, quoted } from '../format';
-import { LockIcon, WarningIcon } from '../icons';
+import { LockIcon, WarningIcon } from '../../../shared/icons';
 import { LoadingState } from '../kit';
 import { DETAIL_ICON, InfoTip, MessageLink, When, Who } from './bits';
 

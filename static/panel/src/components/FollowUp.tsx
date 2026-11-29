@@ -11,7 +11,7 @@ import type { CaseBody, DetailKey } from '../../../../src/domain/types';
 import { DETAIL_KEYS } from '../../../../src/domain/types';
 import { api } from '../api';
 import { DETAIL_LABEL, dateTime, listWords } from '../format';
-import { CheckCircleIcon } from '../icons';
+import { CheckCircleIcon } from '../../../shared/icons';
 import { SectionHead, Who } from './bits';
 
 export const ASK_TITLE = 'Ask the customer';

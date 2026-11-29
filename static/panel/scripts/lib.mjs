@@ -104,23 +104,24 @@ export function pickScenes(argv) {
 }
 
 /**
- * Builds the harness the way the panel ships (a production React build), serves it with Vite
+ * Builds `app`'s harness (static/<app>/dev.html; 'panel' or 'home') the way it ships (a
+ * production React build), serves it with Vite
  * preview, runs `work`, and always shuts everything down.
  *
  * Why not the dev server: React's StrictMode runs every effect twice in development, and the
  * Atlaskit portal removes its container in that extra cleanup (@atlaskit/portal
  * internal-portal.js), so no tooltip ever shows in dev. The production build has no such pass.
  */
-export async function withHarness(work) {
-  const configFile = path.join(repoRoot, 'static', 'panel', 'vite.dev.config.ts');
-  const outDir = mkdtempSync(path.join(tmpdir(), 'dz-panel-harness-'));
+export async function withHarness(work, app = 'panel') {
+  const configFile = path.join(repoRoot, 'static', app, 'vite.dev.config.ts');
+  const outDir = mkdtempSync(path.join(tmpdir(), `dz-${app}-harness-`));
   let server;
   let browser;
   try {
     await build({
       configFile,
       logLevel: 'error',
-      build: { outDir, emptyOutDir: true, rollupOptions: { input: path.join(repoRoot, 'static', 'panel', 'dev.html') } },
+      build: { outDir, emptyOutDir: true, rollupOptions: { input: path.join(repoRoot, 'static', app, 'dev.html') } },
     });
     server = await preview({ configFile, logLevel: 'error', build: { outDir }, preview: { port: 0, host: '127.0.0.1' } });
     const address = server.httpServer.address();

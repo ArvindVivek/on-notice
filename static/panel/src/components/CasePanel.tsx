@@ -11,7 +11,7 @@ import { DETAIL_KEYS } from '../../../../src/domain/types';
 import { api } from '../api';
 import { usePeople, type PanelContext } from '../context';
 import { quoted } from '../format';
-import { ChevronDownIcon, ChevronUpIcon } from '../icons';
+import { ChevronDownIcon, ChevronUpIcon } from '../../../shared/icons';
 import { Actions } from './Actions';
 import { SectionHead } from './bits';
 import { ClockBlock } from './ClockBlock';

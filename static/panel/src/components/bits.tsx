@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import Tooltip from '@atlaskit/tooltip';
 import type { DetailKey } from '../../../../src/domain/types';
 import { clockTime, longDate } from '../format';
-import { CommentIcon, InformationCircleIcon, PersonIcon, PulseIcon, TagIcon } from '../icons';
+import { CommentIcon, InformationCircleIcon, PersonIcon, PulseIcon, TagIcon } from '../../../shared/icons';
 
 /** One icon per detail, so a card is recognizable by shape as well as by color. */
 export const DETAIL_ICON: Record<DetailKey, typeof PersonIcon> = {

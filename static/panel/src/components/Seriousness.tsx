@@ -13,7 +13,7 @@ import type { CaseBody, Seriousness as Criterion } from '../../../../src/domain/
 import { COSMETIC_ONLY_SERIOUSNESS, SERIOUSNESS } from '../../../../src/domain/types';
 import { api } from '../api';
 import { SERIOUSNESS_LABEL, dateTime, listWords, quoted } from '../format';
-import { CheckCircleIcon } from '../icons';
+import { CheckCircleIcon } from '../../../shared/icons';
 import { MessageLink, SectionHead, Who } from './bits';
 
 export const SERIOUS_TITLE = 'Is it serious?';

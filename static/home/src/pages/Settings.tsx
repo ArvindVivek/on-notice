@@ -6,11 +6,10 @@
  */
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import Button from '@atlaskit/button/new';
-import ChevronDownIcon from '@atlaskit/icon/core/chevron-down';
-import ChevronRightIcon from '@atlaskit/icon/core/chevron-right';
 import SectionMessage from '@atlaskit/section-message';
 import Toggle from '@atlaskit/toggle';
 import { ErrorState, JobProgress, LoadingState } from '@kit/ui';
+import { ChevronDownIcon, ChevronRightIcon } from '../../../shared/icons';
 import type { Settings as SettingsData } from '../../../../src/domain/api';
 import { api, call } from '../api';
 

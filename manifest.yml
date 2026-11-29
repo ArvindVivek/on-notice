@@ -15,10 +15,14 @@ modules:
       function: onIssueCreated
       events:
         - avi:jira:created:issue
+      filter:
+        ignoreSelf: true          # the seeder's own creates; the dz-sample label can land after the event
     - key: on-comment
       function: onComment
       events:
         - avi:jira:commented:issue
+      filter:
+        ignoreSelf: true          # seeded and follow-up comments the app writes itself
     - key: kit-install            # kit block: runs runMigrations on install and upgrade
       function: kit-install
       events:

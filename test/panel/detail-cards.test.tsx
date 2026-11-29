@@ -3,8 +3,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import { DETAIL_COLORS, DETAIL_NAMES, themeCss } from '../../static/home/src/theme';
-import { ASK_FIRST, REQUESTER_TEXT } from '../../static/panel/src/components/DetailCards';
-import { H1, H3, H3_ASKED, SAM } from '../../static/panel/src/dev/fixtures';
+import { ASK_FIRST, REQUESTER_TEXT, writerIsPatient } from '../../static/panel/src/components/DetailCards';
+import { H1, H2, H3, H3_ASKED, SAM } from '../../static/panel/src/dev/fixtures';
 import { mountPanel, readPanelCss, resetPanel, withBody } from './helpers';
 
 // `@forge/bridge` is the shared fake (vitest.config.ts): the kit UI answers from setInvoke.
@@ -62,11 +62,62 @@ describe('the four detail cards', () => {
     expect(within(card('product')).getByText('“the gummies”')).toBeInTheDocument();
   });
 
+  it('draws a quote that wraps as one block, not one chip per line', async () => {
+    mountPanel(H1);
+    await screen.findByTestId('dz-case');
+    // One highlight per quote in the markup: the whole quote, quotation marks included.
+    const marks = card('reaction').querySelectorAll('.dz-quote mark.dz-hl');
+    expect(marks).toHaveLength(1);
+    expect(marks[0]).toHaveTextContent('“woke up with hives all over”');
+    // An inline highlight paints each wrapped line as its own rounded chip. A block is one shape.
+    const rule = /\.dz-quote \.dz-hl \{([^}]*)\}/.exec(readPanelCss())?.[1] ?? '';
+    expect(rule).toMatch(/display: block;/);
+    // As wide as its words and no wider, so a short quote does not fill the card.
+    expect(rule).toMatch(/width: fit-content;/);
+    expect(rule).toMatch(/max-width: 100%;/);
+  });
+
   it('names the customer as the reporter when nobody else is named, without inventing a quote', async () => {
     mountPanel(H1);
     await screen.findByTestId('dz-case');
     expect(card('reporter')).toHaveTextContent(REQUESTER_TEXT);
     expect(card('reporter').querySelector('.dz-quote')).toBeNull();
+  });
+
+  it('names the customer as the patient when they write about themself, and keeps their words as the evidence', async () => {
+    mountPanel(H2);
+    await screen.findByTestId('dz-case');
+    // A person, not a quote on its own: "I'm 29" says who only once you know who wrote it.
+    expect(card('patient')).toHaveTextContent(REQUESTER_TEXT);
+    const quote = card('patient').querySelector('.dz-quote mark');
+    expect(quote).toHaveTextContent("“I'm 29”");
+    expect(quote).toHaveAttribute('data-kind', 'patient');
+    // The plain words come first, the customer's words second.
+    expect(card('patient').querySelector('.dz-detail-text + .dz-quote')).not.toBeNull();
+    expect(within(card('patient')).getByRole('button', { name: /message 1/i })).toBeInTheDocument();
+  });
+
+  it('shows only the quote when the patient is somebody else', async () => {
+    mountPanel(H1);
+    await screen.findByTestId('dz-case');
+    expect(card('patient')).not.toHaveTextContent(REQUESTER_TEXT);
+    expect(card('patient').querySelector('.dz-detail-text')).toBeNull();
+  });
+
+  it.each([
+    ["I'm 29", 'customer', true],
+    ['I am 41 and pregnant', 'customer', true],
+    ['i’m 67', 'customer', true],
+    // Somebody else is named, or the words are not the customer's own.
+    ['my husband, 64', 'customer', false],
+    ['My daughter (9)', 'customer', false],
+    ["it's my husband", 'customer', false],
+    ['I gave my son two', 'customer', false],
+    ['In her 60s', 'customer', false],
+    ["I'm 29", 'agent', false],
+    ["I'm 29", undefined, false],
+  ])('writerIsPatient(%j, %s) is %s', (quote, role, expected) => {
+    expect(writerIsPatient(quote, role)).toBe(expected);
   });
 
   it('says where it looked when a detail is not found', async () => {

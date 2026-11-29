@@ -21,6 +21,19 @@ export const ASK_FIRST = 'Ask the customer first. The rules require a recorded a
 export const REQUESTER_TEXT = 'The customer who sent this request';
 export const HEARSAY_NOTE = 'Second-hand report: confirm with the person who had the reaction.';
 
+/**
+ * True when the patient's quoted words are the customer writing about themself ("I'm 29",
+ * "I am 41 and pregnant"). The card then names the person in plain words, like the reporter
+ * card, and keeps the quote under it as the evidence. This only changes the words on the
+ * card: the rules still need the quote. It is narrow on purpose. The quote must come from a
+ * customer's message, start with "I", and name nobody else ("my husband", "our son"); in
+ * every other case the card shows the quote alone.
+ */
+export function writerIsPatient(quote: string, authorRole: string | undefined): boolean {
+  if (authorRole !== 'customer') return false;
+  return /^\s*i\b/i.test(quote) && !/\b(?:my|our)\b/i.test(quote);
+}
+
 function CardLabel({ k }: { k: DetailKey }) {
   const Icon = DETAIL_ICON[k];
   return (
@@ -102,14 +115,19 @@ export function DetailCard(props: DetailCardProps) {
 
   let body;
   if (detail.state === 'found') {
+    const writer = props.segments.find((s) => s.id === detail.segmentId)?.authorRole;
+    const selfReport = k === 'patient' && detail.source === 'quote' && !!detail.quote && writerIsPatient(detail.quote, writer);
     body = (
       <>
         {detail.source === 'quote' && detail.quote ? (
-          <p className="dz-quote">
-            <mark className="dz-hl" data-kind={k}>
-              {quoted(detail.quote)}
-            </mark>
-          </p>
+          <>
+            {selfReport ? <p className="dz-detail-text">{REQUESTER_TEXT}</p> : null}
+            <p className="dz-quote">
+              <mark className="dz-hl" data-kind={k}>
+                {quoted(detail.quote)}
+              </mark>
+            </p>
+          </>
         ) : (
           <p className="dz-detail-text">{REQUESTER_TEXT}</p>
         )}

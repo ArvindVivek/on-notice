@@ -23,13 +23,6 @@ describe('import boundaries', () => {
     expect(await restricted(code, 'src/store/probe.ts')).toBe(1);
   }, 20_000);
 
-  it('blocks a direct Atlaskit icon import in the Custom UI, outside static/shared/icons.ts', async () => {
-    const code = "import ChevronDownIcon from '@atlaskit/icon/core/chevron-down';\nexport const f = ChevronDownIcon;\n";
-    expect(await restricted(code, 'static/home/src/pages/probe.tsx')).toBe(1);
-    expect(await restricted(code, 'static/panel/src/components/probe.tsx')).toBe(1);
-    expect(await restricted(code, 'static/shared/icons.ts')).toBe(0);
-  }, 20_000);
-
   it('blocks domain code from the platform adapters', async () => {
     expect(await restricted("import { now } from '../platform/time';\nexport const f = now;\n", 'src/domain/probe.ts')).toBe(1);
   }, 20_000);

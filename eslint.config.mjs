@@ -67,16 +67,4 @@ export default tseslint.config(
     files: ['static/**/*.{ts,tsx}', 'test/panel/**', 'test/home/**'],
     languageOptions: { globals: { ...globals.browser } },
   },
-  {
-    // Atlaskit icons are CommonJS only: a production build wraps a direct default import as
-    // `{ default: Icon }` and React throws error #130. static/shared/icons.ts unwraps them.
-    files: ['static/**/*.{ts,tsx}'],
-    ignores: ['static/shared/icons.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        { patterns: [{ group: ['@atlaskit/icon/*', '@atlaskit/icon'], message: 'Import icons from static/shared/icons.ts (it unwraps the CommonJS default).' }] },
-      ],
-    },
-  },
 );

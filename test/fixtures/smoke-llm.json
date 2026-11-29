@@ -89,13 +89,7 @@
             "segmentId": "desc"
           }
         ],
-        "seriousnessHints": [
-          {
-            "criterion": "disfigurement",
-            "quote": "my cheek blistered and swelled shut",
-            "segmentId": "desc"
-          }
-        ],
+        "seriousnessHints": [],
         "reporterView": {
           "present": true,
           "quote": "I'm sure it's unrelated",

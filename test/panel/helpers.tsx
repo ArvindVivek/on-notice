@@ -14,6 +14,26 @@ import { createFakePanelApi, fakeInvoke, type FakeOptions } from '../../static/p
 import { FAKE_PEOPLE, FAKE_TIME_ZONE, ME } from '../../static/panel/src/dev/fixtures';
 import { setInvoke } from '../../static/shared/invoke';
 
+/**
+ * `view` with a suggested "Significant disfigurement" on its reaction quote. The real extract
+ * gives H2 no seriousness hint (live check, Nov 28), so the shared fixture has none; the tests of
+ * the cosmetic criteria and of a shown suggestion add one here instead.
+ */
+export function withDisfigurementSuggestion(view: PanelView): PanelView {
+  const body = view.body!;
+  const reaction = body.details.reaction;
+  return {
+    ...view,
+    body: {
+      ...body,
+      seriousness: {
+        ...body.seriousness,
+        suggested: [{ criterion: 'disfigurement', quote: reaction.quote!, segmentId: reaction.segmentId! }],
+      },
+    },
+  };
+}
+
 /** Short enough that a test never waits long for the next look at a running check. */
 export const FAST_POLL_MS = 15;
 

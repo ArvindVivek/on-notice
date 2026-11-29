@@ -131,10 +131,8 @@ const H2_BODY: CaseBody = {
     product: found('the serum', H2_DESC, H2_SEARCHED),
   },
   reactions: [{ term: 'blistering and swelling', quote: 'my cheek blistered and swelled shut', segmentId: H2_DESC.id }],
-  seriousness: {
-    suggested: [{ criterion: 'disfigurement', quote: 'my cheek blistered and swelled shut', segmentId: H2_DESC.id }],
-    decided: null,
-  },
+  // The real extract gives no seriousness hint for this text (live check, Nov 28, 3 of 3 runs).
+  seriousness: { suggested: [], decided: null },
   reporterView: { quote: "I'm sure it's unrelated", segmentId: H2_DESC.id },
   flags: { hearsay: false, outcomeOnly: false },
   dayZero: { at: H2_DESC.createdAt, segmentId: H2_DESC.id },

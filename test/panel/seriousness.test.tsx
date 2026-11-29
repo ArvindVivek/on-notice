@@ -5,7 +5,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { KEEP_RECORD, NO_US_DEADLINE } from '../../static/panel/src/components/ClockBlock';
 import { COSMETIC_NOTE, NOT_SERIOUS_LABEL, SERIOUS_HINT, SUGGESTIONS_NOTE } from '../../static/panel/src/components/Seriousness';
 import { H1, H1_CONFIRMED, H1_DECIDED, H2, H2_CLOSED, LATE } from '../../static/panel/src/dev/fixtures';
-import { mountPanel, readPanelCss, resetPanel } from './helpers';
+import { mountPanel, readPanelCss, resetPanel, withDisfigurementSuggestion } from './helpers';
 
 // `@forge/bridge` is the shared fake (vitest.config.ts): the kit UI answers from setInvoke.
 
@@ -67,7 +67,7 @@ describe('seriousness suggestions', () => {
     expect(screen.queryByRole('checkbox', { name: 'Significant disfigurement' })).toBeNull();
     supplement.unmount();
 
-    await mount(H2);
+    await mount(withDisfigurementSuggestion(H2));
     expect(box('Infection').checked).toBe(false);
     expect(box('Significant disfigurement').checked).toBe(true);
     expect(criterion('disfigurement')).toHaveAttribute('data-suggested');
@@ -196,7 +196,7 @@ describe('seriousness on a finished case', () => {
   });
 
   it('never passes a suggestion off as a decision when the case was closed first', async () => {
-    await mount(H2_CLOSED);
+    await mount(withDisfigurementSuggestion(H2_CLOSED));
     const section = screen.getByTestId('dz-seriousness');
     expect(within(section).queryAllByRole('checkbox')).toHaveLength(0);
     const row = criterion('disfigurement');

@@ -7,7 +7,7 @@ import { normalize, verify } from '../../src/domain/quotes';
 import type { Segment } from '../../src/domain/types';
 import { EU, H1, H2, H3, LATE } from '../../static/panel/src/dev/fixtures';
 import { highlight, marksFor, quoteRange, type Mark } from '../../static/panel/src/highlight';
-import { bodyOf, mountPanel, resetPanel } from './helpers';
+import { bodyOf, mountPanel, resetPanel, withDisfigurementSuggestion } from './helpers';
 
 // `@forge/bridge` is the shared fake (vitest.config.ts): the kit UI answers from setInvoke.
 
@@ -124,7 +124,8 @@ describe('quote highlights use the verify offsets', () => {
     expect(marked).toEqual([
       { text: "I'm sure it's unrelated", fill: 'view', under: [] },
       { text: 'the serum', fill: 'product', under: [] },
-      { text: 'my cheek blistered and swelled shut', fill: 'reaction', under: ['serious'] },
+      // No seriousness underline: the real extract gives H2 no seriousness hint (live check, Nov 28).
+      { text: 'my cheek blistered and swelled shut', fill: 'reaction', under: [] },
       { text: "I'm 29", fill: 'patient', under: [] },
     ]);
   });
@@ -172,7 +173,7 @@ describe('the Messages drawer', () => {
   });
 
   it('marks the quoted words in each detail color, in the original text', async () => {
-    const { drawer } = await open(H2);
+    const { drawer } = await open(withDisfigurementSuggestion(H2));
     const message = within(drawer).getByTestId('dz-message-desc');
     const marks = [...message.querySelectorAll('mark.dz-hl')];
     expect(marks.map((m) => [m.getAttribute('data-kind'), m.textContent])).toEqual([
@@ -209,9 +210,19 @@ describe('the Messages drawer', () => {
   });
 
   it('explains the colors that are in use, and only those', async () => {
-    const { drawer } = await open(H2);
-    const chips = [...drawer.querySelectorAll('.dz-chip')];
-    expect(chips.map((c) => [c.getAttribute('data-kind'), c.textContent])).toEqual([
+    const chipsOf = (drawer: HTMLElement) => [...drawer.querySelectorAll('.dz-chip')].map((c) => [c.getAttribute('data-kind'), c.textContent]);
+    const plain = await open(H2);
+    // H2 has no seriousness cue, so no chip for one.
+    expect(chipsOf(plain.drawer)).toEqual([
+      ['patient', 'Patient'],
+      ['reaction', 'Reaction'],
+      ['product', 'Product'],
+      ['view', "Customer's view"],
+    ]);
+    plain.unmount();
+
+    const cued = await open(withDisfigurementSuggestion(H2));
+    expect(chipsOf(cued.drawer)).toEqual([
       ['patient', 'Patient'],
       ['reaction', 'Reaction'],
       ['product', 'Product'],

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { VIEW_RECORDED } from '../../static/panel/src/components/CasePanel';
 import { H1, H2, H2_CLOSED } from '../../static/panel/src/dev/fixtures';
-import { mountPanel, resetPanel } from './helpers';
+import { mountPanel, resetPanel, withDisfigurementSuggestion } from './helpers';
 
 // `@forge/bridge` is the shared fake (vitest.config.ts): the kit UI answers from setInvoke.
 
@@ -28,7 +28,7 @@ describe("the customer's view of the cause", () => {
   });
 
   it('changes nothing about the case: same status, same clock, same four details', async () => {
-    mountPanel(H2);
+    mountPanel(withDisfigurementSuggestion(H2));
     await screen.findByTestId('dz-case');
     expect(screen.getByTestId('dz-status')).toHaveTextContent('Possible case');
     expect(screen.getByTestId('dz-days-left')).toHaveTextContent('9 business days left');

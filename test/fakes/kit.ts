@@ -8,6 +8,7 @@
  * - `drain()`: runs queued jobs (and any they enqueue) to completion, step by step,
  *   saving state between steps like the real consumer. A step that throws is retried
  *   up to 3 attempts; a KitUserError fails the job at once with its message.
+ *   `runOnly(jobId)` runs one job and leaves the jobs it queued waiting.
  * - `runEval` runs items in order and records the result for `lastEval`; `canRerun` is
  *   true until one run of that set happened (the fake has one "day"; the kit's default is 1).
  * - Seed functions create objects in the optional fake Jira and record them in the
@@ -47,6 +48,8 @@ export interface FakeKit {
   };
   jobs: FakeJobRecord[];
   drain(): Promise<void>;
+  /** Runs one queued job to its end and leaves the jobs it queued waiting, like a busy queue. */
+  runOnly(jobId: string): Promise<void>;
   evalRuns: Kit.EvalRun[];
   /** Hashes the fake reports on EvalRun when runEval is given none. */
   evalHashes: { labelsHash: string; promptHash: string };
@@ -167,7 +170,8 @@ export function createFakeKit(opts: { sql?: FakeSql; jira?: FakeJira; now?: () =
     async getJob(jobId: string) {
       const j = jobs.find((x) => x.id === jobId);
       if (!j) return { status: 'failed', step: 0, total: 0, message: 'Job not found.' };
-      return { status: j.status, step: j.step, total: j.total, message: j.message };
+      // Like the real kit (src/kit/jobs/index.ts readJob): the state the last finished step saved.
+      return { status: j.status, step: j.step, total: j.total, message: j.message, ...(j.state !== undefined ? { state: structuredClone(j.state) } : {}) };
     },
     async runEval<I, L>(setId: string, items: { input: I; label: L }[], run: (i: I) => Promise<L>, score: Kit.Scorer<L>, o?: Kit.EvalOptions) {
       const pairs: { predicted: L | null; label: L }[] = [];
@@ -280,7 +284,8 @@ export function createFakeKit(opts: { sql?: FakeSql; jira?: FakeJira; now?: () =
         // The real kit's progress-only reply (JOB_STATUS_ONLY_MESSAGES) for anyone else.
         if (!allowed) return { status: status.status, step: status.step, total: status.total, message: 'Working on it.' };
         // Like the real kit: the saved state goes to an allowed caller once the job is done.
-        return j.status === 'done' && j.state !== undefined ? { ...status, state: j.state } : status;
+        if (j.status === 'done') return status;
+        return { status: status.status, step: status.step, total: status.total, message: status.message };
       });
       resolver.define('kit.limits', async () => ({ ...limitsInfo }));
       resolver.define('kit.setAiEnabled', async (req) => {
@@ -348,6 +353,11 @@ export function createFakeKit(opts: { sql?: FakeSql; jira?: FakeJira; now?: () =
       calls,
     },
     jobs,
+    async runOnly(jobId: string) {
+      const job = jobs.find((j) => j.id === jobId);
+      if (!job || job.status !== 'queued') throw new Error(`fake kit: no queued job ${jobId}`);
+      await runJob(job);
+    },
     async drain() {
       for (let guard = 0; guard < 10_000; guard++) {
         const next = jobs.find((j) => j.status === 'queued');

@@ -38,13 +38,23 @@ export interface SweepJobState {
   queued?: number;
 }
 
-/** What a resolver needs for progress (finished child jobs / total) and the result list. */
+/**
+ * What `sweepResult` needs for progress (finished checks / total) and the result list.
+ * The two lists are in the same order: `screenJobIds[i]` checks `issueKeys[i]`. This job is
+ * done as soon as the checks are queued; they finish later, one kit job each.
+ */
 export interface SweepRun {
   screenJobIds: string[];
   issueKeys: string[];
   capped: boolean;
   startedAt: string;
 }
+
+/**
+ * How the check of one request in a run ended: `.` not finished yet, `c` checked, `w`
+ * saved for the hourly recheck (AI was unavailable), `f` the check gave up.
+ */
+export type SweepMark = '.' | 'c' | 'w' | 'f';
 
 /** One sweep per site per UTC hour: `sweep:<siteId>:<yyyy-mm-dd-hh>`. */
 export function sweepKey(site: string, atIso: string): string {
@@ -53,6 +63,15 @@ export function sweepKey(site: string, atIso: string): string {
 
 export function sweepRunKey(jobId: string): string {
   return `dz:sweep:${jobId}`;
+}
+
+/**
+ * KVS: one SweepMark per request of a run, in the run's order, as one string. A finished
+ * check never changes, so `sweepResult` saves what it learned here and the next read asks
+ * the kit only about the checks still open. Status letters only, never issue data.
+ */
+export function sweepMarksKey(jobId: string): string {
+  return `dz:sweepMarks:${jobId}`;
 }
 
 /** Step 1's search result, read by step 2. Never part of the job state (see SweepJobState). */

@@ -18,7 +18,8 @@ import {
 import { upsertCase } from '../../src/store/cases';
 import { insertEvalRun } from '../../src/store/evalRuns';
 import { defaultSettings, getSettings, saveSettings } from '../../src/store/settings';
-import { ACCOUNT, DAY_ZERO, NOW, bodyValid, caseRecord, flagCase, setupSite, type Site } from './helpers';
+import { llmFail, llmOk } from '../fakes';
+import { ACCOUNT, DAY_ZERO, NOW, bodyValid, caseRecord, flagCase, found, setupSite, type Site } from './helpers';
 
 const ctx = { accountId: ACCOUNT };
 
@@ -98,7 +99,7 @@ describe('startSweep', () => {
     expect('getJob' in homeHandlers).toBe(false);
 
     // Nothing recorded yet for an unknown run.
-    expect(await homeHandlers.sweepResult({ jobId: 'job-404' }, ctx)).toEqual({ checked: 0, cases: [] });
+    expect(await homeHandlers.sweepResult({ jobId: 'job-404' }, ctx)).toEqual({ total: 0, checked: 0, pending: 0, waiting: 0, failed: 0, cases: [] });
 
     for (const key of ['CF-2', 'CF-3', 'CF-5']) s.f.jira.addIssue({ key, created: DAY_ZERO });
     await s.f.kvs.set(sweepRunKey(started.jobId), { screenJobIds: [], issueKeys: ['CF-1', 'CF-2', 'CF-5'], capped: false, startedAt: NOW });
@@ -120,6 +121,138 @@ describe('startSweep', () => {
     expect(r.cases.map((c) => c.issueKey).sort()).toEqual(['CF-1', 'CF-2']);
     expect(r.earliest).toEqual({ issueKey: 'CF-2', dayZero: DAY_ZERO, quote: expect.any(String) });
     expect(r.earliest?.quote).not.toBe('');
+  });
+
+  it('sweepResult quotes the message that started the clock: what happened, else the detail that arrived with it', async () => {
+    const started = (await homeHandlers.startSweep(undefined, ctx)) as { jobId: string };
+    await s.f.kvs.set(sweepRunKey(started.jobId), { screenJobIds: [], issueKeys: ['CF-1'], capped: false, startedAt: NOW });
+    const quoteOf = async (body: ReturnType<typeof bodyValid>) => {
+      await upsertCase(caseRecord({ id: '1', issueKey: 'CF-1', status: 'valid', dayZeroAt: DAY_ZERO, body }));
+      return (await homeHandlers.sweepResult({ jobId: started.jobId }, ctx)).earliest?.quote;
+    };
+
+    // Everything in the description: the reaction, not the patient's age.
+    expect(await quoteOf(bodyValid())).toBe('broke out in hives');
+
+    // The patient arrived in a later message, and that message started the clock.
+    const later = bodyValid();
+    later.details.patient = found('my husband, 64', '10412', DAY_ZERO);
+    later.dayZero = { at: DAY_ZERO, segmentId: '10412' };
+    expect(await quoteOf(later)).toBe('my husband, 64');
+
+    // No quote in the clock's message (the reporter is the requester): the first quote found.
+    const none = bodyValid();
+    none.dayZero = { at: DAY_ZERO, segmentId: '99999' };
+    expect(await quoteOf(none)).not.toBe('');
+  });
+});
+
+/**
+ * The sweep job ends once it has queued one check per request. The checks run after it, so
+ * the counts come from the kit status of each check, never from the size of the queue.
+ */
+describe('sweepResult while the checks run', () => {
+  const SHIPPING = 'Where is my order? It was due on Monday.';
+  const NF = { found: false, quote: '', segmentId: '' };
+  const flagged = () => llmOk({ possibleSideEffect: true, quotes: [{ segmentId: 'desc', text: 'broke out in hives' }], reason: 'Hives after the gummies.' });
+  const clear = () => llmOk({ possibleSideEffect: false, quotes: [], reason: 'A shipping question.' });
+  const extracted = () =>
+    llmOk({
+      patient: { ...NF },
+      reporter: { ...NF },
+      product: { found: true, quote: 'Restwell Sleep Gummies', segmentId: 'desc' },
+      reactions: [{ term: 'hives', quote: 'broke out in hives', segmentId: 'desc' }],
+      seriousnessHints: [],
+      reporterView: { present: false, quote: '', segmentId: '' },
+      hearsay: false,
+      outcomeOnly: false,
+    });
+  /** CF-1 (helpers DESC) is the request about hives; the system prompt is the same for every request. */
+  const aboutHives = (req: { user: string }) => req.user.includes('broke out in hives');
+  const screenOf = (issueKey: string) => jobsOf('dz.screen').find((j) => (j.payload as { issueKey: string }).issueKey === issueKey)!;
+
+  /** Starts a sweep and runs only the sweep job: every check is queued and none has run. */
+  async function sweepQueued(): Promise<() => ReturnType<typeof homeHandlers.sweepResult>> {
+    const started = (await homeHandlers.startSweep(undefined, ctx)) as { jobId: string };
+    await s.f.kit.runOnly(started.jobId);
+    expect((await s.f.kit.api.getJob(started.jobId)).status).toBe('done');
+    return () => homeHandlers.sweepResult({ jobId: started.jobId }, ctx);
+  }
+
+  it('counts a request only when its screen, and the extract that screen started, have finished', async () => {
+    for (const key of ['CF-2', 'CF-3']) s.f.jira.addIssue({ key, description: SHIPPING, created: DAY_ZERO });
+    s.f.kit.llm.on('dz.screen', (req) => (aboutHives(req) ? flagged() : clear()));
+    s.f.kit.llm.on('dz.extract', extracted);
+    const read = await sweepQueued();
+    expect(await read()).toEqual({ total: 3, checked: 0, pending: 3, waiting: 0, failed: 0, cases: [] });
+
+    await s.f.kit.runOnly(screenOf('CF-2').id);
+    expect(await read()).toMatchObject({ total: 3, checked: 1, pending: 2 });
+
+    // CF-1 is flagged: its case is listed at once, and it stays pending until its extract ends.
+    await s.f.kit.runOnly(screenOf('CF-1').id);
+    expect(jobsOf('dz.extract').map((j) => j.status)).toEqual(['queued']);
+    const mid = await read();
+    expect(mid).toMatchObject({ total: 3, checked: 1, pending: 2 });
+    expect(mid.cases.map((c) => c.issueKey)).toEqual(['CF-1']);
+
+    await s.f.kit.drain();
+    const end = await read();
+    expect(end).toMatchObject({ total: 3, checked: 3, pending: 0, waiting: 0, failed: 0 });
+    expect(end.cases.map((c) => c.issueKey)).toEqual(['CF-1']);
+  });
+
+  it('counts a request the AI could not read as checked and waiting for the recheck', async () => {
+    s.f.jira.addIssue({ key: 'CF-2', description: SHIPPING, created: DAY_ZERO });
+    s.f.kit.llm.on('dz.screen', (req) => (aboutHives(req) ? llmFail('cap_reached') : clear()));
+    const read = await sweepQueued();
+    await s.f.kit.drain();
+    expect(await read()).toEqual({ total: 2, checked: 2, pending: 0, waiting: 1, failed: 0, cases: [] });
+  });
+
+  it('counts a check that gave up as failed, so the page never waits for it', async () => {
+    // A timeout makes the step throw; the kit retries, then fails the job.
+    s.f.kit.llm.on('dz.screen', () => llmFail('timeout'));
+    const read = await sweepQueued();
+    await s.f.kit.drain();
+    expect(screenOf('CF-1').status).toBe('failed');
+    expect(await read()).toEqual({ total: 1, checked: 1, pending: 0, waiting: 0, failed: 1, cases: [] });
+  });
+
+  it('leaves a request the caller cannot browse out of every count, and never reads its jobs', async () => {
+    s.f.jira.addIssue({ key: 'CF-2', created: DAY_ZERO });
+    s.f.jira.denyView(s.f.jira.actingAccountId, 'CF-2');
+    const read = await sweepQueued();
+    const getJob = vi.spyOn(s.f.kit.api, 'getJob');
+    expect(await read()).toMatchObject({ total: 1, checked: 0, pending: 1, waiting: 0 });
+
+    // The hidden request's check finishing changes nothing the caller sees.
+    await s.f.kit.runOnly(screenOf('CF-2').id);
+    expect(await read()).toMatchObject({ total: 1, checked: 0, pending: 1, waiting: 0 });
+
+    // No AI answer is set up here, so both requests end up waiting; only the visible one counts.
+    await s.f.kit.drain();
+    expect(await read()).toMatchObject({ total: 1, checked: 1, pending: 0, waiting: 1 });
+    expect(getJob.mock.calls.map(([jobId]) => jobId)).not.toContain(screenOf('CF-2').id);
+    expect(getJob.mock.calls.map(([jobId]) => jobId)).toContain(screenOf('CF-1').id);
+  });
+
+  it('does not read a finished check again', async () => {
+    s.f.jira.addIssue({ key: 'CF-2', description: SHIPPING, created: DAY_ZERO });
+    s.f.kit.llm.on('dz.screen', clear);
+    const read = await sweepQueued();
+    await s.f.kit.runOnly(screenOf('CF-2').id);
+    await read();
+
+    const getJob = vi.spyOn(s.f.kit.api, 'getJob');
+    expect(await read()).toMatchObject({ total: 2, checked: 1, pending: 1 });
+    expect(getJob.mock.calls.map(([jobId]) => jobId)).toEqual([screenOf('CF-1').id]);
+
+    await s.f.kit.drain();
+    await read();
+    getJob.mockClear();
+    expect(await read()).toMatchObject({ total: 2, checked: 2, pending: 0 });
+    expect(getJob).not.toHaveBeenCalled();
   });
 });
 

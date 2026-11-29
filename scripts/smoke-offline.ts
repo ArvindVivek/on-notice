@@ -157,6 +157,9 @@ interface Site {
   /** Seed external key (H1) to Jira issue key. */
   keys: Record<string, string>;
   sweepJobId: string;
+  /** Read when the sweep job had ended and none of the checks it queued had run. */
+  sweepEarly: Awaited<ReturnType<typeof homeHandlers.sweepResult>>;
+  /** Read after every check had finished. */
   sweep: Awaited<ReturnType<typeof homeHandlers.sweepResult>>;
 }
 
@@ -171,10 +174,14 @@ async function seededSite(): Promise<Site> {
   if (!keys || Object.keys(keys).length !== 40) throw new Error(`the seed job made ${Object.keys(keys ?? {}).length} requests, not 40`);
   const started = await homeHandlers.startSweep(undefined, ctx);
   if (!('jobId' in started)) throw new Error(`the sweep was refused: ${started.refused}`);
-  await f.kit.drain();
+  // The sweep job alone first, as on a real site: it ends once the checks are queued, and
+  // the page reads the result while they still run.
+  await f.kit.runOnly(started.jobId);
   const job = f.kit.jobs.find((j) => j.id === started.jobId);
   if (job?.status !== 'done') throw new Error(`the sweep job ended as ${job?.status ?? 'missing'}`);
-  return { f, keys, sweepJobId: started.jobId, sweep: await homeHandlers.sweepResult({ jobId: started.jobId }, ctx) };
+  const sweepEarly = await homeHandlers.sweepResult({ jobId: started.jobId }, ctx);
+  await f.kit.drain();
+  return { f, keys, sweepJobId: started.jobId, sweepEarly, sweep: await homeHandlers.sweepResult({ jobId: started.jobId }, ctx) };
 }
 
 let sitePromise: Promise<Site> | null = null;
@@ -251,7 +258,14 @@ const checks: Check[] = [
     n: 1,
     async run() {
       const s = await site();
+      // Before the checks ran, the result must say so: nothing counted as checked, nothing found.
+      const early = s.sweepEarly;
+      assert(early.total === 40, `the sweep found ${early.total} requests, not 40`);
+      assert(early.pending > 0, 'the result showed nothing pending before any check had run');
+      assert(early.checked === 0 && early.cases.length === 0, `before any check ran, the result said ${early.checked} checked and ${early.cases.length} cases`);
       const { checked, cases } = s.sweep;
+      assert(s.sweep.pending === 0, `${s.sweep.pending} checks were still pending after the queue was empty`);
+      assert(s.sweep.waiting === 0 && s.sweep.failed === 0, `${s.sweep.waiting} requests were left waiting and ${s.sweep.failed} failed`);
       assert(checked === 40, `the sweep checked ${checked} requests, not 40`);
       assert(cases.length === 6, `the sweep listed ${cases.length} cases, not 6`);
       const want = ['H1', 'H2', 'H3', 'H4', 'H5', 'H6'].map((k) => keyOf(s, k)).sort();

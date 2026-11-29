@@ -61,6 +61,11 @@ export interface ScreenJobState {
   tokens?: number;
   /** `not-checked` only. */
   failReason?: LlmFailReason;
+  /**
+   * `flagged` and `re-extract` only, set by the last step: the extract this screen started.
+   * A sweep's result reads it to know when the whole check of a request has finished.
+   */
+  extractJobId?: string;
 }
 
 // segmentsHash lives in extractJob.ts (both jobs need it; this keeps the import one-way).
@@ -157,11 +162,12 @@ export function registerScreenJob(): void {
       async run(ctx) {
         const s = ctx.state!;
         const { issueId, issueKey } = ctx.payload;
+        let extractJobId: string | undefined;
         if (s.outcome === 'flagged') {
           await setCaseProperty(issueKey, { status: s.record?.status ?? 'possible', due: null });
-          await enqueueExtract({ id: issueId, key: issueKey }, s.segmentsHash);
+          ({ jobId: extractJobId } = await enqueueExtract({ id: issueId, key: issueKey }, s.segmentsHash));
         } else if (s.outcome === 're-extract') {
-          await enqueueExtract({ id: issueId, key: issueKey }, s.segmentsHash);
+          ({ jobId: extractJobId } = await enqueueExtract({ id: issueId, key: issueKey }, s.segmentsHash));
         } else if (s.outcome === 'clear' && !s.hadCase) {
           await setCheckedAt(issueKey);
         }
@@ -172,7 +178,7 @@ export function registerScreenJob(): void {
         } else {
           await clearRecheckMark(issueId);
         }
-        return s;
+        return extractJobId ? { ...s, extractJobId } : s;
       },
     },
   ]);

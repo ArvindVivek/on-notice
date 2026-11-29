@@ -16,7 +16,8 @@ import type { EvalRow, HomeApi, QualityView, Settings } from '../domain/api';
 import type { CaseRecord } from '../domain/types';
 import { EVAL_SET_ID, enqueueEval } from '../jobs/evalJob';
 import { enqueueSeed } from '../jobs/seedJob';
-import { enqueueSweep, getSweepRun, sweepKey } from '../jobs/sweepJob';
+import type { ScreenJobState } from '../jobs/screenJob';
+import { enqueueSweep, getSweepRun, sweepKey, sweepMarksKey, type SweepMark, type SweepRun } from '../jobs/sweepJob';
 import { canAdministerOnNotice, canBrowseProject, visibleIssueKeys } from '../jira/access';
 import { siteId } from '../platform/context';
 import { jiraOk } from '../platform/jira';
@@ -37,6 +38,12 @@ export type { ResolverCtx } from './caseRow';
 const LAST_SWEEP_KEY = 'dz:lastSweep';
 /** KVS: the newest on-site eval run, `{ jobId, startedAt }`, so the page can follow it after a reload. */
 const EVAL_RERUN_KEY = 'dz:evalRerun';
+/**
+ * Kit job rows read at once while counting a sweep's finished checks. Each read is one SQL
+ * query. 20 keeps the largest sweep (200 requests) to about ten rounds per page poll and
+ * leaves most of Forge SQL's per-second allowance to the checks themselves.
+ */
+const JOB_READS_AT_ONCE = 20;
 
 interface JobRef {
   jobId: string;
@@ -104,12 +111,62 @@ async function isActive(ref: JobRef | undefined): Promise<boolean> {
   return job.status === 'queued' || job.status === 'running';
 }
 
-/** The quote shown under the earliest case: the message that started its clock, else its first quote. */
+/** How far the check of one request got: its screen job, then the extract that screen started. */
+async function checkMark(screenJobId: string | undefined): Promise<SweepMark> {
+  // A run that holds no job for this request has nothing to wait for.
+  if (!screenJobId) return 'c';
+  const screen = await getJob(screenJobId);
+  if (screen.status === 'failed') return 'f';
+  if (screen.status !== 'done') return '.';
+  const state = screen.state as Partial<ScreenJobState> | undefined;
+  if (state?.outcome === 'not-checked') return 'w';
+  if (!state?.extractJobId) return 'c';
+  const extract = await getJob(state.extractJobId);
+  // A failed extract still counts: the flagged case is in the list for a person to open.
+  return extract.status === 'queued' || extract.status === 'running' ? '.' : 'c';
+}
+
+/**
+ * One mark per request of the run, in the run's order. Asks the kit only about checks that
+ * are still open and that the caller can browse, then saves what finished for the next read.
+ */
+async function sweepMarks(jobId: string, run: SweepRun, visible: ReadonlySet<string>): Promise<SweepMark[]> {
+  const stored = await kvs().get<string>(sweepMarksKey(jobId));
+  const saved = typeof stored === 'string' ? stored : '';
+  const marks = run.issueKeys.map((_, i) => (saved[i] ?? '.') as SweepMark);
+  const open = run.issueKeys.flatMap((key, i) => (marks[i] === '.' && visible.has(key) ? [i] : []));
+  for (let at = 0; at < open.length; at += JOB_READS_AT_ONCE) {
+    await Promise.all(
+      open.slice(at, at + JOB_READS_AT_ONCE).map(async (i) => {
+        marks[i] = await checkMark(run.screenJobIds[i]);
+      }),
+    );
+  }
+  const next = marks.join('');
+  if (next !== saved) {
+    try {
+      await kvs().set(sweepMarksKey(jobId), next);
+    } catch (err) {
+      // Only a shortcut for the next read; this read is already right without it.
+      console.error('on-notice: could not save sweep progress', err instanceof Error ? err.message : String(err));
+    }
+  }
+  return marks;
+}
+
+/**
+ * The quote shown under the earliest case, taken from the message that started its clock: what
+ * happened (the reaction) when that message says it, else the detail that arrived with it. So a
+ * request with everything in one message shows "got dizzy and fell", not "I'm 67". A case with
+ * no quote in that message shows its first quote.
+ */
 function earliestQuote(c: CaseRecord): string {
-  const details = Object.values(c.body.details).filter((d) => d.quote);
-  const atDayZero = details.find((d) => d.segmentId === c.body.dayZero?.segmentId);
-  const first = [...details].sort((a, b) => Date.parse(a.foundAt ?? '') - Date.parse(b.foundAt ?? ''))[0];
-  return (atDayZero ?? first)?.quote ?? '';
+  const { details, dayZero } = c.body;
+  const quoted = Object.values(details).filter((d) => d.quote);
+  const atDayZero = quoted.filter((d) => d.segmentId === dayZero?.segmentId);
+  const reaction = atDayZero.find((d) => d === details.reaction);
+  const first = [...quoted].sort((a, b) => Date.parse(a.foundAt ?? '') - Date.parse(b.foundAt ?? ''))[0];
+  return (reaction ?? atDayZero[0] ?? first)?.quote ?? '';
 }
 
 function parseSettings(p: Settings): Settings {
@@ -163,15 +220,23 @@ export const homeHandlers: { [K in keyof HomeApi]: (p: Parameters<HomeApi[K]>[0]
 
   async sweepResult(p) {
     const run = typeof p?.jobId === 'string' ? await getSweepRun(p.jobId) : null;
-    if (!run) return { checked: 0, cases: [] };
-    // Filter first: the count, the rows, the earliest entry and its quote cover only
+    if (!run) return { total: 0, checked: 0, pending: 0, waiting: 0, failed: 0, cases: [] };
+    // Filter first: the counts, the rows, the earliest entry and its quote cover only
     // requests this person can browse.
     const keys = await visibleOrFail(run.issueKeys);
+    // The marks come before the case list, so once nothing is pending the list is complete.
+    const marks = (await sweepMarks(p.jobId, run, keys)).filter((_, i) => keys.has(run.issueKeys[i]!));
+    const count = (mark: SweepMark) => marks.filter((m) => m === mark).length;
+    const pending = count('.');
     const found = (await listCases('all')).filter((c) => keys.has(c.issueKey));
     const cases = await toCaseRows(found);
     const started = found.filter((c) => c.dayZeroAt !== null).sort((a, b) => Date.parse(a.dayZeroAt!) - Date.parse(b.dayZeroAt!))[0];
     return {
-      checked: run.issueKeys.filter((k) => keys.has(k)).length,
+      total: marks.length,
+      checked: marks.length - pending,
+      pending,
+      waiting: count('w'),
+      failed: count('f'),
       cases,
       ...(started?.dayZeroAt ? { earliest: { issueKey: started.issueKey, dayZero: started.dayZeroAt, quote: earliestQuote(started) } } : {}),
     };

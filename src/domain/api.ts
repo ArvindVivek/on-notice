@@ -90,8 +90,20 @@ export interface Settings {
 export interface HomeApi {
   listCases(p: { filter: 'open' | 'confirmed' | 'not-a-case' | 'all' }): Promise<CaseRow[]>;
   startSweep(): Promise<{ jobId: string } | { refused: 'running' | 'hourly-limit' | 'no-project' }>;
+  /**
+   * A sweep's checks keep running after its own job is done, so the page reads this every
+   * few seconds while `pending` is above 0. Every count covers only the requests the caller
+   * can browse. `total` is the requests in the run. `checked` is those whose check has
+   * finished (the screen, and the extract it started); `pending` is `total` minus `checked`.
+   * Two parts of `checked` did not get an answer: `waiting` requests are saved for the
+   * hourly recheck because AI was unavailable, and `failed` ones had a check that gave up.
+   */
   sweepResult(p: { jobId: string }): Promise<{
+    total: number;
     checked: number;
+    pending: number;
+    waiting: number;
+    failed: number;
     cases: CaseRow[];
     earliest?: { issueKey: string; dayZero: string; quote: string };
   }>;

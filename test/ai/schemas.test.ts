@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { JsonSchema } from '../../src/platform/kit';
 import { BASELINE_SCHEMA, CAREFUL_SCHEMA, EXTRACT_SCHEMA, SCREEN_SCHEMA, matchesSchema } from '../../src/ai/schemas';
 import { SERIOUSNESS } from '../../src/domain/types';
+import { strictSchemaProblems, toClaudeSchema } from '../../src/kit/llm/schema';
 
 const ALLOWED_KEYWORDS = new Set(['type', 'properties', 'required', 'additionalProperties', 'items', 'enum']);
 
@@ -28,6 +29,18 @@ describe('schemas', () => {
     ['careful', CAREFUL_SCHEMA],
   ])('%s is strict: additionalProperties false and every property required, at every level', (_n, schema) => {
     expect(strictProblems(schema)).toEqual([]);
+  });
+
+  // The synced kit's own check (rc1 refuses maxItems; Day Zero's schemas use none), and its
+  // Claude form leaves them unchanged, so the schema sent is the one PROMPT_HASH covers.
+  it.each([
+    ['screen', SCREEN_SCHEMA],
+    ['extract', EXTRACT_SCHEMA],
+    ['baseline', BASELINE_SCHEMA],
+    ['careful', CAREFUL_SCHEMA],
+  ])('%s passes the kit strict check and is sent as written', (_n, schema) => {
+    expect(strictSchemaProblems(schema)).toEqual([]);
+    expect(toClaudeSchema(schema)).toEqual(schema);
   });
 
   it('screen has the design 2.7 fields', () => {

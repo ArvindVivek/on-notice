@@ -4,7 +4,7 @@ import type { ExtractOutput, Segment } from '../../src/domain/types';
 import { EVAL_JOB } from '../../src/jobs/evalJob';
 import { EXTRACT_JOB } from '../../src/jobs/extractJob';
 import { registerJobs } from '../../src/jobs/register';
-import { SCREEN_JOB, enqueueScreen, screenKey, segmentsHash } from '../../src/jobs/screenJob';
+import { SCREEN_JOB, aiUnavailableKey, enqueueScreen, screenKey, segmentsHash } from '../../src/jobs/screenJob';
 import { SWEEP_JOB, enqueueSweep, getSweepRun, sweepKey } from '../../src/jobs/sweepJob';
 import { SEED_JOB } from '../../src/jobs/seedJob';
 import { CASE_PROPERTY, CHECKED_AT_PROPERTY } from '../../src/jira/properties';
@@ -228,6 +228,8 @@ describe('dz.screen and dz.extract', () => {
     expect(issue.properties).toEqual({});
     expect(await listAudit('CF-1')).toEqual([]);
     expect(jobsOf(EXTRACT_JOB)).toHaveLength(0);
+    // The mark the panel reads to show its limit state.
+    expect(await f.kvs.get(aiUnavailableKey('CF-1'))).toEqual({ reason, at: expect.any(String) });
 
     // The next comment retries once the AI is back.
     f.kit.llm.on('dz.screen', flaggedScreen);

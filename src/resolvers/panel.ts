@@ -16,7 +16,7 @@ import { COSMETIC_ONLY_SERIOUSNESS, DETAIL_KEYS, SERIOUSNESS } from '../domain/t
 import { fetchAllComments, postPublicReply } from '../jira/comments';
 import { CHECKED_AT_PROPERTY, setCaseProperty } from '../jira/properties';
 import { canUserView, loadSegments } from '../jira/segments';
-import { enqueueScreen } from '../jobs/screenJob';
+import { aiUnavailableKey, enqueueScreen, type AiUnavailableMark } from '../jobs/screenJob';
 import { jira, jiraOk } from '../platform/jira';
 import { getJob, kitUserError } from '../platform/kit';
 import { buildResolver, type ResolverDefinitions, type ResolverHandler } from '../platform/resolver';
@@ -93,6 +93,12 @@ async function isChecking(issueKey: string): Promise<boolean> {
   return job.status === 'queued' || job.status === 'running';
 }
 
+/** The last screen found the AI off or at its limit, on this UTC day (the daily cap's window). */
+async function aiUnavailableToday(issueKey: string, now: string): Promise<boolean> {
+  const mark = await kvs().get<AiUnavailableMark>(aiUnavailableKey(issueKey));
+  return mark !== undefined && mark.at.slice(0, 10) === now.slice(0, 10);
+}
+
 async function readCheckedAt(issueKey: string): Promise<string | undefined> {
   const res = await jira({
     as: 'app',
@@ -129,6 +135,7 @@ async function buildView(issueKey: string): Promise<PanelView> {
   const checkedAt = await readCheckedAt(issueKey);
   if (checkedAt) return { state: 'clear', checkedAt, ...base };
   if (await isChecking(issueKey)) return { state: 'checking', ...base };
+  if (await aiUnavailableToday(issueKey, now)) return { state: 'limit', ...base };
   return { state: 'not-checked', ...base };
 }
 

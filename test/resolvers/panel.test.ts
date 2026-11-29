@@ -90,19 +90,24 @@ describe('getPanel', () => {
     });
   });
 
-  it('is checking while a manual check runs, then not-checked when it finishes with the AI off', async () => {
+  it('is checking while a manual check runs, then the limit state when it finishes with the AI off', async () => {
     registerJobs();
     const { jobId } = await panelHandlers.checkNow({ issueKey }, ctx);
     expect((await panelHandlers.getPanel({ issueKey }, ctx)).state).toBe('checking');
     // A second click while it runs returns the same job.
     expect(await panelHandlers.checkNow({ issueKey }, ctx)).toEqual({ jobId });
     await s.f.kit.drain();
-    expect((await panelHandlers.getPanel({ issueKey }, ctx)).state).toBe('not-checked');
+    // Acceptance check 11: AI off shows the themed limit state, not "Not checked yet".
+    expect((await panelHandlers.getPanel({ issueKey }, ctx)).state).toBe('limit');
     // Once finished, a manual check starts a fresh job (the trigger's key would not run again).
     s.f.setNow('2026-12-17T15:05:00.000Z');
     const again = await panelHandlers.checkNow({ issueKey }, ctx);
     expect(again.jobId).not.toBe(jobId);
     expect(s.f.kit.jobs.every((j) => j.type === 'dz.screen')).toBe(true);
+    await s.f.kit.drain();
+    // The daily window has passed: the request is simply not checked yet.
+    s.f.setNow('2026-12-18T09:00:00.000Z');
+    expect((await panelHandlers.getPanel({ issueKey }, ctx)).state).toBe('not-checked');
   });
 
   it('returns the error state, never a raw error, when something breaks', async () => {

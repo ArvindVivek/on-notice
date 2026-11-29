@@ -14,8 +14,8 @@
  *   extract, which decides whether it reopens (rules.ts rule 5).
  * - `clear`: not flagged. With no case, write `dayzero.checkedAt`.
  * - `not-checked`: the AI was unavailable (`cap_reached`, `ai_off`, `provider_error`). No
- *   property and no case, so the request stays "Not checked yet" and the next comment or
- *   sweep tries again. A `timeout` throws instead, so the kit retries the step.
+ *   property and no case, so the next comment or sweep tries again. A KVS mark
+ *   (`aiUnavailableKey`) lets the panel show its limit state instead of "Not checked yet". A `timeout` throws instead, so the kit retries the step.
  * `refused` and `invalid_output` never reach here as failures: `screen()` turns them into
  * "flagged, a person should look" (fail toward flagging).
  */
@@ -26,6 +26,7 @@ import { loadSegments } from '../jira/segments';
 import { setCaseProperty, setCheckedAt } from '../jira/properties';
 import { APP_ACTOR } from '../platform/context';
 import { defineJob, enqueue } from '../platform/kit';
+import { kvs } from '../platform/kvs';
 import { nowIso } from '../platform/time';
 import { appendAudit } from '../store/audit';
 import { rowId } from '../store/sqlValues';
@@ -58,6 +59,21 @@ export interface ScreenJobState {
   tokens?: number;
   /** `not-checked` only. */
   failReason?: LlmFailReason;
+}
+
+/**
+ * KVS: the last screen of this request found the AI unavailable (`cap_reached`, `ai_off`,
+ * or `provider_error`, which is also what the Claude Console spend limit returns). The
+ * panel shows its themed limit state from this mark, the same UTC day only; any later
+ * result (a case or `checkedAt`) wins over it.
+ */
+export function aiUnavailableKey(issueKey: string): string {
+  return `dz:aiUnavailable:${issueKey}`;
+}
+
+export interface AiUnavailableMark {
+  reason: LlmFailReason;
+  at: string;
 }
 
 // segmentsHash lives in extractJob.ts (both jobs need it; this keeps the import one-way).
@@ -157,6 +173,8 @@ export function registerScreenJob(): void {
           await enqueueExtract({ id: issueId, key: issueKey }, s.segmentsHash);
         } else if (s.outcome === 'clear' && !s.hadCase) {
           await setCheckedAt(issueKey);
+        } else if (s.outcome === 'not-checked') {
+          await kvs().set(aiUnavailableKey(issueKey), { reason: s.failReason ?? 'provider_error', at: nowIso() } satisfies AiUnavailableMark);
         }
         return s;
       },

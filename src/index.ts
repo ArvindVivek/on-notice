@@ -1,9 +1,11 @@
 /**
- * Handler exports only (manifest `function` keys). The orchestrator wires each handler
- * here as its work package lands; until then a handler is a stub that does nothing.
+ * Handler exports only (manifest `function` keys). Every handler is wired; the module
+ * cannot load until src/kit/ is synced (see src/runtime.ts).
  */
 import { kit } from './runtime';
 import { registerJobs } from './jobs/register';
+import { createHomeResolver } from './resolvers/home';
+import { createPanelResolver } from './resolvers/panel';
 
 // After ./runtime has bound the kit; defineJob only records the step list.
 registerJobs();
@@ -17,8 +19,10 @@ export const kitInstall = kit.installTrigger;
 export { onIssueCreated } from './triggers/onIssueCreated';
 export { onComment } from './triggers/onComment';
 
-// Wired by the orchestrator when WP9 (Rovo) and WP10 (resolvers) land.
-export const panelResolver = async (): Promise<unknown> => null;
-export const homeResolver = async (): Promise<unknown> => null;
-export const screenRequest = async (): Promise<unknown> => null;
-export const getCaseEvidence = async (): Promise<unknown> => null;
+// WP10: Custom UI resolvers (keys are the PanelApi and HomeApi method names, plus the kit's own).
+export const panelResolver = createPanelResolver();
+export const homeResolver = createHomeResolver();
+
+// WP9: Rovo GET actions, each wrapped in the kit's runInRovoAction (C7).
+export { screenRequest } from './rovo/screenRequest';
+export { getCaseEvidence } from './rovo/getCaseEvidence';

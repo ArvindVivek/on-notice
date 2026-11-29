@@ -1,16 +1,18 @@
 /**
  * The Cases tab (design 1.3 B): every request On Notice flagged, with a filter, rows sorted by
- * due date, and computed "days left" and "days in review" text. The Sweep tab reuses the table
- * and the text helpers exported here.
+ * due date, and computed "days left" and "days in review" text. On the Open list, one block
+ * above the table says what is due soonest. The Sweep tab reuses the table and the text helpers
+ * exported here.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Button from '@atlaskit/button/new';
-import Lozenge from '@atlaskit/lozenge';
-import { EmptyState, ErrorState, LoadingState } from '@kit/ui';
 import { DAY_ZERO_LINE } from '../../../../src/brand';
 import type { CaseRow, CaseStatus, HomeApi } from '../../../../src/domain/api';
 import { formatLongDate } from '../../../../src/domain/clock';
 import { api } from '../api';
+import { CasesTableSkeleton } from '../components/Skeletons';
+import { Failed, Quiet } from '../components/States';
+import { useOpenTab } from '../nav';
 
 type Filter = Parameters<HomeApi['listCases']>[0]['filter'];
 
@@ -30,12 +32,13 @@ const STATUS_LABEL: Record<CaseStatus, string> = {
   'not-a-case': 'Closed as not a case',
 };
 
-const STATUS_APPEARANCE: Record<CaseStatus, 'default' | 'inprogress' | 'moved' | 'new' | 'removed' | 'success'> = {
-  possible: 'inprogress',
-  'needs-details': 'new',
-  valid: 'new',
+/** The teal accent marks the one status whose clock is running with nothing missing. */
+const STATUS_TONE: Record<CaseStatus, 'accent' | 'info' | 'neutral' | 'success'> = {
+  possible: 'neutral',
+  'needs-details': 'info',
+  valid: 'accent',
   confirmed: 'success',
-  'not-a-case': 'default',
+  'not-a-case': 'neutral',
 };
 
 const DEMO_TIMELINE_HINT = 'Sample request. Its dates were shifted back so it shows a late case.';
@@ -77,7 +80,6 @@ export function daysInReviewText(row: CaseRow): string {
   return `In review ${plural(row.daysInReview, 'day', 'days')}`;
 }
 
-/** Past due first, then the soonest due date. Rows with no due date go last, by request key. */
 /**
  * The date a row is worked against. The backend counts days left from the "if serious"
  * date while seriousness is undecided, so a row with a count and no due date uses it.
@@ -86,12 +88,21 @@ function deadlineOf(row: CaseRow): string | null {
   return row.due ?? (row.daysLeft ? row.dueIfSerious : null);
 }
 
+/** The words after a due date that holds only if a person decides the report is serious. */
+const IF_SERIOUS = 'if serious';
+
+/** True while the only date is the "if serious" one: nobody has decided seriousness yet. */
+function dueIsProvisional(row: CaseRow): boolean {
+  return !row.due && Boolean(row.daysLeft) && Boolean(row.dueIfSerious);
+}
+
 /** "Thu, Dec 24, 2026", or "Thu, Dec 24, 2026 if serious" before seriousness is decided. */
 export function dueText(row: CaseRow): string {
-  if (!row.due && row.daysLeft && row.dueIfSerious) return `${longDate(row.dueIfSerious)} if serious`;
+  if (dueIsProvisional(row)) return `${longDate(row.dueIfSerious)} ${IF_SERIOUS}`;
   return longDate(row.due);
 }
 
+/** Past due first, then the soonest due date. Rows with no due date go last, by request key. */
 export function sortByDue(rows: readonly CaseRow[]): CaseRow[] {
   return [...rows].sort((a, b) => {
     const da = deadlineOf(a);
@@ -103,69 +114,127 @@ export function sortByDue(rows: readonly CaseRow[]): CaseRow[] {
   });
 }
 
+function isPastDue(row: CaseRow): boolean {
+  return row.status !== 'not-a-case' && row.daysLeft?.pastDue === true;
+}
+
+/** The request whose deadline comes first, among those with a clock running. Null when none has one. */
+export function dueSoonest(rows: readonly CaseRow[]): CaseRow | null {
+  return sortByDue(rows.filter((r) => r.status !== 'not-a-case' && r.daysLeft !== null && deadlineOf(r) !== null))[0] ?? null;
+}
+
+// ---------------------------------------------------------------- what is due soonest
+
+/**
+ * The answer to "what do I work on first", above the Open list: the deadline that comes first,
+ * how many requests are already late, and how many are open.
+ */
+export function DueSummary({ rows }: { rows: readonly CaseRow[] }) {
+  const lead = dueSoonest(rows);
+  const late = rows.filter(isPastDue).length;
+  const missing = rows.filter((r) => r.status === 'needs-details').length;
+  const leadTone = lead ? (isPastDue(lead) ? 'danger' : 'accent') : 'quiet';
+
+  return (
+    <section className="dz-card dz-summary" aria-label="What is due soonest" data-testid="dz-due-summary">
+      <div className="dz-stat" data-lead="" data-tone={leadTone}>
+        <p className="dz-label">Due soonest</p>
+        <p className="dz-stat-value" data-tone={leadTone} data-testid="dz-due-soonest">
+          {lead ? daysLeftText(lead) : 'No deadline yet'}
+        </p>
+        {lead ? (
+          <p className="dz-stat-sub">
+            <a className="dz-link" href={`/browse/${lead.issueKey}`} target="_top" aria-label={`Open ${lead.issueKey}`}>
+              {lead.issueKey}
+            </a>
+            {` ${lead.summary}. Due ${dueText(lead)}.`}
+          </p>
+        ) : (
+          <p className="dz-stat-sub">None of these requests has a due date yet.</p>
+        )}
+      </div>
+      <div className="dz-stat">
+        <p className="dz-label">Past due</p>
+        <p className="dz-stat-value" data-tone={late > 0 ? 'danger' : 'quiet'}>
+          {late > 0 ? plural(late, 'request', 'requests') : 'None'}
+        </p>
+        <p className="dz-stat-sub">{late > 0 ? 'Start with these.' : 'No open request is late.'}</p>
+      </div>
+      <div className="dz-stat">
+        <p className="dz-label">Open</p>
+        <p className="dz-stat-value">{plural(rows.length, 'request', 'requests')}</p>
+        <p className="dz-stat-sub">
+          {missing > 0 ? `${missing} ${missing === 1 ? 'is' : 'are'} missing details.` : 'Each one waits for a person to decide.'}
+        </p>
+      </div>
+    </section>
+  );
+}
+
 // ---------------------------------------------------------------- table
 
-const cell = { padding: '8px 12px', textAlign: 'left', verticalAlign: 'top' } as const;
-const DANGER = 'var(--ds-text-danger, #AE2E24)';
+const COLUMNS = ['Request', 'Product', 'Status', 'Day zero', 'Due', 'Days left', 'Days in review'];
 
 export function CaseTable({ rows }: { rows: readonly CaseRow[] }) {
   const sorted = sortByDue(rows);
   return (
-    <table style={{ width: '100%', borderCollapse: 'collapse' }} data-testid="dz-cases-table">
-      {/* The "Day zero" column uses the drug-safety term, so the table explains it in view, under the rows. */}
-      <caption
-        data-testid="dz-day-zero-note"
-        style={{
-          captionSide: 'bottom',
-          padding: '8px 12px 0',
-          textAlign: 'left',
-          font: 'var(--ds-font-body-small, normal 400 12px/16px sans-serif)',
-          color: 'var(--ds-text-subtle, #505258)',
-        }}
-      >
-        {DAY_ZERO_LINE}
-      </caption>
-      <thead>
-        <tr style={{ borderBottom: '2px solid var(--ds-border, #DCDFE4)' }}>
-          {['Request', 'Product', 'Status', 'Day zero', 'Due', 'Days left', 'Days in review'].map((h) => (
-            <th key={h} scope="col" style={cell}>
-              {h}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {sorted.map((row) => (
-          <tr key={row.issueKey} style={{ borderBottom: '1px solid var(--ds-border, #DCDFE4)' }}>
-            <td style={cell}>
-              <a href={`/browse/${row.issueKey}`} target="_top" style={{ fontWeight: 600 }}>
-                {row.issueKey}
-              </a>
-              <div>{row.summary}</div>
-              {row.demoTimeline ? (
-                <span title={DEMO_TIMELINE_HINT} data-testid={`dz-demo-${row.issueKey}`}>
-                  <Lozenge appearance="moved" isBold>
-                    Demo timeline
-                  </Lozenge>
-                </span>
-              ) : null}
-            </td>
-            <td style={cell}>{row.product ?? 'Not found yet'}</td>
-            <td style={cell}>
-              <Lozenge appearance={STATUS_APPEARANCE[row.status]}>{STATUS_LABEL[row.status]}</Lozenge>
-            </td>
-            <td style={cell}>{longDate(row.dayZero)}</td>
-            <td style={cell}>{dueText(row)}</td>
-            <td
-              style={{ ...cell, color: row.daysLeft?.pastDue && row.status !== 'not-a-case' ? DANGER : undefined, fontWeight: 600 }}
-            >
-              {daysLeftText(row)}
-            </td>
-            <td style={cell}>{daysInReviewText(row)}</td>
+    <div className="dz-card dz-table-wrap">
+      <table className="dz-table" data-testid="dz-cases-table">
+        {/* The "Day zero" column uses the drug-safety term, so the table explains it in view, under the rows. */}
+        <caption data-testid="dz-day-zero-note">{DAY_ZERO_LINE}</caption>
+        <thead>
+          <tr>
+            {COLUMNS.map((h) => (
+              <th key={h} scope="col">
+                {h}
+              </th>
+            ))}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {sorted.map((row) => {
+            const closed = row.status === 'not-a-case';
+            const noClock = closed || !row.daysLeft;
+            return (
+              <tr key={row.issueKey}>
+                <td>
+                  <div className="dz-request">
+                    <a className="dz-link" href={`/browse/${row.issueKey}`} target="_top">
+                      {row.issueKey}
+                    </a>
+                    <span>{row.summary}</span>
+                    {row.demoTimeline ? (
+                      <span className="dz-pill" data-tone="warning" title={DEMO_TIMELINE_HINT} data-testid={`dz-demo-${row.issueKey}`}>
+                        Demo timeline
+                      </span>
+                    ) : null}
+                  </div>
+                </td>
+                <td className={row.product ? undefined : 'dz-cell-quiet'}>{row.product ?? 'Not found yet'}</td>
+                <td>
+                  <span className="dz-pill" data-tone={STATUS_TONE[row.status]}>
+                    {STATUS_LABEL[row.status]}
+                  </span>
+                </td>
+                <td className="dz-date">{longDate(row.dayZero)}</td>
+                {/* The same words as dueText; "if serious" sits under the date so the dates line up down the column. */}
+                {dueIsProvisional(row) ? (
+                  <td className="dz-date">
+                    {longDate(row.dueIfSerious)} <span className="dz-if">{IF_SERIOUS}</span>
+                  </td>
+                ) : (
+                  <td className="dz-date">{dueText(row)}</td>
+                )}
+                <td className="dz-days" data-tone={isPastDue(row) ? 'danger' : noClock ? 'quiet' : undefined}>
+                  {daysLeftText(row)}
+                </td>
+                <td className="dz-cell-quiet">{daysInReviewText(row)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -190,6 +259,7 @@ export default function Cases() {
   const [filter, setFilter] = useState<Filter>('open');
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const latest = useRef(0);
+  const openTab = useOpenTab();
 
   const fetchRows = useCallback(async (f: Filter) => {
     const ticket = ++latest.current;
@@ -203,34 +273,45 @@ export default function Cases() {
     void fetchRows(filter);
   }, [filter, fetchRows]);
 
+  // The deadline block belongs to the Open list: a closed request has no deadline to race.
+  const withSummary = filter === 'open';
+
   let body;
   if (load.state === 'loading') {
-    body = <LoadingState layout="table" rows={5} />;
+    body = <CasesTableSkeleton summary={withSummary} />;
   } else if (load.state === 'error') {
-    body = <ErrorState title="On Notice could not load the cases." onRetry={() => void fetchRows(filter)} />;
+    body = <Failed title="On Notice could not load the cases." onRetry={() => void fetchRows(filter)} />;
   } else if (load.rows.length === 0) {
     const copy = emptyCopy(filter);
-    body = <EmptyState title={copy.title} body={copy.body} />;
+    const toSweep = (filter === 'open' || filter === 'all') && openTab ? <Button onClick={() => openTab('sweep')}>Open Sweep</Button> : undefined;
+    body = <Quiet title={copy.title} body={copy.body} action={toSweep} testId="dz-cases-empty" />;
   } else {
-    body = <CaseTable rows={load.rows} />;
+    body = (
+      <>
+        {withSummary ? <DueSummary rows={load.rows} /> : null}
+        <CaseTable rows={load.rows} />
+      </>
+    );
   }
 
   return (
-    <div>
-      <div role="group" aria-label="Filter cases" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '16px 0' }}>
-        {FILTERS.map((f) => (
-          <Button
-            key={f.id}
-            appearance={f.id === filter ? 'primary' : 'default'}
-            isSelected={f.id === filter}
-            aria-pressed={f.id === filter}
-            onClick={() => setFilter(f.id)}
-          >
-            {f.label}
-          </Button>
-        ))}
+    <>
+      <div className="dz-page-head">
+        <div>
+          <h2 className="dz-page-title">Flagged requests</h2>
+          <p className="dz-page-sub">
+            Every request On Notice flagged as a possible side effect, soonest deadline first. A person decides on each one.
+          </p>
+        </div>
+        <div className="dz-seg" role="group" aria-label="Filter cases">
+          {FILTERS.map((f) => (
+            <button key={f.id} type="button" aria-pressed={f.id === filter} onClick={() => setFilter(f.id)}>
+              {f.label}
+            </button>
+          ))}
+        </div>
       </div>
       {body}
-    </div>
+    </>
   );
 }

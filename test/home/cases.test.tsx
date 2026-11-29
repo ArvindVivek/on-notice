@@ -5,7 +5,8 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { DAY_ZERO_LINE } from '../../src/brand';
 import type { CaseRow } from '../../src/domain/api';
-import Cases, { daysInReviewText, daysLeftText, dueText, longDate, sortByDue } from '../../static/home/src/pages/Cases';
+import Cases, { DueSummary, daysInReviewText, daysLeftText, dueSoonest, dueText, longDate, sortByDue } from '../../static/home/src/pages/Cases';
+import { NavContext } from '../../static/home/src/nav';
 import { setInvoke } from '../../static/shared/invoke';
 
 function row(over: Partial<CaseRow> = {}): CaseRow {
@@ -79,6 +80,59 @@ describe('Cases computed text', () => {
     expect(daysLeftText(undecided)).toBe('Past due by 2 business days');
     expect(dueText(row())).toBe('Thu, Dec 24, 2026');
   });
+
+  it('picks the request that is due soonest, among those with a clock running', () => {
+    const late = row({ issueKey: 'SUP-7', due: '2026-12-01', daysLeft: { n: 2, unit: 'business', pastDue: true } });
+    const rows = [
+      row({ issueKey: 'SUP-5', due: '2026-12-30' }),
+      late,
+      row({ issueKey: 'SUP-6', due: null, dueIfSerious: null, daysLeft: null }),
+      // Closed with an old date: a closed request has no deadline to race.
+      row({ issueKey: 'SUP-8', status: 'not-a-case', due: '2026-11-01' }),
+    ];
+    expect(dueSoonest(rows)?.issueKey).toBe('SUP-7');
+    expect(dueSoonest([row({ due: null, dueIfSerious: null, daysLeft: null })])).toBeNull();
+    expect(dueSoonest([])).toBeNull();
+  });
+});
+
+describe('What is due soonest', () => {
+  it('leads with the first deadline, then counts the late and the open requests', () => {
+    render(
+      <DueSummary
+        rows={[
+          row({ issueKey: 'SUP-2', summary: 'Second', due: '2026-12-30', status: 'needs-details' }),
+          row({ issueKey: 'SUP-1', summary: 'First', due: '2026-12-01', daysLeft: { n: 2, unit: 'business', pastDue: true } }),
+        ]}
+      />,
+    );
+    const summary = screen.getByRole('region', { name: 'What is due soonest' });
+    expect(within(summary).getByTestId('dz-due-soonest')).toHaveTextContent('Past due by 2 business days');
+    expect(within(summary).getByTestId('dz-due-soonest')).toHaveAttribute('data-tone', 'danger');
+    expect(within(summary).getByRole('link', { name: 'Open SUP-1' })).toHaveAttribute('href', '/browse/SUP-1');
+    expect(summary).toHaveTextContent('SUP-1 First. Due Tue, Dec 1, 2026.');
+    expect(within(summary).getByText('1 request')).toBeInTheDocument();
+    expect(within(summary).getByText('Start with these.')).toBeInTheDocument();
+    expect(within(summary).getByText('2 requests')).toBeInTheDocument();
+    expect(within(summary).getByText('1 is missing details.')).toBeInTheDocument();
+  });
+
+  it('stays calm when nothing is late', () => {
+    render(<DueSummary rows={[row()]} />);
+    expect(screen.getByTestId('dz-due-soonest')).toHaveTextContent('5 business days left');
+    expect(screen.getByTestId('dz-due-soonest')).toHaveAttribute('data-tone', 'accent');
+    expect(screen.getByText('None')).toBeInTheDocument();
+    expect(screen.getByText('No open request is late.')).toBeInTheDocument();
+    expect(screen.getByText('1 request')).toBeInTheDocument();
+    expect(screen.getByText('Each one waits for a person to decide.')).toBeInTheDocument();
+  });
+
+  it('says so when no request has a deadline yet', () => {
+    render(<DueSummary rows={[row({ due: null, dueIfSerious: null, daysLeft: null })]} />);
+    expect(screen.getByTestId('dz-due-soonest')).toHaveTextContent('No deadline yet');
+    expect(screen.getByText('None of these requests has a due date yet.')).toBeInTheDocument();
+    expect(screen.queryByRole('link')).toBeNull();
+  });
 });
 
 describe('Cases page', () => {
@@ -145,6 +199,38 @@ describe('Cases page', () => {
     expect(
       screen.getByText('On Notice checks new requests as they arrive. To look back over older requests, open Sweep.'),
     ).toBeInTheDocument();
+    // Outside the home page there is no tab to open, so no button is offered.
+    expect(screen.queryByRole('button', { name: 'Open Sweep' })).toBeNull();
+  });
+
+  it('offers the Sweep tab from the empty Open list', async () => {
+    setInvoke(async () => []);
+    const openTab = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <NavContext.Provider value={openTab}>
+        <Cases />
+      </NavContext.Provider>,
+    );
+    await user.click(await screen.findByRole('button', { name: 'Open Sweep' }));
+    expect(openTab).toHaveBeenCalledWith('sweep');
+    // A list of closed requests is not a reason to run a sweep.
+    await user.click(screen.getByRole('button', { name: 'Confirmed' }));
+    expect(await screen.findByText('No confirmed cases yet')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Open Sweep' })).toBeNull();
+  });
+
+  it('shows what is due soonest above the Open list only', async () => {
+    setInvoke(async () => [row()]);
+    const user = userEvent.setup();
+    render(<Cases />);
+    await screen.findByTestId('dz-cases-table');
+    expect(screen.getByTestId('dz-due-summary')).toBeInTheDocument();
+    // Its link is named "Open SUP-1", so the table's "SUP-1" link stays the only one by that name.
+    expect(screen.getByRole('link', { name: 'SUP-1' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'All' }));
+    await waitFor(() => expect(screen.queryByTestId('dz-due-summary')).toBeNull());
+    expect(await screen.findByTestId('dz-cases-table')).toBeInTheDocument();
   });
 
   it('shows a themed error, logs the raw one, and retries', async () => {

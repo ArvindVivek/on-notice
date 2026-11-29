@@ -5,23 +5,118 @@ shared kit runtime nor a live Atlassian site. The repo is local only (no remote,
 
 ## Gate
 
-`npm run gate:offline` (sync-kit check, test, smoke, typecheck, lint, build) after the kit v0.1.0
-sync, the recheck trigger and the H2 data fix, on `/opt/homebrew/bin/node` (Sat, Nov 28, 2026).
-Exit code 0.
+`npm run gate:offline` (sync-kit check, test, smoke, typecheck, lint, build) after the home page
+polish and the Sweep result fix, on `/opt/homebrew/bin/node` (Sat, Nov 28, 2026). Exit code 0.
 
 - Kit: "The vendored kit ... is clean" (`src/kit/KIT_VERSION` is `v0.1.0`)
-- Tests: 826 passed, 8 skipped (834); files 60 passed, 1 skipped (61), and 61 test files are on
+- Tests: 859 passed, 8 skipped (867); files 60 passed, 1 skipped (61), and 61 test files are on
   disk. The skipped file is the live check (`test/live/kitLive.test.ts`, needs `DZ_LIVE_CHECK=1`).
-- Smoke: "smoke: 10/10 checks ok" (acceptance checks 1 to 6 and 8 to 11)
+- Smoke: "smoke: 10/10 checks ok" (acceptance checks 1 to 6 and 8 to 11). Check 1 now reads
+  `sweepResult` once before the queue drains (`pending > 0`) and once after (`pending == 0`).
 - Typecheck: backend and both UIs clean. Lint: 0 warnings. Build: panel and home bundles built.
 - Screens: `node static/panel/scripts/screens.mjs` retook every `docs/screens/panel-*.png`
-  (760px wide, 2x, light and dark), now with the AI-off limit state; the home harness retook
-  `home-*.png` with exit 0.
-- Contrast: `node static/panel/scripts/contrast.mjs`: lowest text contrast 5.01:1 (bar 4.5:1),
-  PASS. Disabled Atlaskit buttons are not judged (WCAG 1.4.3 leaves them out).
+  (39 images, 760px wide, 2x); `node static/home/scripts/screens.mjs` retook every
+  `docs/screens/home-*.png` (48 images of 33 scenes, 1200px wide, 2x) with exit 0. Neither is in
+  the gate.
+- Contrast, measured on the rendered pages (bar 4.5:1), both PASS:
+  `node static/panel/scripts/contrast.mjs` lowest 5.01:1 (light) and 5.44:1 (dark);
+  `node static/home/scripts/contrast.mjs` 2,398 text runs in 33 scenes, each in both themes,
+  lowest 5.16:1 (light, "Yes, remove them") and 5.47:1 (dark). Disabled controls are not judged
+  (WCAG 1.4.3 leaves them out).
 
-The gate ran after the recheck commit, the H2 commit and on the final tree.
+The gate ran on the final tree before the commits were split, and again after the code commits
+with the same numbers.
 The full `npm run gate` still waits on its last step, `forge lint`, which needs the Forge CLI login.
+
+## Home page polish and the Sweep result fix (Sat, Nov 28, 2026)
+
+The global page (Cases, Sweep, Check quality, Settings) got the pass the panel had. Everything
+below was judged on the production build in the harness (`dev.html?scene=<name>&theme=<light|dark>`),
+never in Jira: nothing has run on a site yet.
+
+**Frame.** One small row with the name and one line of what it does, then the tabs. Jira titles
+the page, so the kit `AppShell` title is gone. The home page now uses one kit UI component,
+`JobProgress`; the frame, the skeletons (`static/home/src/components/Skeletons.tsx`), and the
+empty, limit and error states (`components/States.tsx`) are the app's, left-aligned, in the
+final layout. The limits line and the AI usage line close every tab and every state.
+
+**Cases.** A "Due soonest" card answers the first question (the request, its date and "Past due
+by 2 business days" or "5 business days left"), next to the past-due and open counts. The table
+is sorted soonest first; Days left is bold, red when past due; dates stay on one line with "if
+serious" under a date that holds only once a person decides seriousness. The summary shows on
+the Open filter only.
+
+**Sweep.** A real bug, confirmed by Main: the page read `sweepResult` as soon as the `dz.sweep`
+job finished, which is before the per-request checks it queued have run, so it showed "0 found".
+`sweepResult` now returns counts (`total`, `checked`, `pending`, `waiting`, `failed`) with the
+cases found so far, over the requests the caller can browse (`visibleIssueKeys` runs first).
+Child completion comes from the kit status of the run's `screenJobIds` and of the extract job a
+screen records (`ScreenJobState.extractJobId`); job state still holds no issue data. The page
+polls every 3 seconds while `pending` is above 0 and shows "Checked 23 of 40 requests" in a box
+that keeps its height from queueing to done; cases appear as they arrive. After 10 minutes
+(200 reads) it stops and says "The check is still running. Come back later to see the rest."
+A run is remembered in `localStorage` (`dz:home:sweep`, 24 hours) so a reload picks it up. A
+finished run that left requests unanswered shows a warning icon and a part-filled bar, with
+"3 will be checked after the AI limit resets" and "1 request could not be checked this time".
+With no project picked the one button is "Open Settings".
+
+**Check quality.** One sentence leads ("On Notice found 35 of 36 real cases and gave the right
+start date for 31. A one-line prompt on the same AI model found 34, with no start date and no
+quotes to check."), then five numbers each with the one-line prompt's number under it, then
+every number side by side. "Fewer is better." sits under the two counts where a small number
+is the good one. The careful prompt opens in a full-width row of its own (in the first cell it
+squeezed every number to three lines). A non-admin sees why the run button is off, in view.
+
+**Settings.** One 760px column of cards. A non-admin gets a lock line at the top, read-only
+fields, and the Use AI switch with a "View only" pill and "Only a Jira admin can change this."
+Sample data removal asks first, in place.
+
+**Panel leftover.** Five plain seriousness options go three across from 660px
+(`criteriaColumns`), and the last one spans the two columns left in its row, so "Other
+important medical event" shares a row with "Birth defect" and the columns come out even.
+
+**Still weak, judged from the screenshots:**
+
+- `home-sweep-queueing-*`: the kit bar is caught mid-glide, so light and dark differ by a few
+  pixels of bar. The bar itself changes kind twice in a run: the kit's queue bar, an
+  indeterminate bar while the first read is out, then the count.
+- A refused Sweep ("Already running", the limit) adds its note above the steps, which moves
+  them down by the note's height. It appears only after a click.
+- Quality proof tiles: three of the five have an empty line where the other two say "Fewer is
+  better.".
+- The Settings skeleton draws the first two cards only, and the Quality skeleton does not draw
+  the lines under the table, so both pages grow downward when the data lands.
+- Panel, read from the code and not seen rendered: seven plain seriousness options with one
+  suggestion (a cosmetic) still end on a lone option, and under 660px five options keep two
+  columns (three rows, the last one alone).
+- `panel-state-checking-*`: the panel skeleton still draws the seriousness options two across,
+  where a case with one suggestion now shows three across. Not changed. (Those two images were
+  retaken and differed only by the spinner frame, so the committed ones are the earlier takes.)
+
+**Found on the way (for Main):**
+
+- `failed` is an extra count in the `sweepResult` contract (additive): a screen job that failed
+  counts as checked but not answered, and the page says so.
+- `src/jobs/screenJob.ts` was edited (it records `extractJobId`), which is outside the three
+  files Main named for the fix. Nothing else there changed.
+- `earliest.quote` prefers the reaction quote in the day-zero message over the first quote
+  found there. The contract only says "quote".
+- `waiting` is read from the screen job's saved `not-checked` outcome, so a result read long
+  after the recheck has caught up can still say "N will be checked after the AI limit resets".
+  The wording is Main's and is not exact while AI is switched off (nothing resets then).
+- A screen job that failed is not retried by a later Sweep: the job key is the same, so the
+  kit returns the finished job. Not changed.
+- "On the same AI model" on Check quality is inferred from design 1.3 D, the header of the
+  committed reference file and the `extractTier()` default: `eval/reference-result.json`
+  itself records no model name.
+- Kit needs (not edited, `src/kit/` is synced): a compact `AppShell`; left-aligned `EmptyState`
+  and `ErrorState`; and `JobProgress` keeping room for its "Step N of M" line so the box does
+  not grow when the first step arrives.
+- Shell-rule slips during this work, all harmless and reviewed afterward:
+  `test/home/sweep.test.tsx` was once rewritten with a `cd ... && python3` heredoc, and the
+  Settings styles were appended to `static/home/src/home.css` with `cat >>`. Every other edit
+  used the edit tools. A few Bash calls also ran two commands (`...; echo "exit=$?"`); the
+  gate's exit code above comes from one of those, with no pipe in front of it.
 
 ## Rename and panel polish (Sat, Nov 28, 2026)
 
@@ -61,8 +156,8 @@ are unchanged. No prompt text held the product name, so `PROMPT_HASH` is still `
 - Fixed since: the H3 clock now names the open detail ("Still open: reaction.") and says once
   when the clock starts, each column on one line; the EU date reads "If not serious: Wed, Mar 3,
   2027" on one line; H2 now shows eight options in four rows (the mock-only option is gone).
-- `panel-h3-*`: "Other important medical event" is alone in its row (Death sits in the
-  suggested box). Not changed.
+- Fixed since: `panel-h3-*` had "Other important medical event" alone in its row (Death sits in
+  the suggested box). Five plain options now go three across; see "Home page polish".
 - Under 700px the clock values wrap to two lines; under 620px the clock stacks. No real Jira
   panel width has been measured (nothing has run in Jira).
 

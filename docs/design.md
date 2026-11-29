@@ -42,7 +42,7 @@ There are two surfaces:
 - **The issue panel** (`jira:issuePanel`, key `dz-evidence`) inside each request.
 - **The On Notice global page** (`jira:globalPage`, key `dz-home`), with four tabs: **Cases**, **Sweep**, **Check quality** and **Settings**.
 
-Both use Custom UI with Atlaskit inside the kit `AppShell`. The accent is teal `#0F766E` (dark mode `#2DD4BF`). This app's look is not shared with StillTrue, Closeout or Same Cause.
+Both use Custom UI with Atlaskit. The global page sits inside the kit `AppShell`. The issue panel draws its own frame, one small row with the app name, because Jira already titles the panel (rc1's `AppShell` has no compact option). The accent is teal `#0F766E` (dark mode `#2DD4BF`). This app's look is not shared with StillTrue, Closeout or Same Cause.
 
 #### A. Issue panel: "On Notice" (the hero screen)
 
@@ -104,9 +104,9 @@ Other parts of the panel:
 
 - **Not flagged:** a single quiet line, "On Notice checked this request on Dec 3 at 10:15 am. No possible side effect found." plus a small "Check again" link.
 - **Not checked yet**, for example a request from before install: "Not checked yet. [Check now]".
-- **Checking:** the kit `LoadingState` skeleton in the final four-card layout.
-- **AI off or cap reached:** the kit `SampleLimitReached` reads "On Notice has used today's checking limit. This request is saved and will be checked tomorrow, or when you run a sweep." No raw error.
-- **Error:** the kit `ErrorState` reads "On Notice could not check this request just now. It will try again in a few minutes. Nothing was lost." Details go to the console only.
+- **Checking:** a skeleton of the whole case in its final layout: the clock, the four cards, "Is it serious?", "Ask the customer" and the buttons, with the real headings and hints.
+- **AI off or cap reached:** one message, drawn by the panel: "On Notice has used today's checking limit. This request is saved and will be checked tomorrow, or when you run a sweep." No raw error. The kit `SampleLimitReached` is not shown with it (rc1 has its own fixed words, so the message appeared twice).
+- **Error:** drawn by the panel in the same left-aligned layout as the other quiet states (the kit `ErrorState` is centered): "On Notice could not check this request just now. It will try again in a few minutes. Nothing was lost." Details go to the console only.
 - **Demo timeline:** when the issue has the property `dayzero.demoTimeline`, an amber badge reads "Demo timeline: sample dates are shifted back so you can see a late case". It is shown next to day zero.
 
 #### B. Global page, Cases tab

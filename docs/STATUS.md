@@ -5,18 +5,78 @@ shared kit runtime nor a live Atlassian site. The repo is local only (no remote,
 
 ## Gate
 
-`npm run gate:offline` (sync-kit check, test, smoke, typecheck, lint, build) after the kit rc1
-integration, on `/opt/homebrew/bin/node` v23.6.1 (Sat, Nov 28, 2026). Exit code 0.
+`npm run gate:offline` (sync-kit check, test, smoke, typecheck, lint, build) after the rename to
+On Notice and the panel polish pass, on `/opt/homebrew/bin/node` v23.6.1 (Sat, Nov 28, 2026).
+Exit code 0.
 
 - Kit: "The vendored kit ... is clean" (`src/kit/KIT_VERSION` is `v0.1.0-rc1`, kit commit 8fc8a7f)
-- Tests: 744 passed, 3 skipped (747); files 57 passed, 1 skipped (58), and 58 test files are on
+- Tests: 806 passed, 3 skipped (809); files 58 passed, 1 skipped (59), and 59 test files are on
   disk. The skipped file is the live check (`test/live/kitLive.test.ts`, needs `DZ_LIVE_CHECK=1`).
 - Smoke: "smoke: 10/10 checks ok" (acceptance checks 1 to 6 and 8 to 11)
 - Typecheck: backend and both UIs clean. Lint: 0 warnings. Build: panel and home bundles built.
-- Screens: `node static/panel/scripts/screens.mjs` recaptured `docs/screens/`; the kit's limits
-  line now ends "Resets at midnight UTC."
+- Screens: `node static/panel/scripts/screens.mjs` retook all 37 `docs/screens/panel-*.png`
+  (760px wide, 2x, light and dark) after the rename and the polish.
+- Contrast: `node static/panel/scripts/contrast.mjs`, exit 0. Lowest text contrast on the
+  rendered panel is 5.01:1 in light and 5.44:1 in dark (bar 4.5:1), over every scene. Disabled
+  Atlaskit buttons are not judged (WCAG 1.4.3 leaves them out; the lowest is 1.93:1).
 
+The gate ran on the final tree. The commits of the polish pass were not gated one by one.
 The full `npm run gate` still waits on its last step, `forge lint`, which needs the Forge CLI login.
+
+## Rename and panel polish (Sat, Nov 28, 2026)
+
+**Rename.** The product is On Notice (slug `on-notice`). "Day zero" stays as the in-app word for
+the day the legal clock starts; the `dz` prefix, the `dayzero` property keys and the eval labels
+are unchanged. No prompt text held the product name, so `PROMPT_HASH` is still `fb94650f...e117`.
+
+**"Day zero" is explained in view** the first time it is used: one line (`DAY_ZERO_LINE`,
+`src/brand.ts`) under the clock in the panel and under the Cases table. It was a tooltip before.
+
+**The polish pass (Main's review, items 1 to 7):**
+
+1. *Patient quote "my cheek".* Root cause, proven with live calls (about $0.03 to $0.04 of the
+   $0.10 allowed): only the mocks produced it. The real extract found no patient for H2, because
+   the request never said who was hurt. The H2 and H5 sample requests now give an
+   age ("I'm 29", "I'm 67"), the real extract quotes it, and both mocks carry that quote. A test
+   fails if a mock quote is not in the seed text. On top of that the Patient card now reads "The
+   customer who sent this request" when the customer writes about themself (`writerIsPatient`,
+   `static/panel/src/components/DetailCards.tsx`), with their words under it as the evidence.
+2. *Two limit messages.* The panel shows its own message once. The kit `SampleLimitReached` is gone.
+3. *"Sample tokens".* Both footers now read "AI used today: 3% of today's limit. Resets at
+   7:00 pm." (`static/shared/UsageLine.tsx`; the time is the viewer's own). The kit `LimitsLine`
+   is not used.
+4. *Big title.* The panel draws one small row with the name: about 40px from the top of the
+   panel to the clock, where the kit `AppShell` took about 120px (Main's measure). It turns the
+   Atlaskit theme on itself (`enableTheme`, `static/panel/src/context.ts`).
+5. *Quote chips.* A quote that wraps is one block with balanced lines, not one chip per line.
+6. *Seriousness options.* They differ by product type, so the section says so in one line on a
+   cosmetic: "The product type is cosmetic, so this list adds Infection and Significant disfigurement."
+7. *Layout.* "Past due by 2 business days" is on one line from a 700px panel up (measured in the
+   harness at 660 to 800px: the third clock column is 1.17 times the others and the count is
+   16px). The error state uses the same left-aligned layout as the other quiet states. The
+   skeleton now draws every section of a case, with the real headings and hints.
+
+**Still weak, judged from the screenshots:**
+
+- `panel-h3-*`: the clock block is dense (status, urgent line, two stats, the day zero line, the
+  demo line), and two lines in it say when the clock starts.
+- `panel-more-eu-light`: "Or Wed, Mar 3, 2027 if it is not serious" wraps to two lines.
+- `panel-h2-*`: an odd number of options leaves "Infection" alone in the last row.
+- Under 700px the clock values wrap to two lines; under 620px the clock stacks. No real Jira
+  panel width has been measured (nothing has run in Jira).
+
+**Found on the way, not changed (for Main):**
+
+- The limit message says the request "will be checked tomorrow". Nothing checks it by itself:
+  the screen job only stores a mark (`src/jobs/screenJob.ts`, the `not-checked` branch), and the
+  next comment, a sweep or the panel's "Check now" tries again. The footer now also shows the
+  reset in local time ("Resets at 7:00 pm"), which can be today. The sentence is in design 1.3.
+- The real extract gave no seriousness hint for H2 in 2 of 2 runs. The panel and smoke fixtures
+  show a suggested "Significant disfigurement" for it.
+- The fixtures say `MODELS.extract` is `claude-sonnet-5-5`; the live extract ran on `claude-haiku-5-5`.
+- The video site uses product type supplement, so H2's two cosmetic options will not show there.
+- The demo line ("sample dates are shifted back so you can see a late case") is on every sample
+  request with shifted dates, including ones that are not late (H2, H3).
 
 ## Live kit check (Sat, Nov 28, 2026)
 
@@ -54,8 +114,10 @@ caps and the kit's `claude.ts` adapter on `api.anthropic.com`. Only Forge KVS, S
 | (fix) | Panel limit state | AI off or capped now shows `state: 'limit'` (a KVS mark from the screen job), not "Not checked yet" |
 | (fix) | Days left before seriousness is decided | Counted from the "if serious" date, so a fresh sweep puts past-due cases first |
 
-Stubs on purpose: WP11 (issue panel, the hero) and WP17 (final polish) are left to Main for the
-Fable passes. `static/panel` is still the WP0 stub.
+WP11 (the issue panel) is built in `static/panel`, with a local harness that takes its
+screenshots and measures its contrast (`static/panel/scripts/`). WP17 (final polish) has had one
+pass on the panel (see "Rename and panel polish"). On the global page that pass changed only the
+footer line and the note under the Cases table.
 
 ## The reference run (current: blind golden v2, after the recall fix)
 
@@ -157,8 +219,9 @@ the kit" item is resolved below. Nothing in the kit was edited.
 8. **`kit_seed_object`** has `id, seed_tag, product, type, external_key, object_id, parent_key, seq,
    created_at`. Our queries use only columns that exist; the fakes now use the kit's exact DDL,
    and a test fails if it drifts.
-9. **LimitsLine copy** is "AI used today: X of Y sample tokens. Resets at midnight UTC." The panel
-   uses the kit component; On Notice's own "Triage aid ..." line stays above it.
+9. **LimitsLine copy** is "AI used today: X of Y sample tokens. Resets at midnight UTC." On
+   Notice's own "Triage aid ..." line stays above it. Since the panel polish neither screen uses
+   the kit component (see "Kit findings from the panel polish").
 10. **LoadingState** uses `@atlaskit/skeleton` (no `.kit-skeleton-bar`); **JobProgress** shows the
     job's own `ctx.progress` message, "Getting started" before the first poll, and "Step N of M"
     only from step 1. Pinned in `test/home/job-progress.test.tsx`.
@@ -170,13 +233,39 @@ the kit" item is resolved below. Nothing in the kit was edited.
     run per ticket as the kit "label", so on-site `labelsHash` hashed only the ticket ids; it now
     passes the real labels (`evalItems`, `src/jobs/evalJob.ts`), pinned in `test/eval/kitHashes.test.ts`.
 
+## Kit findings from the panel polish (for kit v0.1.0)
+
+Four kit UI components the panel used at the rc1 sync are now drawn by the app. Nothing in
+`src/kit/` was edited. `static/panel/src/kit.ts` lets only `LoadingState` through, and
+`test/panel/kit-ui.test.tsx` pins that list and still checks how the four kit components behave,
+so the next sync shows what changed in them.
+
+1. **`LimitsLine` words.** "12,400 of 400,000 sample tokens" and "midnight UTC" are jargon to a
+   support agent. Both screens use `static/shared/UsageLine.tsx`: "AI used today: 3% of today's
+   limit. Resets at 7:00 pm." It reads the same `kit.limits` answer (`resetsAt`, shown on the
+   viewer's clock). The kit contract gives v0.1.0 the same words, so the global page can go back to
+   the kit line then.
+2. **`SampleLimitReached` beside an app's own limit message.** Its words are fixed ("This sample
+   has used today's AI limit. Everything else still works..."), so an app that says what happens
+   to the user's own work says the limit twice. The contract has the v0.1.0 `LimitsLine` show
+   `SampleLimitReached` at the limit. In the panel that would bring the second message back in the
+   footer, so the panel needs a way to keep the one-line form at the limit, or it keeps its own line.
+3. **`AppShell` in an issue panel.** It always draws a 24px title under an accent bar. Jira
+   already titles the panel, so that row was about 120px of repeated name. v0.1.0 adds `padding`
+   and `minHeight` but still has the title row; a compact or no-title option would let the panel
+   use it again. Until then the panel draws its own frame and calls `view.theme.enable()` itself.
+4. **`ErrorState` is centered.** Every other panel state starts at the left, so a failure made the
+   content jump sideways. The panel draws its error in its own quiet-state layout. The global page
+   still uses the kit `ErrorState`, `EmptyState`, `LoadingState`, `JobProgress` and `AppShell`.
+
 ## Waiting on a site or account
 
 - Spikes S0 to S6 (S0 agent deploy, S2, S3 timeline, S5 Automation calling `screen-request`).
 - `forge lint`, deploy, install, Rovo, and Forge variables (owner commands, build-plan section 10).
 - Service desk request type ids (`servicedeskapi`), and issue-link navigation out of the iframe.
 - Confirm the sentence about Anthropic not training on API data before it ships in copy.
-- UI screenshots, light and dark, of every screen (none taken; nothing has run in Jira).
+- UI screenshots, light and dark, of every screen in Jira (nothing has run in Jira). The panel
+  has 37 from the local harness in `docs/screens/`; the global page has none.
 
 ## Contract and plan notes found during the build
 
@@ -221,8 +310,8 @@ the kit" item is resolved below. Nothing in the kit was edited.
 
 ## Next
 
-1. WP11 (Fable): the issue panel, against `PanelApi` and `panelHandlers`, including the
-   `limit` state and the "Due ... if serious" line.
+1. Main: decide the items under "Found on the way, not changed" (the "checked tomorrow" sentence
+   first), and pass the four kit findings to the kit before `v0.1.0`.
 2. WP16: judge guide draft.
 3. Kit synced (rc1). Re-sync at `v0.1.0`, then the full `npm run gate` (needs `forge lint`) and the owner unlock list.
 4. WP17 (Fable): final polish, then WP19 screenshots once a site exists.

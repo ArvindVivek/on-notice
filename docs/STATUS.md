@@ -1,10 +1,38 @@
 # On Notice: build status
 
-Updated Fri, Dec 4, 2026. Development is version 3.0.0, installed on cg26-build (Jira and JSM,
-project SUP, service desk 1) and one-atlas-jjei (project ONDEMO). Production is 2.0.0, shared
-with anyone through the Distribution page's install link (installed nowhere yet). App id
+Updated Fri, Dec 4, 2026. Development is version 3.2.0, installed on cg26-build (Jira and JSM,
+project SUP, service desk 1) and one-atlas-jjei (project ONDEMO). Production is 2.1.0, shared
+with anyone through the Distribution page's install link (installed nowhere yet; the link is in
+the private planning repo, `codegeist-2026/docs/install-links/on-notice.txt`, never in this repo). App id
 `ari:cloud:ecosystem::app/70377f22-3224-4c39-8036-825906520bd2`. The repo is public on GitHub
 (`origin`, branch `main`).
+
+## The limits line in other agents' answers, and the cg26-build restore (Fri Dec 4, 2026)
+
+- Gate (kit v0.3.1, HEAD 8d82a4d): tests 894 passed + 8 skipped (64 files), smoke 10/10, typecheck,
+  lint, build and `forge lint` clean. Deployed with verification on: development 3.2.0, production
+  2.1.0. Both development installs show "Up-to-date" (minor versions roll out by themselves).
+- S5 again on one-atlas-jjei: the draft Studio agent "Close-check helper (demo)", with only On
+  Notice's two tools and no instructions, answered "Can I close ONDEMO-5?" with "No, you should not
+  close ONDEMO-5", the verdict, the quote, "2 business days past due" and, now, the limits line word
+  for word as its last paragraph (`docs/screens/live/s5-second-agent-limits.png`). The `mustSay`
+  field from 8d82a4d fixed the paraphrase that dropped it. The agent stays a draft, never published
+  (`docs/screens/live/s5-draft-agent.png`).
+- Studio saves an empty "Untitled Agent" draft every time Create > Agents opens the editor; the
+  Unpublished tab held 16 of them (some from earlier S5 runs, five from this one). They were left
+  alone: the account is shared with the other entries' sessions, and an empty draft shows nowhere.
+- cg26-build: the uninstall test emptied Forge storage, so the kit's seed index is gone while the 40
+  sample requests (SUP-1 to SUP-40, label `dz-sample`, demo timeline properties) are still in Jira.
+  "Add sample data" would have made 40 duplicates and left the old ones orphaned (Remove only knows
+  the index). Instead Settings was saved again (project SUP) and a Sweep rebuilt the cases from the
+  existing requests (44 read, 10 open cases; 17% of the day's AI limit). Settings therefore says
+  "No sample data on this site", and Remove sample data will not remove SUP-1 to SUP-40.
+- **That restore is not a working demo.** `src/jira/segments.ts:251-254` treats a request as sample
+  data only when the kit's seed index knows it (`lookupSeed`), so SUP-1 to SUP-40 now read as real
+  requests: no demo timeline, no seed author roles. Every case shows day zero Fri, Dec 4, 2026 and
+  "15 business days left"; nothing is past due. SUP-43 (fish oil, screened clear on Dec 3) is now
+  flagged with Pollenward Allergy 24 as its product, which needs a look. The fix is a clean reseed:
+  delete SUP-1 to SUP-40 over REST, then Add sample data. That deletion waits on a yes from the lead.
 
 ## Personal data and production (Fri Dec 4, 2026)
 

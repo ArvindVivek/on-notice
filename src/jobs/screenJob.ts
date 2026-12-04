@@ -29,7 +29,7 @@ import { screen } from '../ai/screen';
 import { loadSegments } from '../jira/segments';
 import { setCaseProperty, setCheckedAt } from '../jira/properties';
 import { APP_ACTOR } from '../platform/context';
-import { defineJob, enqueue } from '../platform/kit';
+import { defineJob, enqueue, getJob } from '../platform/kit';
 import { nowIso } from '../platform/time';
 import { appendAudit } from '../store/audit';
 import { clearRecheckMark, markForRecheck } from '../store/recheck';
@@ -178,9 +178,17 @@ export function registerScreenJob(): void {
         }
         // The recheck line: a request the AI could not check waits in it (oldest first). A screen
         // that hands over to an extract leaves the line to the extract, which takes the request
-        // out only once it has run: a Sweep's re-screen can get back an old failed extract.
+        // out only once it has run. A Sweep's re-screen can get back an old extract for the same
+        // thread that already finished without saving (or the case's hash would match and the
+        // screen would say `unchanged`): that request goes in the line, so the recheck redoes it
+        // under a fresh key.
         if (s.outcome === 'not-checked') {
           await markForRecheck({ issueId, issueKey, reason: s.failReason ?? 'provider_error', at: nowIso() });
+        } else if (extractJobId && s.outcome === 're-extract' && !ctx.payload.recheckAt) {
+          const old = await getJob(extractJobId);
+          if (old.status === 'done' || old.status === 'failed') {
+            await markForRecheck({ issueId, issueKey, reason: 'provider_error', at: nowIso() });
+          }
         } else if (!extractJobId) {
           await clearRecheckMark(issueId);
         }

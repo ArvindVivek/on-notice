@@ -11,7 +11,7 @@ import { SCREEN_JOB, enqueueScreen } from '../../src/jobs/screenJob';
 import { panelHandlers } from '../../src/resolvers/panel';
 import { getCase } from '../../src/store/cases';
 import { DZ_MIGRATIONS } from '../../src/store/migrations';
-import { getRecheckMark, oldestRecheckMarks } from '../../src/store/recheck';
+import { clearRecheckMark, getRecheckMark, oldestRecheckMarks } from '../../src/store/recheck';
 import { defaultSettings, saveSettings } from '../../src/store/settings';
 import { recheckTrigger, runRecheck } from '../../src/triggers/recheck';
 import { KIT_SEED_OBJECT_DDL, llmFail, llmOk, setupFakes, type Fakes } from '../fakes';
@@ -217,6 +217,29 @@ describe('an extract the AI could not run', () => {
     const c = await getCase('CF-1');
     expect(c!.body.models.extract).toBe('claude-haiku-5-5');
     expect(c!.status).toBe('needs-details');
+    expect(await getRecheckMark('CF-1')).toBeNull();
+  });
+
+  it('puts an extract that failed before this fix back in the line when a Sweep re-screens it', async () => {
+    const issue = f.jira.addIssue({ key: 'CF-1', description: RASH, created: '2026-12-03T15:00:00.000Z' });
+    f.setNow('2026-12-17T10:00:00.000Z');
+    f.kit.llm.on(SCREEN_JOB, flaggedScreen);
+    f.kit.llm.on(EXTRACT_JOB, () => llmFail('cap_reached'));
+    await enqueueScreen({ id: issue.id, key: 'CF-1' }, 'desc', null);
+    await f.kit.drain();
+    // Before the fix nothing marked the failed extract.
+    await clearRecheckMark(issue.id);
+
+    f.kit.llm.on(EXTRACT_JOB, extractOk);
+    f.setNow('2026-12-17T11:00:00.000Z');
+    await enqueueScreen({ id: issue.id, key: 'CF-1' }, 'sweep-again', null);
+    await f.kit.drain();
+    expect(await getRecheckMark('CF-1')).toMatchObject({ markedAt: '2026-12-17T11:00:00.000Z' });
+
+    f.setNow('2026-12-17T12:30:00.000Z');
+    await runRecheck();
+    await f.kit.drain();
+    expect((await getCase('CF-1'))!.status).toBe('needs-details');
     expect(await getRecheckMark('CF-1')).toBeNull();
   });
 

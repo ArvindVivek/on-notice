@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mentionsBodyOutcome, productAliases, productMention, productNamed, productsMentioned, recallNet } from '../../src/ai/aliases';
+import { mentionsBodyOutcome, productAliases, productMention, productNamed, productShown, productsMentioned, recallNet } from '../../src/ai/aliases';
 import { SAMPLE_PRODUCTS } from '../../src/config';
 import type { Segment } from '../../src/domain/types';
 
@@ -73,6 +73,20 @@ describe('the product a customer means', () => {
     // A brand word or a longer part of the name settles it.
     expect(productNamed('the Calmwell gummies', twoGummies)).toBe('Calmwell Day Gummies');
     expect(productNamed('day gummies', twoGummies)).toBe('Calmwell Day Gummies');
+  });
+
+  // SUP-43 (live 2026-12-04): "fish oil capsules" showed as Pollenward because "capsules" was a pill word.
+  it('never maps another form, or a product not on the list, to a listed product', () => {
+    const sup43 = 'My husband took two of your fish oil capsules last night and felt queasy after. I think it was the food.';
+    const quote = productMention([seg('desc', sup43)], PRODUCTS)?.quote ?? 'fish oil capsules';
+    expect(productNamed(quote, PRODUCTS)).toBeNull();
+    expect(productNamed('fish oil capsules', PRODUCTS)).toBeNull();
+    expect(productNamed('the capsules', PRODUCTS)).toBeNull();
+    expect(productNamed('fish oil tablets', PRODUCTS)).toBeNull();
+    expect(productShown('fish oil capsules', PRODUCTS)).toEqual({ product: 'fish oil capsules', productMatched: false });
+    // The same form, with only the product's own words, still maps.
+    expect(productNamed('the allergy tablets', PRODUCTS)).toBe('Pollenward Allergy 24');
+    expect(productShown('allergy tabs', PRODUCTS)).toEqual({ product: 'Pollenward Allergy 24', productMatched: true });
   });
 });
 

@@ -25,6 +25,17 @@ const FORM_VARIANTS: Readonly<Record<string, readonly string[]>> = {
   serum: ['serum', 'serums'],
 };
 
+/**
+ * The form words that name the same form, for naming a product (`productNamed`). Stricter than
+ * FORM_VARIANTS, which casts the recall net wide: a tablet is a pill, but "capsules" is another
+ * form, so "fish oil capsules" never becomes "the allergy pills" (SUP-43, live 2026-12-04).
+ */
+const SAME_FORM: Readonly<Record<string, readonly string[]>> = {
+  gummies: FORM_VARIANTS.gummies!,
+  pills: ['pills', 'pill', 'tabs', 'tab', 'tablets', 'tablet'],
+  serum: FORM_VARIANTS.serum!,
+};
+
 /** Words in product names that say nothing about which product it is. */
 const GENERIC_NAME_WORDS = new Set(['the', 'sleep', 'allergy', 'night', 'retinol', 'purple', 'and', 'for']);
 
@@ -117,12 +128,30 @@ function hasRun(all: readonly string[], part: readonly string[]): boolean {
 }
 
 /**
+ * True when the words name `p` by its own form: they hold one of its form words ("tabs" for
+ * "the allergy pills") and nothing else but its own words and leading words ("allergy tabs").
+ */
+function byOwnForm(said: readonly string[], p: Products[number]): boolean {
+  const own = new Set<string>();
+  const forms = new Set<string>();
+  for (const phrase of [p.name, ...p.nicknames]) {
+    for (const x of words(phrase)) {
+      own.add(x);
+      for (const v of SAME_FORM[x] ?? []) forms.add(v);
+    }
+  }
+  return said.some((x) => forms.has(x)) && said.every((x) => forms.has(x) || own.has(x) || LEAD_WORDS.has(x));
+}
+
+/**
  * The product on the Settings list that a customer's words point at, for lists that show one
  * clean name per request (the Cases table). Code only, most certain try first:
  *   1. the words hold a product's name or nickname ("the gummies"), or are part of its name
  *      ("night serum"); the longest name or nickname held wins;
  *   2. a brand word, with the spelling allowance ("polenward");
- *   3. a form word ("the allergy tabs").
+ *   3. a form word ("the allergy tabs"), only when it is the product's own form (SAME_FORM) and
+ *      every other word is one of that product's own words: "fish oil capsules" names a product
+ *      that is not on the list, so it matches nothing.
  * A try that points at two products leaves the next try to pick between those two ("the gummies"
  * fits two products, "the Calmwell gummies" only one). If no try settles on one product the
  * answer is null, and the list shows the customer's own words instead of a guess. The verified
@@ -149,7 +178,7 @@ export function productNamed(phrase: string, products: Products): string | null 
   const tries: ((i: number) => boolean)[] = [
     (i) => longest > 0 && held(products[i]!) === longest,
     (i) => table[i]!.brands.some((b) => candidates.some((c) => c.length >= 4 && distanceAtMost(c, b, allowance(b)))),
-    (i) => table[i]!.forms.some((f) => said.includes(f)),
+    (i) => byOwnForm(said, products[i]!),
   ];
 
   let pool = products.map((_, i) => i);

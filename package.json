@@ -14,7 +14,8 @@
     "lint": "eslint . --max-warnings 0",
     "build": "vite build --config static/panel/vite.config.ts && vite build --config static/home/vite.config.ts",
     "smoke": "tsx scripts/smoke-offline.ts",
-    "gate": "node scripts/sync-kit.mjs --check && npm test && npm run smoke && npm run typecheck && npm run lint && npm run build && forge lint",
+    "gate": "node scripts/sync-kit.mjs --check && npm test && npm run smoke && npm run typecheck && npm run lint && npm run build && npm run forge:lint",
+    "forge:lint": "zsh \"/Users/arvind/Documents/Hackathons/Codegeist 2026/codegeist-2026/scripts/forge.sh\" . lint",
     "gate:offline": "node scripts/sync-kit.mjs --check && npm test && npm run smoke && npm run typecheck && npm run lint && npm run build",
     "eval:local": "tsx scripts/eval-local.ts",
     "sync-kit": "node scripts/sync-kit.mjs"

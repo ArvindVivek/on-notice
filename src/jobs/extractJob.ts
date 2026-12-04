@@ -6,8 +6,12 @@
  *
  * If the extract fails (cap reached, AI off, refused, invalid output), the case stays as
  * it is, normally `possible`: still flagged, so a person looks (fail toward flagging).
- * The stored segments hash is not updated, so the next comment or sweep tries again.
- * A `timeout` throws, so the kit retries the step.
+ * The stored segments hash is not updated, so the next comment tries again. A sweep does not:
+ * the job key is the thread's hash, and the kit returns the old failed job for the same key.
+ * So an extract that found the AI unavailable puts the request in the recheck line, and the
+ * hourly recheck's screen starts a new extract under a key with the mark's time
+ * (`ScreenJobInput.recheckAt`). Live, three sample cases stayed without details until this
+ * (cg26-build, 2026-12-04). A `timeout` throws, so the kit retries the step.
  */
 import { createHash } from 'node:crypto';
 import type { AuditRow, CaseRecord, ExtractOutput, LlmFailReason, Segment } from '../domain/types';
@@ -23,6 +27,7 @@ import { nowIso } from '../platform/time';
 import { appendAudit } from '../store/audit';
 import { rowId } from '../store/sqlValues';
 import { getCase, upsertCase } from '../store/cases';
+import { clearRecheckMark, markForRecheck } from '../store/recheck';
 import { getSettings } from '../store/settings';
 import { shouldRetryStep } from './retry';
 
@@ -57,19 +62,23 @@ export function segmentsHash(segments: readonly Segment[]): string {
   return createHash('sha256').update(canonical).digest('hex');
 }
 
-export function extractKey(issueId: string, hash: string): string {
-  return `extract:${issueId}:${hash}`;
+/** `recheckAt` (a recheck mark's time) makes a fresh key for a retry of the same thread. */
+export function extractKey(issueId: string, hash: string, recheckAt?: string): string {
+  return recheckAt ? `extract:${issueId}:${hash}:${recheckAt}` : `extract:${issueId}:${hash}`;
 }
 
 /** Always enqueued by a job or a Rovo action, never for one person to watch, so it has no owner. */
-export function enqueueExtract(issue: { id: string; key: string }, hash: string): Promise<{ jobId: string }> {
+export function enqueueExtract(issue: { id: string; key: string }, hash: string, recheckAt?: string): Promise<{ jobId: string }> {
   return enqueue<ExtractJobInput>(
     EXTRACT_JOB,
     { issueId: issue.id, issueKey: issue.key, segmentsHash: hash },
-    extractKey(issue.id, hash),
+    extractKey(issue.id, hash, recheckAt),
     { owner: null },
   );
 }
+
+/** The failures that mean the AI was unavailable, not that it answered badly; these wait for the recheck. */
+const AI_UNAVAILABLE: readonly LlmFailReason[] = ['cap_reached', 'ai_off', 'provider_error', 'timeout'];
 
 function sameBody(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
@@ -96,8 +105,16 @@ export function registerExtractJob(): void {
       name: 'save',
       async run(ctx) {
         const s = ctx.state!;
-        if (s.outcome !== 'extracted' || !s.data) return s;
         const { issueId, issueKey } = ctx.payload;
+        if (s.outcome !== 'extracted' || !s.data) {
+          if (s.failReason && AI_UNAVAILABLE.includes(s.failReason)) {
+            await markForRecheck({ issueId, issueKey, reason: s.failReason, at: nowIso() });
+          } else {
+            await clearRecheckMark(issueId);
+          }
+          return s;
+        }
+        await clearRecheckMark(issueId);
         // Segments are never stored in job state (design 2.3), so they are read again here.
         const loaded = await loadSegments(issueId);
         const settings = await getSettings();

@@ -49,6 +49,8 @@ export const SCREEN_JOB = 'dz.screen';
 export interface ScreenJobInput {
   issueId: string;
   issueKey: string;
+  /** Set by the hourly recheck: the mark's time, so a retried extract gets a fresh job key. */
+  recheckAt?: string;
 }
 
 export type ScreenOutcome = 'unchanged' | 're-extract' | 'flagged' | 'clear' | 'not-checked';
@@ -168,17 +170,18 @@ export function registerScreenJob(): void {
         let extractJobId: string | undefined;
         if (s.outcome === 'flagged') {
           await setCaseProperty(issueKey, { status: s.record?.status ?? 'possible', due: null });
-          ({ jobId: extractJobId } = await enqueueExtract({ id: issueId, key: issueKey }, s.segmentsHash));
+          ({ jobId: extractJobId } = await enqueueExtract({ id: issueId, key: issueKey }, s.segmentsHash, ctx.payload.recheckAt));
         } else if (s.outcome === 're-extract') {
-          ({ jobId: extractJobId } = await enqueueExtract({ id: issueId, key: issueKey }, s.segmentsHash));
+          ({ jobId: extractJobId } = await enqueueExtract({ id: issueId, key: issueKey }, s.segmentsHash, ctx.payload.recheckAt));
         } else if (s.outcome === 'clear' && !s.hadCase) {
           await setCheckedAt(issueKey);
         }
-        // The recheck line: a request the AI could not check waits in it (oldest first);
-        // any other finished screen takes it out.
+        // The recheck line: a request the AI could not check waits in it (oldest first). A screen
+        // that hands over to an extract leaves the line to the extract, which takes the request
+        // out only once it has run: a Sweep's re-screen can get back an old failed extract.
         if (s.outcome === 'not-checked') {
           await markForRecheck({ issueId, issueKey, reason: s.failReason ?? 'provider_error', at: nowIso() });
-        } else {
+        } else if (!extractJobId) {
           await clearRecheckMark(issueId);
         }
         return extractJobId ? { ...s, extractJobId } : s;

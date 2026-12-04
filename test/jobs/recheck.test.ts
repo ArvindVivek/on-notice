@@ -5,6 +5,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RECHECK_MAX_PER_RUN, RECHECK_RESERVE_TOKENS, RECHECK_TOKENS_PER_REQUEST } from '../../src/config';
+import { EXTRACT_JOB } from '../../src/jobs/extractJob';
 import { registerJobs } from '../../src/jobs/register';
 import { SCREEN_JOB, enqueueScreen } from '../../src/jobs/screenJob';
 import { panelHandlers } from '../../src/resolvers/panel';
@@ -82,6 +83,8 @@ describe('runRecheck', () => {
 
     f.setNow('2026-12-18T00:30:00.000Z');
     f.kit.llm.on(SCREEN_JOB, (req) => (JSON.stringify(req).includes('Where is my order') ? clearScreen() : flaggedScreen()));
+    // The AI is back for the extract too; one it could not run would put CF-3 back in the line.
+    f.kit.llm.on(EXTRACT_JOB, () => llmFail('refused'));
     const res = await runRecheck();
     expect(res).toEqual({ queued: ['CF-3', 'CF-1', 'CF-2'], stopped: 'done' });
     const recheckJobs = f.kit.jobs.filter((j) => j.idemKey.startsWith('recheck:'));
@@ -171,6 +174,59 @@ describe('runRecheck', () => {
     await expect(recheckTrigger()).resolves.toBeUndefined();
     expect(err).toHaveBeenCalled();
     err.mockRestore();
+  });
+});
+
+describe('an extract the AI could not run', () => {
+  const NF = { found: false, quote: '', segmentId: '' };
+  const extractOk = () =>
+    llmOk({
+      patient: { ...NF },
+      reporter: { ...NF },
+      product: { found: true, quote: 'Restwell Sleep Gummies', segmentId: 'desc' },
+      reactions: [{ term: 'hives', quote: 'broke out in hives', segmentId: 'desc' }],
+      seriousnessHints: [],
+      reporterView: { present: false, quote: '', segmentId: '' },
+      hearsay: false,
+      outcomeOnly: false,
+    });
+
+  it('waits in the recheck line, and the recheck redoes it under a fresh key (live: SUP-1 stuck)', async () => {
+    const issue = f.jira.addIssue({ key: 'CF-1', description: RASH, created: '2026-12-03T15:00:00.000Z' });
+    f.setNow('2026-12-17T10:00:00.000Z');
+    f.kit.llm.on(SCREEN_JOB, flaggedScreen);
+    f.kit.llm.on(EXTRACT_JOB, () => llmFail('cap_reached'));
+    await enqueueScreen({ id: issue.id, key: 'CF-1' }, 'desc', null);
+    await f.kit.drain();
+    expect(await getCase('CF-1')).toMatchObject({ status: 'possible', segmentsHash: '' });
+    expect((await getCase('CF-1'))!.body.models.extract).toBeFalsy();
+    expect(await getRecheckMark('CF-1')).toMatchObject({ reason: 'cap_reached' });
+
+    // A plain Sweep re-screen reuses the old extract key: the kit hands back the failed job.
+    f.kit.llm.on(EXTRACT_JOB, extractOk);
+    await enqueueScreen({ id: issue.id, key: 'CF-1' }, 'sweep-again', null);
+    await f.kit.drain();
+    expect(f.kit.jobs.filter((j) => j.type === EXTRACT_JOB)).toHaveLength(1);
+
+    f.setNow('2026-12-17T11:30:00.000Z');
+    await runRecheck();
+    await f.kit.drain();
+    const extracts = f.kit.jobs.filter((j) => j.type === EXTRACT_JOB);
+    expect(extracts).toHaveLength(2);
+    expect(extracts[1]!.idemKey).toMatch(new RegExp(`^extract:${issue.id}:[0-9a-f]{64}:2026-12-17T10:00:00.000Z$`));
+    const c = await getCase('CF-1');
+    expect(c!.body.models.extract).toBe('claude-haiku-5-5');
+    expect(c!.status).toBe('needs-details');
+    expect(await getRecheckMark('CF-1')).toBeNull();
+  });
+
+  it('does not wait in the line when the AI answered badly', async () => {
+    const issue = f.jira.addIssue({ key: 'CF-1', description: RASH, created: '2026-12-03T15:00:00.000Z' });
+    f.kit.llm.on(SCREEN_JOB, flaggedScreen);
+    f.kit.llm.on(EXTRACT_JOB, () => llmFail('invalid_output'));
+    await enqueueScreen({ id: issue.id, key: 'CF-1' }, 'desc', null);
+    await f.kit.drain();
+    expect(await getRecheckMark('CF-1')).toBeNull();
   });
 });
 

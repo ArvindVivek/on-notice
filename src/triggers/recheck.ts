@@ -37,7 +37,7 @@ export async function runRecheck(): Promise<RecheckResult> {
 
   for (const mark of await oldestRecheckMarks(RECHECK_MAX_PER_RUN)) {
     if (left < RECHECK_TOKENS_PER_REQUEST) return { queued, stopped: 'cap' };
-    const { jobId } = await enqueue<ScreenJobInput>(SCREEN_JOB, { issueId: mark.issueId, issueKey: mark.issueKey }, recheckKey(mark), {
+    const { jobId } = await enqueue<ScreenJobInput>(SCREEN_JOB, { issueId: mark.issueId, issueKey: mark.issueKey, recheckAt: mark.lastAt }, recheckKey(mark), {
       owner: null,
     });
     const job = await getJob(jobId);

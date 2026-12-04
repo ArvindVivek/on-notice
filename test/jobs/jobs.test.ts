@@ -258,11 +258,13 @@ describe('dz.screen and dz.extract', () => {
     });
 
     // The next comment retries once the AI is back, and the request leaves the line.
+    // The extract answers too: an extract the AI could not run would put the request back in the line.
     f.kit.llm.on('dz.screen', flaggedScreen);
+    f.kit.llm.on('dz.extract', () => llmOk(extractWithoutPatient()));
     const comment = f.jira.addComment('CF-1', { text: 'Any update?', created: '2026-12-04T15:00:00.000Z', role: 'customer' });
     await onComment(commentEvent(issue, comment));
     await f.kit.drain();
-    expect((await getCase('CF-1'))!.status).toBe('possible');
+    expect((await getCase('CF-1'))!.status).toBe('needs-details');
     expect(await getRecheckMark('CF-1')).toBeNull();
   });
 

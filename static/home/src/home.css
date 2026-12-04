@@ -641,9 +641,10 @@ body {
   color: var(--dz-subtle);
 }
 
+/* "Past due by 2 business days" may take two lines, so the six columns fit the 1280 px Jira page. */
 .dz-home .dz-table .dz-days {
+  min-width: 112px;
   font-weight: 600;
-  white-space: nowrap;
 }
 
 .dz-home .dz-table .dz-days[data-tone='danger'] {
@@ -659,9 +660,14 @@ body {
   color: var(--dz-subtle);
 }
 
-/* "In review 24 days" stays on one line; the request title is the column that gives. */
-.dz-home .dz-table[data-testid='dz-cases-table'] td:last-child {
+/* The status pill and "In review 24 days" each keep to one line. */
+.dz-home .dz-table[data-testid='dz-cases-table'] .dz-pill,
+.dz-home .dz-table[data-testid='dz-cases-table'] td .dz-if {
   white-space: nowrap;
+}
+
+.dz-home .dz-table[data-testid='dz-cases-table'] .dz-pill + .dz-if {
+  margin-top: 4px;
 }
 
 /* ---------------------------------------------------------------- Sweep */

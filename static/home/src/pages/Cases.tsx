@@ -165,7 +165,7 @@ export function DueSummary({ rows }: { rows: readonly CaseRow[] }) {
 
 // ---------------------------------------------------------------- table
 
-const COLUMNS = ['Request', 'Product', 'Status', 'Day zero', 'Due', 'Days left', 'Days in review'];
+const COLUMNS = ['Request', 'Product', 'Status', 'Day zero', 'Due', 'Days left'];
 
 /** Under a customer's own words when they match no product on the Settings list. */
 export const NOT_ON_LIST = 'Not on your product list';
@@ -223,10 +223,12 @@ export function CaseTable({ rows }: { rows: readonly CaseRow[] }) {
                   </div>
                 </td>
                 <ProductCell row={row} />
+                {/* How long it has waited sits under the status, not in its own column, so the table fits the 1280 px Jira page. */}
                 <td>
                   <span className="dz-pill" data-tone={STATUS_TONE[row.status]}>
                     {STATUS_LABEL[row.status]}
                   </span>
+                  <span className="dz-if">{daysInReviewText(row)}</span>
                 </td>
                 <td className="dz-date">{longDate(row.dayZero)}</td>
                 {/* The same words as dueText; "if serious" sits under the date so the dates line up down the column. */}
@@ -240,7 +242,6 @@ export function CaseTable({ rows }: { rows: readonly CaseRow[] }) {
                 <td className="dz-days" data-tone={isPastDue(row) ? 'danger' : noClock ? 'quiet' : undefined}>
                   {daysLeftText(row)}
                 </td>
-                <td className="dz-cell-quiet">{daysInReviewText(row)}</td>
               </tr>
             );
           })}

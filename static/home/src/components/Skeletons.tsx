@@ -203,7 +203,7 @@ export function SummaryBars() {
 }
 
 /** A header strip and some rows, each as tall as a real row of two lines. How many rows come back is the data's to say. */
-export function TableBars({ rows = 5, columns = '2.2fr 1.2fr 1fr 1fr 1fr 1.1fr 1fr' }: { rows?: number; columns?: string }) {
+export function TableBars({ rows = 5, columns = '2.2fr 1.2fr 1.2fr 1fr 1fr 1.1fr' }: { rows?: number; columns?: string }) {
   const count = columns.split(' ').length;
   const grid: CSSProperties = { display: 'grid', gridTemplateColumns: columns, gap: 24, padding: '0 20px' };
   return (

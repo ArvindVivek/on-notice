@@ -185,6 +185,9 @@ describe('Cases page', () => {
     expect(bodyRows[0]).toHaveTextContent('Past due by 2 business days');
     expect(bodyRows[0]).toHaveTextContent('In review 7 days');
     expect(bodyRows[0]).toHaveTextContent('Thu, Dec 3, 2026');
+    // Six columns fit the 1280 px Jira page; the days in review sit under the status instead.
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Request', 'Product', 'Status', 'Day zero', 'Due', 'Days left']);
+    expect(within(bodyRows[0]!).getAllByRole('cell')[2]).toHaveTextContent('In review 7 days');
     expect(bodyRows[0]).not.toHaveTextContent('Demo timeline');
     expect(bodyRows[1]).toHaveTextContent('SUP-2');
     expect(bodyRows[1]).toHaveTextContent('5 business days left');

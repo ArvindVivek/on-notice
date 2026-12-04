@@ -53,6 +53,15 @@ describe('the recheck line', () => {
     expect(await getRecheckMark('CF-1')).toMatchObject({ markedAt: '2026-12-17T10:00:00.000Z', lastAt: '2026-12-17T12:00:00.000Z' });
     expect((await oldestRecheckMarks(10)).map((m) => m.issueKey)).toEqual(['CF-1', 'CF-2']);
   });
+
+  it('writes the limit as a number, since Forge SQL refuses LIMIT ?', async () => {
+    await capped('CF-1', '2026-12-17T10:00:00.000Z');
+    await capped('CF-2', '2026-12-17T11:00:00.000Z');
+    expect((await oldestRecheckMarks(1)).map((m) => m.issueKey)).toEqual(['CF-1']);
+    const read = f.sql.log.filter((l) => l.statement.includes('FROM dz_recheck ORDER BY'));
+    expect(read.at(-1)!.statement).toMatch(/ LIMIT 1$/);
+    await expect(f.sql.execute('SELECT * FROM dz_recheck ORDER BY marked_at ASC LIMIT ?', [1])).rejects.toThrow(/LIMIT/);
+  });
 });
 
 describe('runRecheck', () => {

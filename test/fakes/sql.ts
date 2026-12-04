@@ -101,8 +101,11 @@ export function createFakeSql(): FakeSql {
       return { rows: [], affectedRows: 1 };
     }
 
+    // Forge SQL refuses a bound LIMIT: `LIMIT ?` fails with ER_WRONG_ARGUMENTS 1210 (seen live on
+    // the hourly recheck, 2026-12-03), so the fake accepts only a literal number.
+    if (/ LIMIT \?$/i.test(s)) throw new Error('fake sql: Incorrect arguments to LIMIT (Forge SQL needs a literal number)');
     m = new RegExp(
-      `^SELECT (.+?) FROM (${IDENT})(?: WHERE (.+?))?(?: ORDER BY (${IDENT})(?: (ASC|DESC))?)?(?: LIMIT (\\d+|\\?))?$`,
+      `^SELECT (.+?) FROM (${IDENT})(?: WHERE (.+?))?(?: ORDER BY (${IDENT})(?: (ASC|DESC))?)?(?: LIMIT (\\d+))?$`,
       'i',
     ).exec(s);
     if (m) {
@@ -122,8 +125,7 @@ export function createFakeSql(): FakeSql {
         });
       }
       if (m[6]) {
-        const limit = m[6] === '?' ? Number(params[next()]) : Number(m[6]);
-        rows = rows.slice(0, limit);
+        rows = rows.slice(0, Number(m[6]));
       }
       const what = m[1]!.trim();
       const count = /^COUNT\(\*\)(?: AS (\w+))?$/i.exec(what);

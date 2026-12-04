@@ -56,8 +56,12 @@ export async function getRecheckMark(issueKey: string): Promise<RecheckMark | nu
   return row ? rowToMark(row) : null;
 }
 
-/** The requests waiting longest come first. */
+/**
+ * The requests waiting longest come first. The limit is written into the statement as a whole
+ * number: Forge SQL refuses `LIMIT ?` (ER_WRONG_ARGUMENTS 1210), which stopped every recheck live.
+ */
 export async function oldestRecheckMarks(limit: number): Promise<RecheckMark[]> {
-  const res = await execute('SELECT * FROM dz_recheck ORDER BY marked_at ASC LIMIT ?', [limit]);
+  const n = Math.max(1, Math.floor(Number(limit) || 1));
+  const res = await execute(`SELECT * FROM dz_recheck ORDER BY marked_at ASC LIMIT ${n}`);
   return res.rows.map(rowToMark);
 }

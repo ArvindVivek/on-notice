@@ -12,6 +12,30 @@ properties) and S6 pass; S1 passes for API-made requests (portal customer pendin
 the agent deploys, but cg26-build has no Rovo chat, so S0's chat half and S5 wait on a
 Rovo-enabled site. Spike Q3 (MCP) is a shared spike for the other entries, not in this plan.
 
+Spike S5 on one-atlas-jjei (Fri Dec 4, 2026). The Automation half passes; the second-agent half
+fails. This is the exact rule for judge guide step 10. It was built over the Automation public
+API, PUT `/gateway/api/automation/public/jira/{cloudId}/rest/v1/rule/{uuid}`, and is enabled; its
+uuid is `01a240a1-3715-7f11-bfe2-da70e73f2f18`.
+
+1. Name "On Notice pre-close check (ONDEMO)", scoped to project ONDEMO.
+2. Trigger: Work item transitioned, to status Resolved.
+3. Use Rovo agent: On Notice, prompt "Before I close {{issue.key}}, check it for side effects."
+4. Condition: `{{agentResponse}}` contains "Do not close".
+5. Comment on work item (internal): "On Notice pre-close check moved this request back:" and
+   `{{agentResponse}}`.
+6. Transition work item to In Progress.
+
+The test resolved ONDEMO-1 over REST (transition 761). About 10 s later the request was back in
+In Progress, with a comment by "Automation for Jira". The comment named the request as a smart
+link and held two quotes, "All four details ... were found", "Do not close this request until a
+person has reviewed it in the On Notice panel." and the limits line. ONDEMO-1 was left In Progress.
+
+For the second agent, Studio (home.atlassian.com/studio, site one-atlas-jjei) Create > Agents >
+Add tools lists actions from Pass Muster and StillTrue, but none from On Notice. Its search
+covers descriptions, yet "On Notice", "close" and "flagged" all missed our two actions. Studio's
+"Add subagent" makes an inline sub-prompt, not a link to an existing agent. The reason On Notice's
+actions are missing is unknown. Unsaved Studio drafts did not persist.
+
 Flows verified in the live app (headless Chrome on the signed-in profile, `scripts/live/browse.mjs`):
 
 - SUP-41: decide "not serious", Confirm case: "Confirmed by a person", "No US deadline for

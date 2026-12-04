@@ -69,12 +69,12 @@ Spikes need a deployed development app on a dev site, so every spike except S6 i
 
 | Spike | Result |
 | --- | --- |
-| S0 | **Half pass.** The deploy with the `rovo:agent` module and both actions succeeded (no "Agent not allowed"). The chat half is **pending**: cg26-build has no Rovo chat (no Rovo in the app switcher or the JSM and Confluence top bars; only Jira's "Ask AI"). Needs a Rovo-enabled site (owner action) |
+| S0 | **Half pass.** The deploy with the `rovo:agent` module and both actions succeeded (no "Agent not allowed"). cg26-build has no Rovo chat; on the Rovo site one-atlas-jjei the chat half **passes**: the On Notice agent answered "Before I close ONDEMO-5..." and "Why was ONDEMO-5 flagged?" with the right quote and four details |
 | S1 | **Pass for API-made requests.** The created event screened SUP-41, SUP-42 and SUP-44 in about 1 to 3 minutes (longer than 60 s on a busy queue, never lost); the comment event re-extracted SUP-41 11 s after a comment. A portal customer and a customer comment need a second user: **pending** |
 | S2 | **Pass.** App comments carry `accountType: app` ("On Notice"); people's comments carry their own account; `jsdPublic` is true |
 | S3 | **As expected, no.** `PUT created` returns 400 "Field 'created' cannot be set". The `dayzero.demoTimeline` property stays |
 | S4 | **Entity property path passes.** JQL `dayzeroStatus` filters and `dayzeroDue` sorts. Custom-field queue columns were not tried (the plan already uses the entity property aliases) |
-| S5 | **Pending** with S0's chat half: needs a Rovo-enabled site |
+| S5 | **Automation half passes; second-agent half fails** (one-atlas-jjei, Fri Dec 4, 2026). The flow "On Notice pre-close check (ONDEMO)" (trigger: work item transitioned to Resolved; Rovo agent step: On Notice, "Before I close {{issue.key}}, check it for side effects."; condition `{{agentResponse}}` contains "Do not close"; internal comment with the answer; transition to In Progress) moved ONDEMO-1 from Resolved back to In Progress within about 10 s, and the comment held the quote, the four details and the limits line. So the action runs for an Automation caller and the condition reads the answer. Second agent: Studio's tool picker on the same site lists Forge actions from other apps (Pass Muster, StillTrue) but none from On Notice (searches "On Notice", "close", "flagged"), and Studio subagents are inline prompts, not existing agents, so no second agent could call `screen-request`. Cause unknown. The judge guide and video show the Automation rule, and say a second agent calling the action is untested |
 | S6 | **Pass.** Haiku: live check 8/8. Sonnet: tuning run with `LLM_TIER_EXTRACT=smart`, 13/13 found, 61/61 quotes in the text, no invalid output |
 
 **Kill gates.** Each is checked on its date. A failed gate changes the plan as written; nobody improvises.

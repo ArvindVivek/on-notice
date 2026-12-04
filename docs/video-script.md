@@ -1,46 +1,84 @@
-# On Notice: demo video script
+# On Notice demo film: read-aloud script
 
-| | |
-| --- | --- |
-| Length | **4:25 target, 4:30 hard cap** (the contest limit is 5:00) |
-| Record | **Thu Dec 17, 2026** on the owner's video site, which was seeded with real dates on Thu Dec 3 |
-| Edit | Dec 18 |
-| Upload | Dec 19, public on YouTube |
-| Hero moment | Inside the first 40 seconds |
-| Voice-over | Plain English, calm and fast |
-| Captions | Burned in. Every number on screen is readable at 1080p |
+11 short paragraphs, about 440 words (about 150 words a minute), under 2:58 on screen at a natural pace.
+Each paragraph is one scene, and the film stretches each scene to fit your recording, so there is no clock to chase.
+The contest allows up to 5:00; the film stays under 3:00 like the other films made with this pipeline
+(hackathon-kit `docs/patterns/submission-video.md`).
 
-**If the seed slipped to Dec 4** (kill gate K2), replace "Dec 24" with "Dec 28" and "5 business days" with "6 business days" everywhere below.
+## How to record
 
-**Before recording:**
+- Record all 11 paragraphs in one file, in order, with about 2 seconds of silence between paragraphs (that is
+  where the file is split into `p1.mp3` ... `p11.mp3`). Voice Memos on a phone or Mac is fine.
+- If you stumble, stop and read the whole paragraph again, then tell Claude which paragraph you redid
+  (the splitter counts paragraphs, so a retake has to be cut by hand).
+- Quiet room, phone a hand's width from your mouth.
+- Speak like you are explaining it to a friend across a table. Pause for a full beat at every period: the
+  animation is timed to those pauses.
+- Pronunciations: Novo Nordisk as "NO-vo NOR-disk". Roche as "rosh". Forge as the word "forge". Rovo as "ROH-voh".
+  FDA as the letters "F, D, A". Numbers as normal numbers.
+- Keep the sentences as written. If you change the wording, keep the same number of sentences in the paragraph.
+- When done, put the file in Downloads (macOS blocks reading the Voice Memos folder) and tell Claude.
 
-- Dark and light screenshots exist for the gallery.
-- Browser zoom is 110%.
-- Notifications are off.
-- Settings mode is `us-consumer` and the product type is supplement.
-- The H1 request key is written down; this script calls it SUP-140, so replace it if it differs.
-- H3 is the only sample case with a detail still open: the real model finds the patient ("My father") and the product, and no reaction (live check, Nov 28). The other five state an age or a relative, so each has all four details and a running clock. Check both on the site before the follow-up take (1:35).
+## On the screen-capture day (Claude, not the voice)
 
-## Shot list
+- Capture on the owner's video site, seeded with real dates on Thu Dec 3, 2026, on **Thu Dec 17**, so paragraph 5's
+  "five business days" is true. If the seed slipped to Dec 4, the panel says 6: change "five" to "six" in
+  paragraph 5 before the owner records.
+- Every number in paragraphs 5, 8 and 9 is checked against the screen on the day. If a screen disagrees with
+  the script, the script changes before recording; a number is never faked.
+- Paragraph 8's live request takes about 1 to 3 minutes to flag (live, Dec 4). Speed up the wait and label it
+  on screen ("sped up; real time 1:40", with the real time).
+- Paragraph 10 needs Rovo chat. If the video site still has no Rovo (cg26-build has none), show the action's
+  answer from an Automation rule or another agent instead, and keep the words as written: they describe the action.
+- Crop the browser chrome. Never show a real email, site URL or account name.
 
-| Time | Shot (screen) | Voice-over | On-screen text |
-| --- | --- | --- | --- |
-| 0:00 to 0:08 | The JSM queue of Calder & Finch Consumer Health: 40 ordinary-looking requests. The cursor hovers over "Question about my order" | "This is the support queue of a supplement brand. One of these may start a legal deadline, and nobody here knows which one." | "A made-up brand. Made-up tickets." |
-| 0:08 to 0:18 | Apps → On Notice → Sweep → **Check the last 30 days**. The progress bar reads "Checked 40 of 40". The result shows 6 possible cases; the top card is "Question about my order" with the sweep sentence | "On Notice reads every request and every comment." | The sweep sentence, as rendered: "The clock started on Thu, Dec 3, 2026, when this message arrived, not when someone noticed it." |
-| **0:18 to 0:40 (hero)** | Open SUP-140. The panel shows four colored cards: Patient "my husband, 64" (message 2), Reporter "the customer who sent this request", Reaction "woke up with hives all over", Product "the gummies". The header reads "Day zero: Thu, Dec 3, 2026 (message 2 of 2). Due Thu, Dec 24 if serious. 5 business days left." Below the cards, the suggested **Hospital stay** chip is checked, with its quote "They kept him in the hospital overnight." (message 2). Slow zoom on the patient card, then on the chip and its quote, then on the due line | "Nobody filed this. Nobody labeled it. If this was serious, the clock started two weeks ago. A night in the hospital is one of the things that makes it serious. In the US, a serious side effect from a supplement, an over-the-counter medicine or a cosmetic must reach FDA within 15 business days of the day the company received it. A support ticket counts." | "15 business days from receipt: FD&C Act sections 760 and 761, and MoCRA" |
-| 0:40 to 1:05 | Title cards over a soft blur of the queue: (1) the Novo Nordisk FDA warning letter, March 5, 2026, quote highlighted; (2) the Roche EMA press release, 2012, "some 80,000 reports ... had not been evaluated" | "This is not hypothetical. In March, FDA warned Novo Nordisk for throwing out serious reports for a missing patient detail that was in the file all along, and for dropping a stroke report because the customer thought it was unrelated. In 2012, Roche had about 80,000 reports from a patient program that nobody had evaluated." | Source URLs in small type, plus "Roche later said the number was smaller." |
-| 1:05 to 1:35 | Open request H2: "I'm sure it's unrelated, but after the serum my cheek blistered and swelled shut." The gray box reads "Recorded. That does not change whether this is a case." Click **Not a case...** and show the reason list, which has no "unrelated" option. Cancel | "On Notice records what the customer thinks, and then ignores it. There is no 'they said it's unrelated' button. That is exactly the mistake in the Novo letter." | "The reporter's opinion never clears a case." |
-| 1:35 to 2:00 | Open H3, "Please cancel my father's monthly delivery". The customer wrote "My father died last week. He took Pollenward every day." and never said what happened to him, so the Reaction card reads "Not found yet" and "Looked in: description", and the clock has not started. Hover the locked **Mark confirmed missing** to show the tooltip "Ask the customer first. The rules require a recorded attempt." Click **Draft reply**, show the template naming only the missing detail, and click **Send reply**. The follow-up appears in the log and the button unlocks | "A detail is never 'missing' until somebody has asked for it. This request says a father died, but not what happened. On Notice drafts the question, posts it as a reply, and logs it. Only then can a person mark the detail confirmed missing." | "Seek it, and record the attempt: FDA and EU guidance" |
-| 2:00 to 2:30 | Split screen. Left: the customer portal, typing "I took two Restwell gummies and woke up with hives, my daughter is 9" and submitting. Right: the request panel shows "Checking...". Cut to the panel flagged, with four quotes. A small real clock overlay shows the elapsed time | "This one isn't sample data. I'm writing it now." (pause) "Flagged in" (read the real number from the overlay) "seconds, with every quote copied word for word from what the customer wrote. If the model ever returns words the customer didn't write, On Notice throws them away." | The elapsed time, as measured |
-| 2:30 to 3:05 | Global page → **Check quality**. Rows: On Notice (measured when built), Plain prompt, Careful prompt (the site row shows **Run it on this site**; do not click it on camera). The cursor runs along the first three columns: Gives a start date, Quotes checked against the text, Trap tickets wrongly cleared. Then it points at "Quotes dropped because they were not in the text". Expand "Trap tickets" | **Default:** "Anyone could ask an AI, 'does this ticket mention a side effect?', so we measured exactly that, and a careful prompt too. Same model, same 100 made-up tickets, answers locked before we tuned anything. At finding cases, the prompts and On Notice land on about the same number. But neither prompt can tell you when the clock started, neither checks its quotes, and" (real number) "trap tickets slipped through." **Only if the page shows On Notice ahead on "Found" by 2 or more:** replace "about the same number" with "On Notice found" (real number) "of 20; the careful prompt found" (real number) | The real numbers, read from the page. "Sample tickets were written with AI help." |
-| 3:05 to 3:40 | Rovo chat. Pick the On Notice agent and click the starter "Before I close SUP-140, check it for side effects." The answer shows "Do not close this request until a person has reviewed it", with quotes. Then a 6-second cut of the Automation rule "before resolve → On Notice → reopen" firing (S5 is required; if Automation failed it, cut instead to a second agent calling `screen-request`) | "More and more tickets are closed by AI agents with no person reading them. Atlassian's own blog put it this way: 'No ticket created. No queue touched. No human involved.' So On Notice's check is a Rovo action any agent or automation can call before it closes a request. If there's a possible side effect, the answer is: don't close it." | "screen-request: a pre-close check for any agent" |
-| 3:40 to 4:10 | A simple architecture card: the JSM trigger leads to the queue, which runs screen (fast model) and extract; code verifies quotes, applies the rules and runs the clock; the results feed the panel, the global page and Rovo. A badge reads "No AI in the clock or the rules" | "Who's it for? Supplement, over-the-counter and cosmetics brands that run support on Jira Service Management. They have the same 15-business-day duty as drug makers, and none of the safety software. It's built on Forge, with Forge SQL, a job queue and Claude. A fast model reads every ticket. Code checks every quote, applies the rules and does the date math, holidays included." | "Built on Forge · Forge SQL · Rovo · Claude" |
-| 4:10 to 4:25 | Back to the SUP-140 panel. The limits line is visible in the footer. Fade to the logo | "On Notice is a triage aid. A person confirms every case, and it never files a report. But it makes sure somebody looks, before the clock runs out." | The limits line, then "On Notice: the clock starts when the message arrives." |
+## Script
 
-## Recording notes
+The build reads the numbered lines below. Lines starting with `>` are delivery notes and are not read aloud.
 
-- Record each row as a separate take, then cut them together. Never fake a number; read every number from the screen on the day.
-- Record the live-ticket take (2:00) last, and twice, and keep the faster honest take.
-- Do not show the Settings page with a real email, site URL or account name. Crop the browser chrome.
-- Music: a CC0 track (for example from Pixabay Music) at low volume under the voice-over, and off during the hero line.
-- Captions: export the SRT, check that every caption uses US spelling, and upload it with the video.
+**1.** This is the support queue of a supplement brand. Forty ordinary requests. One of them may have started a legal deadline two weeks ago. Nobody here knows which one.
+> Delivery (12 s): quiet and plain, like pointing at something nobody noticed. Weight on "two weeks ago". Screen: the JSM queue of the made-up brand; caption "A made-up brand. Made-up requests."
+
+**2.** In the United States, a serious side effect from a supplement, an over-the-counter medicine or a cosmetic must reach the FDA within fifteen business days. The clock starts the day the company hears about it. A support ticket counts.
+> Delivery (16 s): steady, factual. Slow down on "fifteen business days". Small pause before "A support ticket counts." Screen: motion card, the three product kinds and the 15-day line, with the law named in small type.
+
+**3.** In March, the FDA warned Novo Nordisk for throwing out serious reports over a missing patient detail that was in the file all along. In 2012, Roche had about eighty thousand reports from a patient program that nobody had evaluated.
+> Delivery (17 s): serious, not dramatic. Screen: the warning letter and the EMA release with the quotes highlighted; caption "Roche later said the number was smaller."
+
+**4.** On Notice is a Forge app for Jira Service Management. It reads every request and every comment. It flags possible side-effect reports and shows when each one is due.
+> Delivery (11 s): warmer, this is the turn. Screen: Apps, On Notice, Sweep, "Check the last 30 days", then the found list.
+
+**5.** On Notice shows the four details a valid report needs: the patient, the reporter, the reaction and the product. Each one is the customer's own words, checked against the text. The clock starts at the message where the last detail arrived. A night in the hospital makes it serious, so it is due in five business days.
+> Delivery (24 s): the hero. Unhurried, a beat after each sentence. Screen: the H1 panel, slow zoom on each colored card, then the hospital-stay quote, then the due line.
+
+**6.** Customers often add, "I'm sure it's unrelated." On Notice records that, and then ignores it. There is no "unrelated" button. That is exactly the mistake in the Novo letter.
+> Delivery (11 s): a little dry on "and then ignores it". Screen: H2's gray "Recorded" box, then the Not a case reasons with no "unrelated" option.
+
+**7.** A detail is never missing until somebody has asked for it. On Notice drafts the question, posts it as a reply, and logs it. Only then can a person mark the detail confirmed missing.
+> Delivery (12 s): matter-of-fact. Screen: H3, the locked button's tooltip, Draft reply, Send reply, the logged follow-up, the button unlocking.
+
+**8.** This one isn't sample data. I'm writing it now, as a customer. On Notice flags it within a few minutes. Every quote is word for word. Words the customer didn't write are thrown away.
+> Delivery (15 s): lighter, a small live-demo energy on the first two sentences. Screen: the portal form being typed and sent, the sped-up wait with its label, then the flagged panel.
+
+**9.** Anyone could ask an AI, "Does this ticket mention a side effect?" So we measured exactly that. Same model, one hundred made-up tickets, answers locked before tuning. Both find about the same number of cases. But the plain prompt can't say when the clock started, never checks its quotes, and raises more false alarms.
+> Delivery (22 s): confident, not boastful. Screen: Check quality, the cursor along the rows; captions with the real numbers read from the page, and "Sample tickets were written with AI help."
+
+**10.** AI agents now close tickets with nobody reading them. So On Notice's check is also a Rovo action any agent or automation can call before closing a request. If there might be a side effect, the answer is: don't close it. It's built on Forge, with Forge SQL, a job queue and Claude. Code, not the model, checks every quote, applies the rules and does the date math.
+> Delivery (26 s): two halves; a full pause before "It's built on Forge". Screen: the action's "Do not close" answer, then an architecture card: trigger, queue, screen and extract, code checks, panel, global page and Rovo; badge "No AI in the clock or the rules".
+
+**11.** On Notice is a triage aid. A person confirms every case, and it never files a report. But it makes sure somebody looks, before the clock runs out.
+> Delivery (12 s): slow and warm, land the last five words. Screen: back to the H1 panel with the limits line visible, then the logo and "On Notice: the clock starts when the message arrives."
+
+## What every line is based on
+
+| Line | Source |
+|---|---|
+| 2 | FD&C Act section 760 (21 U.S.C. 379aa, over-the-counter drugs) and section 761 (21 U.S.C. 379aa-1, dietary supplements), "no later than 15 business days"; FDA Q&A guidance https://www.fda.gov/media/87434/download; MoCRA section 605 for cosmetics, https://www.fda.gov/cosmetics/cosmetics-laws-regulations/modernization-cosmetics-regulation-act-2022-mocra (docs/research.md) |
+| 3 | FDA warning letter to Novo Nordisk, MARCS-CMS 717576, March 5, 2026, https://www.fda.gov/inspections-compliance-enforcement-and-criminal-investigations/warning-letters/novo-nordisk-inc-717576-03052026; EMA press release EMA/405725/2012, June 21, 2012, "some 80,000 reports ... had not been evaluated", https://www.ema.europa.eu/en/news/european-medicines-agency-acts-deficiencies-roche-medicines-safety-reporting |
+| 5 | The four details of a valid report (FDA and EU guidance, docs/research.md); the due date is computed by `src/domain/clock.ts` and read from the panel on the day |
+| 6 | The Novo letter (line 3) faults dropping a report because the consumer thought it unrelated; the Not a case reasons are in `static/panel/src/format.ts` |
+| 7 | "Seek it and record the attempt": FDA and EU follow-up guidance (docs/research.md); the lock is in `src/domain/rules.ts` |
+| 8 | Live trigger timing, 1 to 3 minutes (spike S1, docs/build-plan.md); quotes kept only when found verbatim (`src/domain/quotes.ts`) |
+| 9 | Golden set, 100 made-up tickets, labels frozen 2026-11-28 (`eval/LABELS.sha256`). Live run Dec 4: On Notice found 35 of 36 with 2 false alarms and a start date for 32; the plain prompt found 36 of 36 with 4 false alarms and gives no start date or checked quotes (docs/STATUS.md). Recheck on the page on the day |
+| 10 | Atlassian, June 10, 2026, "No ticket created. No queue touched. No human involved.", https://www.atlassian.com/blog/jira-service-management/rovo-agents-service-desk-instant-resolution; the `screen-request` action in `manifest.yml` |
+| 11 | The limits line on every screen (CLAUDE.md, Conventions) |

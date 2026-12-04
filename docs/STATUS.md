@@ -1,9 +1,24 @@
 # On Notice: build status
 
-Updated Fri, Dec 4, 2026. Deployed to the development environment and installed on cg26-build
-(Jira and JSM, project SUP, service desk 1). App id
-`ari:cloud:ecosystem::app/70377f22-3224-4c39-8036-825906520bd2`. The repo is pushed to a private
-GitHub remote (`origin`, branch `main`).
+Updated Fri, Dec 4, 2026. Development is version 3.0.0, installed on cg26-build (Jira and JSM,
+project SUP, service desk 1) and one-atlas-jjei (project ONDEMO). Production is 2.0.0, shared
+with anyone through the Distribution page's install link (installed nowhere yet). App id
+`ari:cloud:ecosystem::app/70377f22-3224-4c39-8036-825906520bd2`. The repo is public on GitHub
+(`origin`, branch `main`).
+
+## Personal data and production (Fri Dec 4, 2026)
+
+- Kit v0.3.0 synced. `src/privacy/adapter.ts` collects account ids from `dz_audit.actor` and
+  from case bodies (in `dz_case` and in the audit's before and after copies), each with its latest
+  write time, and erases a closed account by swapping its id for "a removed account", keeping the
+  rows. Tests: `test/privacy/adapter.test.ts`. The weekly trigger has not run live for On Notice
+  yet; the kit's handler passed live on cg26-build (the lead's harness, 200/204).
+- Issue properties survive uninstall. SUP-42's `dayzero` property read `{"status":"confirmed"}`
+  before and about 3 minutes after uninstalling from cg26-build. Forge storage is soft-deleted
+  instead ([Atlassian's data lifecycle](https://developer.atlassian.com/platform/forge/storage-reference/hosted-storage-data-lifecycle/)).
+  The app was reinstalled at once, so cg26-build's Forge storage now starts empty.
+- Production: `ANTHROPIC_API_KEY` set through `forge.sh`, deployed 2.0.0 with verification on.
+  Distribution saved (Sharing with anyone, Jira, the GitHub policy and terms URLs).
 
 ## Live bring-up (Thu Dec 3 to Fri Dec 4, 2026)
 

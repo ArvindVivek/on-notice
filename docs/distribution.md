@@ -1,10 +1,9 @@
 # Distribution answers
 
-Draft, Dec 4, 2026. The answers for On Notice's Distribution page in the Atlassian developer
-console (app `70377f22-3224-4c39-8036-825906520bd2`). **Nothing is saved there yet**, and the repo
-is still private: the policy and terms links below open only once the owner makes
-`github.com/ArvindVivek/on-notice` public, after the history secret audit. On Notice has only been
-deployed to the development environment so far; production needs a deploy before judges install it.
+Saved Dec 4, 2026. The answers on On Notice's Distribution page in the Atlassian developer
+console (app `70377f22-3224-4c39-8036-825906520bd2`): Sharing with anyone, installable on Jira.
+Production is version 2.0.0 (deployed Dec 4, 2026); the install link installs that version. The
+repo is public, so the policy and terms links below open for anyone.
 
 ## Sharing
 

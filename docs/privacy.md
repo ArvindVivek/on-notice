@@ -13,12 +13,17 @@ leaves Atlassian, and when it is deleted.
   missing, decided a request is not a case, or started a check (a Sweep, a quality run or the
   sample data). An account id is a code Atlassian gives each person. The app does not keep names,
   email addresses or photos; it asks Atlassian for names when it shows a page and does not store
-  them.
+  them. Once a week the app sends Atlassian the list of account ids it stores, as Atlassian
+  requires of every app (the Personal Data Reporting API). For each person Atlassian says has
+  closed their account, the app replaces their id with the words "a removed account" everywhere
+  it appears, the change log included. The rest of each record stays, so the log still shows
+  that a person made each change and when.
 - **Case records for flagged requests.** The request key and title, the case status, the dates
   of the legal clock, and short quotes copied word for word from the request that show the four
   details a report needs (patient, reporter, reaction and product). These quotes are the
   customer's own words and can describe a person's health.
-- **A change log.** Every status change, with who made it and when. It is never edited.
+- **A change log.** Every status change, with who made it and when. It is never edited, except
+  to remove the account id of a closed account (above).
 - **Settings.** The Jira service project the app watches, the product type, the time zone, your
   product list with nicknames, and whether AI is on.
 - **Working records.** The state of background checks, the requests waiting for a recheck, and
@@ -52,10 +57,19 @@ analytics services. It never files a report with any authority; a person decides
 
 ## Deletion
 
-Uninstalling the app deletes everything it keeps in Forge storage: Atlassian removes the app's
-storage for your site. The marks on requests are Jira issue properties and are removed when the
-request is deleted. Removing the sample data in Settings deletes the sample requests the app
-made. Requests and comments your team or your customers wrote are never deleted by the app.
+- **Forge storage.** When you uninstall the app, Atlassian soft-deletes everything it keeps in
+  Forge storage: the app can no longer read it, and Atlassian keeps it for its standard retention
+  period and then deletes it for good. If you reinstall within 21 days, you can ask Atlassian to
+  link the old data to the new install; otherwise a reinstall starts empty. Source: Atlassian's
+  [data lifecycle for Forge-hosted storage](https://developer.atlassian.com/platform/forge/storage-reference/hosted-storage-data-lifecycle/).
+- **The marks on requests stay after you uninstall.** Jira keeps issue properties until the
+  request itself is deleted. We checked this on a test site on Dec 4, 2026: a request's
+  `dayzero` mark (its case status and due date) could still be read after the app was
+  uninstalled. The marks hold no personal data. A Jira admin can remove them through Jira's
+  issue properties API, or by deleting the requests.
+- **Sample data.** Removing the sample data in Settings deletes the sample requests the app made.
+
+Requests and comments your team or your customers wrote are never deleted by the app.
 
 ## Contact
 

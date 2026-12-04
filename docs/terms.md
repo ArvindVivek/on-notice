@@ -12,7 +12,8 @@ By installing On Notice you agree to these terms. On Notice is made by Arvind Vi
    a report with any authority. You decide what to report and when, and you are responsible for
    it. Nothing in the app is legal, medical or regulatory advice.
 3. **Your data stays yours.** The app keeps only what the privacy policy describes, in Atlassian's
-   Forge storage for your site. Uninstalling the app deletes it.
+   Forge storage for your site. Uninstalling the app removes the app's access to it, and Atlassian
+   then deletes it; the privacy policy says how, and what stays on your requests in Jira.
 4. **AI checks.** While AI is on, the text of the requests it checks is sent to Anthropic's API.
    A Jira admin or a project admin can turn AI off in Settings. AI checks have a daily limit per
    site.

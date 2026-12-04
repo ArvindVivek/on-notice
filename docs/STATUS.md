@@ -1,7 +1,7 @@
 # On Notice: build status
 
-Updated Fri, Dec 4, 2026. Development is version 3.5.0 (kit v0.3.3), installed on cg26-build (Jira and JSM,
-project SUP, service desk 1) and one-atlas-jjei (project ONDEMO). Production is 2.4.0, shared
+Updated Fri, Dec 4, 2026. Development is version 3.6.0 (kit v0.3.3), installed on cg26-build (Jira and JSM,
+project SUP, service desk 1) and one-atlas-jjei (project ONDEMO). Production is 2.5.0, shared
 with anyone through the Distribution page's install link (installed nowhere yet; the link is in
 the private planning repo, `codegeist-2026/docs/install-links/on-notice.txt`, never in this repo). App id
 `ari:cloud:ecosystem::app/70377f22-3224-4c39-8036-825906520bd2`. The repo is public on GitHub
@@ -60,11 +60,14 @@ the private planning repo, `codegeist-2026/docs/install-links/on-notice.txt`, ne
   table clipped its last column. "Days in review" now sits under the status, dates break after the
   weekday, and `static/home/scripts/fit.mjs` checks every tab at 835 px. Live:
   `docs/screens/live/fit-cases-1280.png`.
-- **SUP-43 is still flagged, on purpose until the lead decides.** "Felt queasy after the fish oil"
+- **SUP-43 stays flagged; a person decides.** "Felt queasy after the fish oil"
   ends "I think it was the food"; the recall net did not fire and the screen flagged it, which follows
-  the rule that "the customer thinks it's unrelated" never clears a case. Its product is wrong
-  ("Pollenward Allergy 24"): `productNamed` reads "capsules" as a form of "pills" (`src/ai/aliases.ts:24`)
-  and Pollenward's nickname is "the allergy pills".
+  the rule that "the customer thinks it's unrelated" never clears a case. Its product showed as
+  "Pollenward Allergy 24" because `productNamed` read "capsules" as a pill form. Fixed in dev 3.6.0 /
+  prod 2.5.0: the form-word try uses `SAME_FORM` and needs every other word to be the product's own,
+  so the row shows "oil capsules", Not on your product list (`docs/screens/live/sup43-row-1280.png`).
+  SUP-42 "sleep tablets" likewise no longer shows as Pollenward. Offline, tuning and seed mappings and
+  the recall net are unchanged (tuning 13/13 found, 2/31 false alarms; seed 6/6, 0/34).
 - **The video:** `docs/video-script.md` dates are recomputed with the clock for the Dec 4 reseed and a
   Dec 17 recording: H1 (SUP-45) is "Past due by 7 business days" that day.
 
@@ -214,7 +217,7 @@ Five things the first pass left weak, each judged on the production build in the
 **Cases: one clean product name.** The Product column mixed names with the customer's own words
 ("Pollenward" next to "the gummies" and "the serum"). `productNamed` (`src/ai/aliases.ts`, code
 only, no AI) matches the words to the Settings product list: a name or nickname first, then a
-brand word with the spelling allowance, then a form word; two products that both fit leave the
+brand word with the spelling allowance, then a form word in the product's own form (capsules are not pills); two products that both fit leave the
 next try to pick, and no single answer means no match. `productShown` fills `CaseRow.product`
 with the list's name, or with the customer's words plus `productMatched: false`, and the table
 then shows the words in quotes over "Not on your product list". The verified quote on the case

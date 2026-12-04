@@ -10,6 +10,8 @@ import { openCopy } from '/Users/arvind/Documents/Hackathons/Codegeist 2026/code
 const plan = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const ctx = await openCopy({ headless: true, colorScheme: plan.theme ?? 'light' });
 const page = await ctx.newPage();
+// Optional "viewport": { "width": 1280, "height": 800 } checks a layout at a given window size.
+if (plan.viewport) await page.setViewportSize(plan.viewport);
 page.on('console', (m) => {
   if (m.type() === 'error' && plan.consoleErrors) console.log('[console error]', m.text().slice(0, 300));
 });

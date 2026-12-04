@@ -187,6 +187,20 @@ function ProductCell({ row }: { row: CaseRow }) {
   return <td>{row.product}</td>;
 }
 
+/**
+ * "Wed, Dec 2, 2026" may break only after the weekday, so a narrow Jira page shows "Wed," over
+ * "Dec 2, 2026" instead of clipping the table or splitting the date anywhere else.
+ */
+function TableDate({ text }: { text: string }) {
+  const comma = text.indexOf(', ');
+  if (comma < 0) return <>{text}</>;
+  return (
+    <>
+      <span className="dz-nowrap">{text.slice(0, comma + 1)}</span> <span className="dz-nowrap">{text.slice(comma + 2)}</span>
+    </>
+  );
+}
+
 export function CaseTable({ rows }: { rows: readonly CaseRow[] }) {
   const sorted = sortByDue(rows);
   return (
@@ -230,14 +244,18 @@ export function CaseTable({ rows }: { rows: readonly CaseRow[] }) {
                   </span>
                   <span className="dz-if">{daysInReviewText(row)}</span>
                 </td>
-                <td className="dz-date">{longDate(row.dayZero)}</td>
+                <td className="dz-date">
+                  <TableDate text={longDate(row.dayZero)} />
+                </td>
                 {/* The same words as dueText; "if serious" sits under the date so the dates line up down the column. */}
                 {dueIsProvisional(row) ? (
                   <td className="dz-date">
-                    {longDate(row.dueIfSerious)} <span className="dz-if">{IF_SERIOUS}</span>
+                    <TableDate text={longDate(row.dueIfSerious)} /> <span className="dz-if">{IF_SERIOUS}</span>
                   </td>
                 ) : (
-                  <td className="dz-date">{dueText(row)}</td>
+                  <td className="dz-date">
+                    <TableDate text={dueText(row)} />
+                  </td>
                 )}
                 <td className="dz-days" data-tone={isPastDue(row) ? 'danger' : noClock ? 'quiet' : undefined}>
                   {daysLeftText(row)}

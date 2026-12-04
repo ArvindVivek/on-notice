@@ -605,6 +605,26 @@ body {
   white-space: nowrap;
 }
 
+/* Six columns in Jira's 835 px frame: 8 px between cells instead of 12 (static/home/scripts/fit.mjs). */
+.dz-home .dz-table[data-testid='dz-cases-table'] th,
+.dz-home .dz-table[data-testid='dz-cases-table'] td {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.dz-home .dz-table[data-testid='dz-cases-table'] tr > :first-child {
+  padding-left: 16px;
+}
+
+.dz-home .dz-table[data-testid='dz-cases-table'] tr > :last-child {
+  padding-right: 16px;
+}
+
+.dz-home .dz-table[data-testid='dz-cases-table'] caption {
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
 /* The "Day zero" column uses the drug-safety term, so the table explains it in view, under the rows. */
 .dz-home .dz-table caption {
   caption-side: bottom;
@@ -630,8 +650,9 @@ body {
   margin-top: 4px;
 }
 
-/* These carry the table's own prefix: a bare class would lose to the cell rule above. */
-.dz-home .dz-table .dz-date {
+/* These carry the table's own prefix: a bare class would lose to the cell rule above.
+   A date breaks only after its weekday (TableDate in pages/Cases.tsx), so the table fits Jira's 835 px frame. */
+.dz-home .dz-table .dz-nowrap {
   white-space: nowrap;
 }
 

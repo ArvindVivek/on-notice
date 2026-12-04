@@ -1,7 +1,7 @@
 # On Notice: build status
 
-Updated Fri, Dec 4, 2026. Development is version 3.3.0 (kit v0.3.3), installed on cg26-build (Jira and JSM,
-project SUP, service desk 1) and one-atlas-jjei (project ONDEMO). Production is 2.2.0, shared
+Updated Fri, Dec 4, 2026. Development is version 3.5.0 (kit v0.3.3), installed on cg26-build (Jira and JSM,
+project SUP, service desk 1) and one-atlas-jjei (project ONDEMO). Production is 2.4.0, shared
 with anyone through the Distribution page's install link (installed nowhere yet; the link is in
 the private planning repo, `codegeist-2026/docs/install-links/on-notice.txt`, never in this repo). App id
 `ari:cloud:ecosystem::app/70377f22-3224-4c39-8036-825906520bd2`. The repo is public on GitHub
@@ -52,11 +52,21 @@ the private planning repo, `codegeist-2026/docs/install-links/on-notice.txt`, ne
   zero Mon, Nov 9), each sample row with its Demo timeline badge (`docs/screens/live/reseed-cases.png`).
   The old dz_case rows for SUP-1 to SUP-40 remain but never show: `listCases` drops keys the user
   cannot see.
-- **Open bug, not fixed:** Settings' sample line counts sample *cases* (`countBySeedTag` on dz_case,
-  `src/resolvers/home.ts:281`), not seeded requests. Right after Add it said "No sample data on this
-  site." next to "Sample data added."; after the Sweep it says "6 sample requests on this site" while
-  40 exist (`docs/screens/live/reseed-settings.png`). Wrong for the demo and the video; the fix is to
-  count the kit's seed rows (or say "sample cases"), and it needs a deploy.
+- **Fixed in dev 3.5.0 / prod 2.4.0:** Settings' sample line counted sample *cases* (dz_case), so it
+  said "No sample data" right after Add and "6 sample requests" after the Sweep while 40 existed. It
+  now counts the kit's seed index (`src/store/seedIndex.ts`); live on cg26-build it says "40 sample
+  requests on this site." (`docs/screens/live/fit-settings-1280.png`).
+- **Fixed in the same deploy:** at a 1280 px window Jira gives the page about 835 px, and the Cases
+  table clipped its last column. "Days in review" now sits under the status, dates break after the
+  weekday, and `static/home/scripts/fit.mjs` checks every tab at 835 px. Live:
+  `docs/screens/live/fit-cases-1280.png`.
+- **SUP-43 is still flagged, on purpose until the lead decides.** "Felt queasy after the fish oil"
+  ends "I think it was the food"; the recall net did not fire and the screen flagged it, which follows
+  the rule that "the customer thinks it's unrelated" never clears a case. Its product is wrong
+  ("Pollenward Allergy 24"): `productNamed` reads "capsules" as a form of "pills" (`src/ai/aliases.ts:24`)
+  and Pollenward's nickname is "the allergy pills".
+- **The video:** `docs/video-script.md` dates are recomputed with the clock for the Dec 4 reseed and a
+  Dec 17 recording: H1 (SUP-45) is "Past due by 7 business days" that day.
 
 ## Personal data and production (Fri Dec 4, 2026)
 

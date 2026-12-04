@@ -68,4 +68,13 @@ describe('src/index.ts', () => {
     const real = KIT_MIGRATIONS.find((m) => m.name === 'kit_v1_seed_object');
     expect(real?.ddl).toBe(KIT_SEED_OBJECT_DDL);
   });
+
+  // Rovo Studio lists an app's actions only through a rovo:mcp server (S5, live 2026-12-04).
+  it('offers every Rovo action as a tool of the rovo:mcp server', () => {
+    const block = (name: string) => manifest.split(new RegExp(`^  ${name}:.*$`, 'm'))[1]!.split(/^ {2}\S/m)[0]!;
+    const actionKeys = [...block('action').matchAll(/^\s+- key:\s*([\w-]+)/gm)].map((m) => m[1]);
+    const tools = [...block('rovo:mcp').matchAll(/^\s+- ([\w-]+)\s*$/gm)].map((m) => m[1]);
+    expect(actionKeys.length).toBeGreaterThan(0);
+    expect(tools.sort()).toEqual(actionKeys.sort());
+  });
 });

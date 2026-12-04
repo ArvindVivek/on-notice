@@ -112,6 +112,14 @@ modules:
           type: string
           required: true
           description: The request key, for example SUP-140.
+  # Rovo Studio's "Add tools" lists an app's actions only through a rovo:mcp server: without
+  # this block Studio offered Pass Muster's and StillTrue's actions but not ours (S5, live).
+  rovo:mcp:
+    - key: on-notice-mcp
+      name: On Notice
+      tools:
+        - screen-request
+        - get-case-evidence
   function:
     - key: onIssueCreated
       handler: index.onIssueCreated

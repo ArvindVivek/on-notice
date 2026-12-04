@@ -21,9 +21,13 @@ The contest allows up to 5:00; the film stays under 3:00 like the other films ma
 
 ## On the screen-capture day (Claude, not the voice)
 
-- Capture on the owner's video site, seeded with real dates on Thu Dec 3, 2026, on **Thu Dec 17**, so paragraph 5's
-  "five business days" is true. If the seed slipped to Dec 4, the panel says 6: change "five" to "six" in
-  paragraph 5 before the owner records.
+- The video site, cg26-build, was seeded on **Fri Dec 4, 2026** with the demo timeline (messages dated back in
+  business days). Capture on **Thu Dec 17**. Computed with `src/domain/clock.ts` from the seed offsets, and matching
+  the live Cases page on Dec 4: H1 (SUP-45) first message Fri, Nov 13; day zero Mon, Nov 16; due Tue, Dec 8, 2026;
+  on Dec 17 the panel says "Past due by 7 business days", which is paragraph 5's "seven business days late".
+  The others on Dec 17: H5 (SUP-49) due Dec 2, past due by 11; H3 due Dec 15, past due by 2; H2 (SUP-46) due
+  Dec 17, "Due today"; H4 (SUP-48) due Dec 21, 2 left; H6 due Dec 22, 3 left. Recording on another day changes
+  every one of these: rerun the clock, and change "seven" in paragraph 5 to match the panel.
 - Every number in paragraphs 5, 8 and 9 is checked against the screen on the day. If a screen disagrees with
   the script, the script changes before recording; a number is never faked.
 - Paragraph 8's live request takes about 1 to 3 minutes to flag (live, Dec 4). Speed up the wait and label it
@@ -48,7 +52,7 @@ The build reads the numbered lines below. Lines starting with `>` are delivery n
 **4.** On Notice is a Forge app for Jira Service Management. It reads every request and every comment. It flags possible side-effect reports and shows when each one is due.
 > Delivery (11 s): warmer, this is the turn. Screen: Apps, On Notice, Sweep, "Check the last 30 days", then the found list.
 
-**5.** On Notice shows the four details a valid report needs: the patient, the reporter, the reaction and the product. Each one is the customer's own words, checked against the text. The clock starts at the message where the last detail arrived. A night in the hospital makes it serious, so it is due in five business days.
+**5.** On Notice shows the four details a valid report needs: the patient, the reporter, the reaction and the product. Each one is the customer's own words, checked against the text. The clock starts at the message where the last detail arrived. A night in the hospital makes it serious, so it was due fifteen business days later. This one is already seven business days late.
 > Delivery (24 s): the hero. Unhurried, a beat after each sentence. Screen: the H1 panel, slow zoom on each colored card, then the hospital-stay quote, then the due line.
 
 **6.** Customers often add, "I'm sure it's unrelated." On Notice records that, and then ignores it. There is no "unrelated" button. That is exactly the mistake in the Novo letter.

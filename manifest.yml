@@ -3,11 +3,13 @@
 # The product name appears in titles below; src/brand.ts is the source of truth for it
 # and a rename must update both (YAML cannot import TypeScript).
 modules:
-  llm:                            # kit block
+  llm:
+    # kit block
     - key: llm-app
       model:
         - claude
-  sql:                            # kit block
+  sql:
+    # kit block
     - key: main
       engine: mysql
   trigger:
@@ -16,34 +18,39 @@ modules:
       events:
         - avi:jira:created:issue
       filter:
-        ignoreSelf: true          # the seeder's own creates; the dz-sample label can land after the event
+        ignoreSelf: true # the seeder's own creates; the dz-sample label can land after the event
     - key: on-comment
       function: onComment
       events:
         - avi:jira:commented:issue
       filter:
-        ignoreSelf: true          # seeded and follow-up comments the app writes itself
-    - key: kit-install            # kit block: runs runMigrations on install and upgrade
+        ignoreSelf: true # seeded and follow-up comments the app writes itself
+    # kit block: runs runMigrations on install and upgrade. Module keys share one namespace
+    # with function keys, so the trigger cannot also be called kit-install (forge lint).
+    - key: kit-install-trigger
       function: kit-install
       events:
         - avi:forge:installed:app
         - avi:forge:upgraded:app
-  consumer:                       # kit block: one queue for every On Notice job
+  consumer:
+    # kit block: one queue for every On Notice job
     - key: kit-jobs-consumer
       queue: kit-jobs
       function: kit-job
-  scheduledTrigger:               # kit block: the reaper re-queues stuck jobs; it never calls AI
+  scheduledTrigger:
+    # kit block: the reaper re-queues stuck jobs; it never calls AI
     - key: kit-reaper
       function: kit-reap
       interval: fiveMinute
     # The only scheduled AI: screens requests the AI could not check, oldest first, within the daily cap.
-    - key: dz-recheck
+    - key: dz-recheck-hourly
       function: dz-recheck
       interval: hour
   jira:issuePanel:
     # Custom UI (static/panel), so no `render: native` (that key is for UI Kit).
     - key: dz-evidence
       title: On Notice
+      icon: resource:panel;icon.svg # static/panel/public/icon.svg, copied into dist by Vite
       resource: panel
       resolver:
         function: panelResolver
@@ -53,7 +60,8 @@ modules:
       resource: home
       resolver:
         function: homeResolver
-  jira:entityProperty:            # JQL fallback if custom fields fail spike S4
+  jira:entityProperty:
+    # JQL fallback if custom fields fail spike S4
     - key: dz-case-property
       entityType: issue
       propertyKey: dayzero
@@ -75,15 +83,17 @@ modules:
       actions:
         - screen-request
         - get-case-evidence
-  action:                         # confirm the module name with forge lint (docs show `action`)
+  action:
+    # confirm the module name with forge lint (docs show `action`)
     - key: screen-request
       name: Check a request for side effects
       function: screenRequest
       actionVerb: GET
       description: >
         Checks one Jira Service Management request for a possible side effect
-        before anyone closes it. Returns whether it was flagged, the exact quotes,
-        which of the four report details were found, and whether it is safe to close.
+        before anyone closes it. Returns whether it was flagged, the exact
+        quotes, which of the four report details were found, and whether it is
+        safe to close.
       inputs:
         issueKey:
           title: Request key
@@ -94,7 +104,8 @@ modules:
       name: Show why a request was flagged
       function: getCaseEvidence
       actionVerb: GET
-      description: Returns the quotes, day zero, due date and rules applied for a flagged request.
+      description: Returns the quotes, day zero, due date and rules applied for a
+        flagged request.
       inputs:
         issueKey:
           title: Request key
@@ -106,12 +117,12 @@ modules:
       handler: index.onIssueCreated
     - key: onComment
       handler: index.onComment
-    - key: kit-job                # kit block
+    - key: kit-job # kit block
       handler: index.kitJobConsumer
       timeoutSeconds: 300
-    - key: kit-reap               # kit block
+    - key: kit-reap # kit block
       handler: index.kitReaper
-    - key: kit-install            # kit block
+    - key: kit-install # kit block
       handler: index.kitInstall
     - key: dz-recheck
       handler: index.recheckTrigger
@@ -141,12 +152,10 @@ permissions:
   external:
     fetch:
       backend:
+        # forge lint (CLI 16) accepts only `address` here: the kit block's `category: ai` fails it
+        # (category allows only 'analytics') and a plain string is deprecated.
         - address: api.anthropic.com
-          category: ai            # kit block; design 2.2 says to leave it off; forge lint decides (open question)
-          inScopeEUD: false
 app:
-  # Placeholder until the owner runs `forge register` (cloud step, owner only).
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  id: ari:cloud:ecosystem::app/70377f22-3224-4c39-8036-825906520bd2
   runtime:
     name: nodejs22.x
-  # rovo: app.rovo metadata (kit fragment), required from Jan 5, 2027; added when the kit publishes it.

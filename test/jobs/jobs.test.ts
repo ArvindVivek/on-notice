@@ -222,12 +222,13 @@ describe('dz.screen and dz.extract', () => {
     expect((await getCase('CF-1'))!.status).toBe('possible');
   });
 
-  it('retries a cap_reached screen and extract (the kit says it when its spend lock is busy)', async () => {
-    // Live, 40 parallel Sweep screens lost the kit's lock race at 1% of the day's tokens.
+  it('retries a provider_error screen and extract (kit v0.2 says it when its spend lock is busy)', async () => {
+    // Live, 40 parallel Sweep screens lost the kit's lock race at 1% of the day's tokens; after the
+    // v0.2.2 sync those answers were not retried and six requests waited for the hourly recheck.
     let screens = 0;
     let extracts = 0;
-    f.kit.llm.on('dz.screen', () => (++screens === 1 ? llmFail('cap_reached') : flaggedScreen()));
-    f.kit.llm.on('dz.extract', () => (++extracts === 1 ? llmFail('cap_reached') : llmOk(extractWithoutPatient())));
+    f.kit.llm.on('dz.screen', () => (++screens === 1 ? llmFail('provider_error') : flaggedScreen()));
+    f.kit.llm.on('dz.extract', () => (++extracts === 1 ? llmFail('provider_error') : llmOk(extractWithoutPatient())));
     addRequest();
     await onIssueCreated(createdEvent(f.jira.issues[0]!));
     await f.kit.drain();
@@ -237,7 +238,18 @@ describe('dz.screen and dz.extract', () => {
     expect(await getRecheckMark('CF-1')).toBeNull();
   });
 
-  it.each(['cap_reached', 'ai_off'] as const)('%s leaves the request not checked: no property, no case', async (reason) => {
+  it('records cap_reached at once: since kit v0.2 it means the day is spent, not a busy lock', async () => {
+    let screens = 0;
+    f.kit.llm.on('dz.screen', () => (++screens, llmFail('cap_reached')));
+    addRequest();
+    await onIssueCreated(createdEvent(f.jira.issues[0]!));
+    await f.kit.drain();
+
+    expect(screens).toBe(1);
+    expect((await getRecheckMark('CF-1'))?.reason).toBe('cap_reached');
+  });
+
+  it.each(['cap_reached', 'ai_off', 'provider_error'] as const)('%s leaves the request not checked: no property, no case', async (reason) => {
     f.kit.llm.on('dz.screen', () => llmFail(reason));
     const issue = addRequest();
     await onIssueCreated(createdEvent(issue));

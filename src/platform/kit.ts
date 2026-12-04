@@ -51,40 +51,6 @@ export type KitApi = Pick<
   | 'KitUserError'
 >;
 
-/**
- * True for the MySQL duplicate-key error as `@forge/sql` really throws it: `code` is
- * 'SQL_EXECUTION_ERROR', the message is "Unknown SQL execution error", and the MySQL detail sits
- * under `context.debug` (`ER_DUP_ENTRY`, errno 1062; seen live on cg26-build, 2026-12-04).
- */
-export function isForgeDuplicateKey(e: unknown): boolean {
-  const debug = (e as { context?: { debug?: { code?: unknown; errno?: unknown } } } | null)?.context?.debug;
-  return debug?.code === 'ER_DUP_ENTRY' || debug?.errno === 1062;
-}
-
-/**
- * Temporary shim for a kit v0.1.1 bug: its `isDuplicateKeyError` (src/kit/internal/sql.ts) does not
- * read `context.debug`, so `enqueue` throws on a key it has already seen instead of returning the
- * existing job. That stopped every Sweep after the first one in a UTC hour. On that error this looks
- * the job up by its stored key (`findId` gets the raw key; src/runtime.ts applies the kit's hashing
- * rule). Remove when a kit release reads `context.debug`.
- */
-// TODO(kit 0.1.2): delete this shim and isForgeDuplicateKey once kit enqueue handles context.debug.
-export function dupSafeEnqueue(
-  inner: KitApi['enqueue'],
-  findId: (idemKey: string) => Promise<string | null>,
-): KitApi['enqueue'] {
-  return async (type, payload, idemKey, opts) => {
-    try {
-      return await inner(type, payload, idemKey, opts);
-    } catch (e) {
-      if (!isForgeDuplicateKey(e)) throw e;
-      const jobId = await findId(idemKey);
-      if (jobId) return { jobId };
-      throw e;
-    }
-  };
-}
-
 let bound: KitApi | null = null;
 
 /** Called once by src/runtime.ts (real kit) or by a test (fake kit). */

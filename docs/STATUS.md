@@ -1,7 +1,7 @@
 # On Notice: build status
 
-Updated Fri, Dec 4, 2026. Development is version 3.2.0, installed on cg26-build (Jira and JSM,
-project SUP, service desk 1) and one-atlas-jjei (project ONDEMO). Production is 2.1.0, shared
+Updated Fri, Dec 4, 2026. Development is version 3.3.0 (kit v0.3.3), installed on cg26-build (Jira and JSM,
+project SUP, service desk 1) and one-atlas-jjei (project ONDEMO). Production is 2.2.0, shared
 with anyone through the Distribution page's install link (installed nowhere yet; the link is in
 the private planning repo, `codegeist-2026/docs/install-links/on-notice.txt`, never in this repo). App id
 `ari:cloud:ecosystem::app/70377f22-3224-4c39-8036-825906520bd2`. The repo is public on GitHub
@@ -31,8 +31,32 @@ the private planning repo, `codegeist-2026/docs/install-links/on-notice.txt`, ne
   data only when the kit's seed index knows it (`lookupSeed`), so SUP-1 to SUP-40 now read as real
   requests: no demo timeline, no seed author roles. Every case shows day zero Fri, Dec 4, 2026 and
   "15 business days left"; nothing is past due. SUP-43 (fish oil, screened clear on Dec 3) is now
-  flagged with Pollenward Allergy 24 as its product, which needs a look. The fix is a clean reseed:
-  delete SUP-1 to SUP-40 over REST, then Add sample data. That deletion waits on a yes from the lead.
+  flagged with Pollenward Allergy 24 as its product, which needs a look.
+
+## Kit v0.3.3 and the cg26-build reseed (Fri Dec 4, 2026)
+
+- Kit v0.3.3 synced (fb13e48; supersedes v0.3.2's privacy patch). `JobProgress` now says "Waiting
+  to start…" before the first answer, so `test/home/job-progress.test.tsx` was changed to expect it.
+  Gate exit 0: tests 894 passed + 8 skipped (64 files), smoke 10/10, typecheck, lint, build and
+  `forge lint` clean. Deployed once with verification on: development 3.3.0, production 2.2.0; both
+  development installs "Up-to-date".
+- Adopting existing sample requests in "Add sample data" (the lead's preferred fix) was dropped.
+  The kit exports no way to record an existing object in `kit_seed_object`, and the comments are
+  seeded too (the transcript fallback is off), so adoption meant the app writing the kit's own table
+  for 40 requests and every comment (order numbers, matched by body text) around kit rule 6. The
+  right home is a kit export (for example `adoptSeedObject`); that is a kit request, not done here.
+- Fallback A instead: JQL found exactly 40 `dz-sample` issues, all in SUP-1 to SUP-40; each was
+  deleted only after its label was read again (40 of 40, 204). SUP-41 to SUP-44 were not touched.
+  Add sample data then made SUP-45 to SUP-84 with their demo timelines; a Sweep at 21:0x UTC
+  checked 44 and found 10. Cases shows 10 open, SUP-49 "Past due by 2 business days" first (day
+  zero Mon, Nov 9), each sample row with its Demo timeline badge (`docs/screens/live/reseed-cases.png`).
+  The old dz_case rows for SUP-1 to SUP-40 remain but never show: `listCases` drops keys the user
+  cannot see.
+- **Open bug, not fixed:** Settings' sample line counts sample *cases* (`countBySeedTag` on dz_case,
+  `src/resolvers/home.ts:281`), not seeded requests. Right after Add it said "No sample data on this
+  site." next to "Sample data added."; after the Sweep it says "6 sample requests on this site" while
+  40 exist (`docs/screens/live/reseed-settings.png`). Wrong for the demo and the video; the fix is to
+  count the kit's seed rows (or say "sample cases"), and it needs a deploy.
 
 ## Personal data and production (Fri Dec 4, 2026)
 

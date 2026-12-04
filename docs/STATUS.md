@@ -12,8 +12,8 @@ properties) and S6 pass; S1 passes for API-made requests (portal customer pendin
 the agent deploys, but cg26-build has no Rovo chat, so S0's chat half and S5 wait on a
 Rovo-enabled site. Spike Q3 (MCP) is a shared spike for the other entries, not in this plan.
 
-Spike S5 on one-atlas-jjei (Fri Dec 4, 2026). The Automation half passes; the second-agent half
-fails. This is the exact rule for judge guide step 10. It was built over the Automation public
+Spike S5 on one-atlas-jjei (Fri Dec 4, 2026). Both halves pass (the second-agent half after the
+`rovo:mcp` fix below). This is the exact rule for judge guide step 10. It was built over the Automation public
 API, PUT `/gateway/api/automation/public/jira/{cloudId}/rest/v1/rule/{uuid}`, and is enabled; its
 uuid is `01a240a1-3715-7f11-bfe2-da70e73f2f18`.
 
@@ -31,10 +31,23 @@ link and held two quotes, "All four details ... were found", "Do not close this 
 person has reviewed it in the On Notice panel." and the limits line. ONDEMO-1 was left In Progress.
 
 For the second agent, Studio (home.atlassian.com/studio, site one-atlas-jjei) Create > Agents >
-Add tools lists actions from Pass Muster and StillTrue, but none from On Notice. Its search
-covers descriptions, yet "On Notice", "close" and "flagged" all missed our two actions. Studio's
-"Add subagent" makes an inline sub-prompt, not a link to an existing agent. The reason On Notice's
-actions are missing is unknown. Unsaved Studio drafts did not persist.
+Add tools at first listed actions from Pass Muster and StillTrue, but none from On Notice
+(searches "On Notice", "close" and "flagged" all missed). Root cause: Studio lists an app's actions
+only through a `rovo:mcp` server. Our `action` modules matched theirs (GET, inputs, descriptions,
+the agent's `actions` list); the one difference was that both listed apps declare `rovo:mcp` with
+their action keys as `tools` and On Notice did not. Adding `rovo:mcp` (`on-notice-mcp`, tools
+`screen-request` and `get-case-evidence`; no new scopes, `forge lint` clean) and deploying 2.8.0
+made both actions appear as "Check a request for side effects (development)" and "Show why a
+request was flagged (development)" (`docs/screens/live/s5-studio-tools.png`). A draft Studio agent
+with only those two tools and the instruction "Before you say a request can be closed, call the On
+Notice tool that checks a request for side effects, and follow its answer" answered "Can I close
+ONDEMO-5?" with "No, you should not close ONDEMO-5", the verdict "Do not close without review",
+the quote, all four details and "2 business days past due (Due: Dec 2, 2026)"
+(`docs/screens/live/s5-second-agent.png`). The due date comes only from On Notice's action, so the
+call ran; the action writes no log line on success, so the logs do not show it. The second agent's
+reply paraphrased and left out the limits line. Studio's "Add subagent" makes an inline sub-prompt,
+not a link to an existing agent. Unsaved Studio drafts do not persist; the test agent was never
+published.
 
 Flows verified in the live app (headless Chrome on the signed-in profile, `scripts/live/browse.mjs`):
 

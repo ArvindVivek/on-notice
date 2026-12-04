@@ -26,7 +26,8 @@ import { buildResolver, type ResolverDefinitions, type ResolverHandler } from '.
 import { kvs } from '../platform/kvs';
 import { nowIso } from '../platform/time';
 import { removeSampleRequests } from '../seed/seeder';
-import { countBySeedTag, deleteBySeedTag, listCases, type CaseFilter } from '../store/cases';
+import { deleteBySeedTag, listCases, type CaseFilter } from '../store/cases';
+import { countSeededRequests } from '../store/seedIndex';
 import { latestEvalRuns } from '../store/evalRuns';
 import { getSettings, saveSettings } from '../store/settings';
 import { toCaseRows, type ResolverCtx } from './caseRow';
@@ -278,7 +279,7 @@ export const homeHandlers: { [K in keyof HomeApi]: (p: Parameters<HomeApi[K]>[0]
     const settings = await getSettings();
     return {
       ...settings,
-      sampleCount: await countBySeedTag(SAMPLE_SEED_TAG),
+      sampleCount: await countSeededRequests(SAMPLE_SEED_TAG),
       canEdit: await canAdministerOnNotice(settings.projectKey ? [settings.projectKey] : []),
     };
   },

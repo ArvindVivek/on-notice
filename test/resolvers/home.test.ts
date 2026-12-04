@@ -393,7 +393,7 @@ describe('sample data', () => {
     expect(jobsOf('dz.seed')).toHaveLength(0);
   });
 
-  it('adds the sample set, counts its cases, and removes requests and cases with the counts', async () => {
+  it('adds the sample set, counts its requests, and removes requests and cases with the counts', async () => {
     bindRequestTypes();
     const { jobId } = await homeHandlers.addSampleData(undefined, ctx);
     expect(jobsOf('dz.seed').map((j) => j.id)).toEqual([jobId]);
@@ -402,12 +402,17 @@ describe('sample data', () => {
     expect(jobsOf('dz.eval')).toHaveLength(0);
     expect(jobsOf('dz.screen')).toHaveLength(0);
 
+    // Settings counts the seeded requests, not flagged cases: 40 right after the add, with no
+    // case rows yet (live, the old case count said "No sample data" next to "Sample data added").
     const sampleKeys = s.f.jira.issues.filter((i) => i.fields.labels.length > 0).map((i) => i.key);
-    expect(sampleKeys.length).toBeGreaterThanOrEqual(40);
+    expect(sampleKeys).toHaveLength(40);
+    expect((await homeHandlers.getSettings(undefined, ctx)).sampleCount).toBe(40);
+
+    // A Sweep then flags a few of them; the count stays 40 (live it said "6 sample requests").
     await upsertCase(caseRecord({ id: '501', issueKey: sampleKeys[0]!, seedTag: SAMPLE_SEED_TAG }));
     await upsertCase(caseRecord({ id: '502', issueKey: sampleKeys[1]!, seedTag: SAMPLE_SEED_TAG }));
     await upsertCase(caseRecord({ id: '503', issueKey: 'CF-1', seedTag: null }));
-    expect((await homeHandlers.getSettings(undefined, ctx)).sampleCount).toBe(2);
+    expect((await homeHandlers.getSettings(undefined, ctx)).sampleCount).toBe(40);
 
     const seeded = (await s.f.sql.execute('SELECT external_key FROM kit_seed_object')).rows.length;
     const out = await homeHandlers.removeSampleData(undefined, ctx);

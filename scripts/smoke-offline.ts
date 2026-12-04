@@ -21,6 +21,7 @@ import { homeHandlers } from '../src/resolvers/home';
 import { panelHandlers } from '../src/resolvers/panel';
 import { getCaseEvidence } from '../src/rovo/getCaseEvidence';
 import { screenRequest } from '../src/rovo/screenRequest';
+import { MUST_SAY_RULE } from '../src/rovo/shared';
 import { getCase } from '../src/store/cases';
 import { DZ_MIGRATIONS } from '../src/store/migrations';
 import { defaultSettings } from '../src/store/settings';
@@ -457,7 +458,10 @@ const checks: Check[] = [
         'get-case-evidence, no such request': await getCaseEvidence({ issueKey: 'CF-9999' }, rovoCtx),
       };
       for (const [name, text] of Object.entries(answers)) {
-        assert(parseJson(text).limits === LIMITS, `${name} does not end with the limits line`);
+        const answer = parseJson(text);
+        assert(answer.mustSay === LIMITS, `${name} does not carry the limits line as mustSay`);
+        assert(answer.mustSayRule === MUST_SAY_RULE, `${name} does not tell the agent to repeat mustSay`);
+        assert(Object.keys(answer).at(-1) === 'mustSayRule', `${name} does not end with the mustSay fields`);
       }
       // The two answers about a real request must be real answers, not the no-access line.
       for (const name of ['screen-request', 'get-case-evidence']) {

@@ -3,7 +3,7 @@
  * stored case. No AI call ever: every value comes from dz_case, the thread and the clock.
  * The permission check runs first, as the caller, exactly as in `screen-request`.
  */
-import { BRAND, LIMITS_LINE } from '../brand';
+import { BRAND } from '../brand';
 import type { CaseStatus } from '../domain/api';
 import { computeDue } from '../domain/clock';
 import { DETAIL_KEYS, type CaseRecord, type DetailKey, type Segment, type Seriousness } from '../domain/types';
@@ -138,7 +138,7 @@ async function run(issueKey: string | null, context: unknown): Promise<string> {
   if (!found) return toAnswerText({ issueKey, message: NO_CASE_MESSAGE });
   const settings = await getSettings();
   const loaded = await loadSegments(issueKey);
-  return JSON.stringify({ ...evidence(found, loaded.segments, settings.timeZone), limits: LIMITS_LINE });
+  return toAnswerText(evidence(found, loaded.segments, settings.timeZone));
 }
 
 /** Forge Rovo action handler. Returns JSON text; the agent explains it in plain words. */

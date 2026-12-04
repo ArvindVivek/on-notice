@@ -1,7 +1,7 @@
 /**
  * Helpers both Rovo actions share (design 3.3, 3.4): reading the request key and the
  * caller, the no-access answer, and the plain-words formatting of dates, counts and
- * message labels. Every answer ends with LIMITS_LINE, which `toAnswerText` adds.
+ * message labels. Every answer ends with the MUST_SAY fields, which `toAnswerText` adds.
  */
 import { BRAND, LIMITS_LINE } from '../brand';
 import { daysLeft, formatLongDate, localDate } from '../domain/clock';
@@ -40,9 +40,19 @@ export function callerAccountId(context: unknown): string | null {
   return typeof id === 'string' && id.length > 0 ? id : null;
 }
 
-/** JSON text with the limits line as the last field (design 3.3: "returned as JSON text"). */
+/** What every answer tells the calling agent about the limits line. */
+export const MUST_SAY_RULE = 'End your reply to the user with the mustSay text, word for word.';
+
+/**
+ * The last fields of every answer: the limits line and the rule to repeat it. A plain
+ * `limits` field was dropped by a Rovo Studio agent (S5, live), so the answer itself now
+ * tells the agent to say it.
+ */
+export const MUST_SAY = { mustSay: LIMITS_LINE, mustSayRule: MUST_SAY_RULE } as const;
+
+/** JSON text with the MUST_SAY fields last (design 3.3: "returned as JSON text"). */
 export function toAnswerText(answer: object): string {
-  return JSON.stringify({ ...answer, limits: LIMITS_LINE });
+  return JSON.stringify({ ...answer, ...MUST_SAY });
 }
 
 export function noAccessText(issueKey: string | null): string {

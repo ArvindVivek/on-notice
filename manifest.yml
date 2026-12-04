@@ -94,10 +94,10 @@ modules:
       function: screenRequest
       actionVerb: GET
       description: >
-        Checks one Jira Service Management request for a possible side effect
-        before anyone closes it. Returns whether it was flagged, the exact
-        quotes, which of the four report details were found, and whether it is
-        safe to close.
+        Checks one service request for a possible side effect before it is
+        closed. Returns whether it was flagged, the quotes, the four report
+        details, and whether it is safe to close. End your reply with the
+        mustSay text, word for word.
       inputs:
         issueKey:
           title: Request key
@@ -109,7 +109,7 @@ modules:
       function: getCaseEvidence
       actionVerb: GET
       description: Returns the quotes, day zero, due date and rules applied for a
-        flagged request.
+        flagged request. End your reply with the mustSay text, word for word.
       inputs:
         issueKey:
           title: Request key

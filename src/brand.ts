@@ -39,6 +39,3 @@ export const DAY_ZERO_LINE = 'Day zero is the day your company received the repo
 
 /** The name with its line, for any place the name would otherwise stand alone. */
 export const BRAND_LINE = `${BRAND.name}: ${BRAND.tagline}`;
-
-/** The short form the Rovo actions return in their `limits` field (design 3.3). */
-export const LIMITS_LINE_SHORT = 'Triage aid, not a validated system of record. A person confirms every case.';

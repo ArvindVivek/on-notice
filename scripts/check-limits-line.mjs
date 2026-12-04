@@ -29,12 +29,17 @@ function walk(dir, out = []) {
 }
 
 // A screen passes if it holds the literal sentence, or imports LIMITS_LINE from a
-// .../brand module and uses it at least once in an expression or JSX.
+// .../brand module and uses it at least once in an expression or JSX. A Rovo action may
+// instead use MUST_SAY or toAnswerText from ./shared, which carry LIMITS_LINE as mustSay.
 const LIMITS_IMPORT = /import\s*\{[^}]*\bLIMITS_LINE\b[^}]*\}\s*from\s*['"][^'"]*\/brand['"]/;
+const usedAfterImport = (source, name) => (source.match(new RegExp(`\\b${name}\\b`, 'g')) ?? []).length >= 2;
+function importsFromShared(source, name) {
+  return new RegExp(`import\\s*\\{[^}]*\\b${name}\\b[^}]*\\}\\s*from\\s*['"]\\./shared['"]`).test(source);
+}
 function passes(source) {
   if (source.includes(expected)) return true;
-  if (!LIMITS_IMPORT.test(source)) return false;
-  return (source.match(/\bLIMITS_LINE\b/g) ?? []).length >= 2;
+  if (LIMITS_IMPORT.test(source) && usedAfterImport(source, 'LIMITS_LINE')) return true;
+  return ['MUST_SAY', 'toAnswerText'].some((name) => importsFromShared(source, name) && usedAfterImport(source, name));
 }
 
 function checkScreens() {

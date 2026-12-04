@@ -703,9 +703,12 @@ In the judge guide, the seeder's hero request is always given the same summary, 
   "dayZero": "Thu, Dec 3, 2026",
   "dueIfSerious": "Thu, Dec 24, 2026 (5 business days left)",
   "reviewLink": "https://<site>/browse/SUP-140",
-  "limits": "Triage aid, not a validated system of record. A person confirms every case."
+  "mustSay": "Triage aid, not a validated system of record. Sample data is made up. A person confirms every case. On Notice never files a report.",
+  "mustSayRule": "End your reply to the user with the mustSay text, word for word."
 }
 ```
+
+Every answer from both actions, errors included, ends with `mustSay` and `mustSayRule`, and each action's description repeats the rule. A plain `limits` field was not enough: a Rovo Studio agent built on the actions dropped it (S5, live, Dec 4, 2026).
 
 `flagged: false` returns `safeToClose: true` and `verdict: "No possible side effect found"`, with the time it was checked. The action never closes or changes a request. GET actions are the only kind that Automation-triggered agents may call (VERIFIED in the review pass), so both actions are GET.
 

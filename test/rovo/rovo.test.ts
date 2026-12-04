@@ -19,7 +19,7 @@ import {
   VERDICT_DO_NOT_CLOSE,
   screenRequest,
 } from '../../src/rovo/screenRequest';
-import { NO_ACCESS_MESSAGE, daysLeftText, readIssueKey } from '../../src/rovo/shared';
+import { MUST_SAY_RULE, NO_ACCESS_MESSAGE, daysLeftText, readIssueKey } from '../../src/rovo/shared';
 import { setJiraClient } from '../../src/platform/jira';
 import { listAudit } from '../../src/store/audit';
 import { getCase, upsertCase } from '../../src/store/cases';
@@ -45,7 +45,8 @@ const SCREEN_KEYS = [
   'dayZero',
   'dueIfSerious',
   'reviewLink',
-  'limits',
+  'mustSay',
+  'mustSayRule',
 ];
 
 let f: Fakes;
@@ -113,7 +114,7 @@ describe('screen-request: permission first', () => {
     addRequest();
     f.jira.denyView('user-1', 'CF-1');
     const a = await screenJson({ issueKey: 'CF-1' });
-    expect(a).toEqual({ issueKey: 'CF-1', message: NO_ACCESS_MESSAGE, limits: LIMITS_LINE });
+    expect(a).toEqual({ issueKey: 'CF-1', message: NO_ACCESS_MESSAGE, mustSay: LIMITS_LINE, mustSayRule: MUST_SAY_RULE });
     expect(f.jira.calls).toHaveLength(1);
     expect(f.jira.calls[0]!.as).toBe('user');
     expect(f.jira.calls[0]!.path).toContain('/rest/api/3/mypermissions');
@@ -179,7 +180,7 @@ describe('screen-request: fresh flag', () => {
       dayZero: null,
       dueIfSerious: null,
       reviewLink: '/browse/CF-1',
-      limits: LIMITS_LINE,
+      mustSay: LIMITS_LINE, mustSayRule: MUST_SAY_RULE,
     });
     expect(Object.keys(a.details as object)).toEqual(['patient', 'reporter', 'reaction', 'product']);
 
@@ -261,7 +262,7 @@ describe('screen-request: fresh clear', () => {
       details: { patient: null, reporter: null, reaction: null, product: null },
       dayZero: null,
       dueIfSerious: null,
-      limits: LIMITS_LINE,
+      mustSay: LIMITS_LINE, mustSayRule: MUST_SAY_RULE,
     });
     expect(await getCase('CF-2')).toBeNull();
     expect(f.jira.issues[0]!.properties[CHECKED_AT_PROPERTY]).toBeDefined();
@@ -280,7 +281,7 @@ describe('screen-request: fails safe', () => {
       safeToClose: false,
       verdict: VERDICT_DO_NOT_CLOSE,
       reason: 'On Notice could not finish checking in time. Treat it as not safe to close.',
-      limits: LIMITS_LINE,
+      mustSay: LIMITS_LINE, mustSayRule: MUST_SAY_RULE,
     });
     expect(a.reason).toBe(NOT_FINISHED_REASON);
     expect(await getCase('CF-1')).toBeNull();
@@ -303,7 +304,7 @@ describe('screen-request: fails safe', () => {
       throw new Error('boom');
     });
     const a = await screenJson({ issueKey: 'CF-1' });
-    expect(a).toMatchObject({ issueKey: 'CF-1', flagged: true, safeToClose: false, reason: NOT_FINISHED_REASON, limits: LIMITS_LINE });
+    expect(a).toMatchObject({ issueKey: 'CF-1', flagged: true, safeToClose: false, reason: NOT_FINISHED_REASON, mustSay: LIMITS_LINE, mustSayRule: MUST_SAY_RULE });
     expect(log).toHaveBeenCalledTimes(1);
     expect(String(log.mock.calls[0]![0])).toContain('screen-request failed');
   });
@@ -327,7 +328,7 @@ describe('both handlers run inside runInRovoAction (C7)', () => {
     const s = await screenJson({ issueKey: 'CF-1' });
     expect(s).toMatchObject({ flagged: true, safeToClose: false, reason: NOT_FINISHED_REASON });
     const e = await evidenceJson({ issueKey: 'CF-1' });
-    expect(e).toEqual({ issueKey: 'CF-1', message: COULD_NOT_LOAD_MESSAGE, limits: LIMITS_LINE });
+    expect(e).toEqual({ issueKey: 'CF-1', message: COULD_NOT_LOAD_MESSAGE, mustSay: LIMITS_LINE, mustSayRule: MUST_SAY_RULE });
     expect(f.jira.calls).toHaveLength(0);
     expect(llmCalls()).toBe(0);
   });
@@ -339,14 +340,14 @@ describe('get-case-evidence', () => {
     const callsBefore = f.jira.calls.length;
     f.jira.denyView('user-1', 'CF-1');
     const a = await evidenceJson({ issueKey: 'CF-1', accountId: 'admin-1' });
-    expect(a).toEqual({ issueKey: 'CF-1', message: NO_ACCESS_MESSAGE, limits: LIMITS_LINE });
+    expect(a).toEqual({ issueKey: 'CF-1', message: NO_ACCESS_MESSAGE, mustSay: LIMITS_LINE, mustSayRule: MUST_SAY_RULE });
     expect(f.jira.calls.length - callsBefore).toBe(1);
   });
 
   it('says plainly when there is no case', async () => {
     addRequest();
     const a = await evidenceJson({ issueKey: 'CF-1' });
-    expect(a).toEqual({ issueKey: 'CF-1', message: NO_CASE_MESSAGE, limits: LIMITS_LINE });
+    expect(a).toEqual({ issueKey: 'CF-1', message: NO_CASE_MESSAGE, mustSay: LIMITS_LINE, mustSayRule: MUST_SAY_RULE });
     expect(a.message).toMatch(/^On Notice has no case for this request/);
     expect(llmCalls()).toBe(0);
   });
@@ -388,7 +389,8 @@ describe('get-case-evidence', () => {
     });
     expect(a.followUps).toEqual([{ sentOn: 'Tue, Dec 8, 2026', askedFor: ['patient'] }]);
     expect(a.reviewLink).toBe('/browse/CF-1');
-    expect(a.limits).toBe(LIMITS_LINE);
+    expect(a.mustSay).toBe(LIMITS_LINE);
+    expect(a.mustSayRule).toBe(MUST_SAY_RULE);
     expect(commentId).toBeTruthy();
     // Copy rules: no "adverse event" and the full limits line.
     expect(JSON.stringify(a)).not.toMatch(/adverse\s+event/i);
@@ -402,7 +404,7 @@ describe('get-case-evidence', () => {
     // The permission check still passes, but the thread can no longer be read as the app.
     setJiraClient(async (req) => (req.as === 'app' ? { status: 500, json: null } : f.jira.client(req)));
     const a = await evidenceJson({ issueKey: 'CF-1' });
-    expect(a).toEqual({ issueKey: 'CF-1', message: COULD_NOT_LOAD_MESSAGE, limits: LIMITS_LINE });
+    expect(a).toEqual({ issueKey: 'CF-1', message: COULD_NOT_LOAD_MESSAGE, mustSay: LIMITS_LINE, mustSayRule: MUST_SAY_RULE });
     expect(log).toHaveBeenCalledTimes(1);
     expect(String(log.mock.calls[0]![0])).toContain('get-case-evidence failed');
     expect(JSON.stringify(log.mock.calls)).not.toContain('hives');

@@ -11,7 +11,7 @@
  *    never runs here.
  * 5. Any AI failure or unexpected error answers "not safe to close" (fail safe).
  */
-import { BRAND, LIMITS_LINE } from '../brand';
+import { BRAND } from '../brand';
 import { evaluate } from '../domain/rules';
 import { DETAIL_KEYS, type CaseRecord, type DetailKey, type LlmFailReason, type Segment } from '../domain/types';
 import type { Settings } from '../domain/api';
@@ -29,6 +29,7 @@ import { getSettings } from '../store/settings';
 import { rowId } from '../store/sqlValues';
 import {
   DETAIL_STATE_TEXT,
+  MUST_SAY,
   callerAccountId,
   dayText,
   dueText,
@@ -67,7 +68,9 @@ export interface ScreenAnswer {
   dayZero: string | null;
   dueIfSerious: string | null;
   reviewLink: string;
-  limits: string;
+  /** The limits line, and the rule telling the calling agent to repeat it word for word. */
+  mustSay: string;
+  mustSayRule: string;
 }
 
 const NO_DETAILS = (): Record<DetailKey, string | null> =>
@@ -86,7 +89,7 @@ function failSafeAnswer(issueKey: string, reason: string): ScreenAnswer {
     dayZero: null,
     dueIfSerious: null,
     reviewLink: reviewLink(issueKey),
-    limits: LIMITS_LINE,
+    ...MUST_SAY,
   };
 }
 
@@ -123,7 +126,7 @@ function caseAnswer(c: CaseRecord, segments: readonly Segment[], settings: Setti
     dayZero: c.dayZeroAt ? dayText(c.dayZeroAt, settings.timeZone) : null,
     dueIfSerious: c.dueIfSerious ? dueText(c.dueIfSerious, c.mode, settings.timeZone) : null,
     reviewLink: reviewLink(c.issueKey),
-    limits: LIMITS_LINE,
+    ...MUST_SAY,
   };
 }
 

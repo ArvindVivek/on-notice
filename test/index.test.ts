@@ -78,4 +78,16 @@ describe('src/index.ts', () => {
     expect(actionKeys.length).toBeGreaterThan(0);
     expect(tools.sort()).toEqual(actionKeys.sort());
   });
+
+  // Every answer carries mustSay (the limits line); each action's description tells the agent to say it.
+  it('tells the calling agent in every action description to repeat mustSay word for word', () => {
+    const actions = manifest.split(/^ {2}action:.*$/m)[1]!.split(/^ {2}\S/m)[0]!.split(/^\s+- key:/m).slice(1);
+    expect(actions.length).toBe(2);
+    for (const a of actions) {
+      const description = a.match(/description:\s*>?\s*([\s\S]*?)\n\s+inputs:/)![1]!.replace(/\s+/g, ' ').trim();
+      expect(description).toContain('End your reply with the mustSay text, word for word.');
+      // forge lint rejects an action description over 255 characters.
+      expect(description.length).toBeLessThanOrEqual(255);
+    }
+  });
 });

@@ -68,6 +68,7 @@ export function isForgeDuplicateKey(e: unknown): boolean {
  * the job up by its stored key (`findId` gets the raw key; src/runtime.ts applies the kit's hashing
  * rule). Remove when a kit release reads `context.debug`.
  */
+// TODO(kit 0.1.2): delete this shim and isForgeDuplicateKey once kit enqueue handles context.debug.
 export function dupSafeEnqueue(
   inner: KitApi['enqueue'],
   findId: (idemKey: string) => Promise<string | null>,

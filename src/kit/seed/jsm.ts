@@ -1,15 +1,11 @@
 // Jira Service Management REST calls for the seeder (contract C13, design section 7). Pure HTTP.
 // Deleting a request and reading or deleting a comment go through the platform issue API in
-// jira.ts, because the JSM API has no delete.
+// jira.ts, because the JSM API has no delete. An optional kit module (v0.2.9, "seed/jsm"); it
+// needs "seed/jira" for that reason.
 import { route } from '@forge/api';
+import { KitHttpError } from '../internal/errors';
 import type { RequestFields } from '../types';
-import { jiraAs, type Caller } from './jira';
-
-const JSON_HEADERS = { Accept: 'application/json', 'Content-Type': 'application/json' };
-
-function failed(what: string, status: number): Error {
-  return new Error(`seed: ${what} failed (status ${status})`);
-}
+import { failed, jiraAs, JSON_HEADERS, type Caller } from './http';
 
 // Why 50: the page size the servicedesk list accepts without a cap surprise; one page covers any
 // demo site, and the loop below follows isLastPage for the rest.
@@ -48,7 +44,7 @@ export async function createRequest(serviceDeskId: string, fields: RequestFields
     // request type needs a description, though its field list marks only summary as required).
     const reply = (await r.json().catch(() => null)) as { errorMessage?: unknown } | null;
     const why = typeof reply?.errorMessage === 'string' ? `: ${reply.errorMessage.slice(0, ERROR_TEXT_MAX)}` : '';
-    throw new Error(`seed: create request failed (status ${r.status})${why}`);
+    throw new KitHttpError(`seed: create request failed (status ${r.status})${why}`, r.status);
   }
   const body = (await r.json().catch(() => null)) as { issueId?: unknown } | null;
   if (!body || (typeof body.issueId !== 'string' && typeof body.issueId !== 'number')) throw new Error('seed: create request reply had no issueId');

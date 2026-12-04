@@ -2,8 +2,8 @@
 /// <reference types="@testing-library/jest-dom/vitest" />
 // The kit's JobProgress, as the Sweep, Settings (sample data) and Check quality pages use it.
 // The words come from the job's own `ctx.progress` messages; the kit adds only "Step N of M"
-// and its lost-touch line. Since v0.1.0 it says nothing before the first answer (it used to say
-// "Getting started") and hands onDone the whole final status, not just 'done' or 'failed'.
+// (since v0.2.7 the running step, finished plus one, and "Done" once finished) and its
+// lost-touch line. It says nothing before the first answer and hands onDone the whole final status.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { JobProgress } from '@kit/ui';
@@ -20,18 +20,20 @@ describe('JobProgress on the home pages', () => {
   });
 
   it("shows the job's own message and the step it is on", async () => {
+    // One step finished, so step 2 is running.
     fakeBridge.setInvoke(async () => ({ status: 'running', step: 1, total: 3, message: 'Checking 40 requests' }));
     render(<JobProgress jobId="job-2" onDone={() => undefined} />);
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Checking 40 requests'));
-    expect(screen.getByTestId('kit-job-progress')).toHaveTextContent('Step 1 of 3');
+    expect(screen.getByTestId('kit-job-progress')).toHaveTextContent('Step 2 of 3');
   });
 
   it('reports the end once, with the outcome', async () => {
     const onDone = vi.fn();
-    fakeBridge.setInvoke(async () => ({ status: 'done', step: 3, total: 3, message: 'Done' }));
+    fakeBridge.setInvoke(async () => ({ status: 'done', step: 3, total: 3, message: 'All checked' }));
     render(<JobProgress jobId="job-3" onDone={onDone} />);
-    await waitFor(() => expect(onDone).toHaveBeenCalledWith({ status: 'done', step: 3, total: 3, message: 'Done' }));
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith({ status: 'done', step: 3, total: 3, message: 'All checked' }));
     expect(onDone).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId('kit-job-progress')).toHaveTextContent('Step 3 of 3');
+    expect(screen.getByTestId('kit-job-progress')).toHaveTextContent('Done');
+    expect(screen.getByTestId('kit-job-progress')).not.toHaveTextContent('Step');
   });
 });

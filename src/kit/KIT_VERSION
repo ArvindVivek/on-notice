@@ -1,7 +1,7 @@
 {
-  "tag": "v0.3.0",
-  "commit": "decf3496fba7b54691bfa09d612a3cd86c437fcc",
-  "date": "2026-12-04T08:07:26-08:00",
+  "tag": "v0.3.1",
+  "commit": "c42b165462cc3068a1cfafc035ef7cf2e6f2512a",
+  "date": "2026-12-04T08:15:52-08:00",
   "exclude": [
     "seed/confluence",
     "seed/jira-project"
@@ -16,7 +16,7 @@
     "src/kit/envelope.ts": "11326e9d46a61396a79d60638abff1c4684ee567f779879a1916f378d159aeb5",
     "src/kit/evals/index.ts": "a7c3e3ec694323a634cf3d919dccc9439942c685570a4bc3adf11dba2a8a0379",
     "src/kit/evals/store.ts": "3b04bcb1920604458dffbfcc2711295fb1682eca2bdfc9b6a508ab674f323618",
-    "src/kit/index.ts": "7eafd3744cdfecc1d325aab69423932c6d792b55665398070c8a10acb4b05aee",
+    "src/kit/index.ts": "ee9f49c8e5ba57029b62ffbafcfc66d91cbcb4016983535459a6a7104ee4c107",
     "src/kit/internal/clock.ts": "f7967c149213215bda5709bdee29efed375ca9462820a4696e3a6aadf1b6ce63",
     "src/kit/internal/context.ts": "6a0f6d644b69bde33634b3f794fe2e00e05a3e36cc5f1d97441f7fb2a002672e",
     "src/kit/internal/errors.ts": "682807da9f1d56b7bfe2756063b35e64ed501e606dcd8fa4bd021627188cba11",
@@ -26,8 +26,8 @@
     "src/kit/internal/runtime.ts": "dcf200f3d3d34a297ef891919a41bfae739af2927b39c3ebf918822e239707ec",
     "src/kit/internal/sql.ts": "8f0d0dc1a4aee623120c1043f198116fdaf50d4eb103e7711cc877e4e152b40f",
     "src/kit/jobs/handlers.ts": "c526f57c817932379c2a74c209e0d4adbb9085ba65fb2e582842c6de9f305058",
-    "src/kit/jobs/index.ts": "e00efc37b81b6f61eb08d1f0eac8bd32a7505b6e12d4abaa01b913f42ec8973f",
-    "src/kit/jobs/store.ts": "60fbb8dcdfd544e5f350340f6dbc9720429fc0fa0c6e107a350168bd89277038",
+    "src/kit/jobs/index.ts": "10ae82f4fc2ef5c577de1029cfa70f1df62b0fbe72a34887e1435f745f78b499",
+    "src/kit/jobs/store.ts": "8a304b5f60b6a3a608accba52cdca5fe5e0e25ebd8cdc6c3b01ecd8fe21c47a2",
     "src/kit/llm/cache.ts": "aa76fb0f595eb73ce827ee3c9e894210b14b35e71f16a0445146520104404359",
     "src/kit/llm/claude-errors.ts": "25cf91bcd4fa114078a5a4c198208dc0c2eee8dbbe5d1aa5d571fc7fa027e7e8",
     "src/kit/llm/claude.ts": "26e75fa8dbfdc2ee61e54fa410b8ce7324dbfbe4d3372406ecb7f4962e6883ab",

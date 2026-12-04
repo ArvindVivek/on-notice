@@ -39,7 +39,7 @@ export { getLlm } from './llm';
 export { readLimits, limits, checkAndReserve, record, KitCapError } from './caps';
 
 // ---- jobs ----
-export { defineJob, enqueue, getJob, reap } from './jobs';
+export { defineJob, enqueue, findActiveJob, getJob, reap } from './jobs';
 export type { EnqueueOptions, JobInfo } from './jobs';
 
 // ---- sql ----

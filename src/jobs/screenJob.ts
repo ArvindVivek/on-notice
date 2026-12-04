@@ -17,7 +17,9 @@
  *   property and no case. The request goes into dz_recheck (src/store/recheck.ts): the
  *   panel shows its limit state, and the hourly recheck screens it again once the AI is
  *   back, oldest first. The next comment or a sweep also tries again. Every other outcome
- *   takes the request out of dz_recheck. A `timeout` throws instead, so the kit retries the step.
+ *   takes the request out of dz_recheck. A `timeout` throws instead, so the kit retries the step;
+ *   so does `cap_reached` before the last try (src/jobs/retry.ts: the kit also says it when
+ *   its spend lock is busy).
  * `refused` and `invalid_output` never reach here as failures: `screen()` turns them into
  * "flagged, a person should look" (fail toward flagging).
  */
@@ -35,6 +37,7 @@ import { rowId } from '../store/sqlValues';
 import { getCase, upsertCase } from '../store/cases';
 import { getSettings } from '../store/settings';
 import { enqueueExtract, segmentsHash } from './extractJob';
+import { shouldRetryStep } from './retry';
 
 export const SCREEN_JOB = 'dz.screen';
 
@@ -103,7 +106,7 @@ export function registerScreenJob(): void {
         const settings = await getSettings();
         const res = await screen(loaded.segments, settings.products);
         if (!res.ok) {
-          if (res.reason === 'timeout') throw new Error('screen timed out; the kit retries this step');
+          if (shouldRetryStep(res.reason, ctx.attempt)) throw new Error(`screen ${res.reason}; the kit retries this step`);
           return { ...base, outcome: 'not-checked', failReason: res.reason };
         }
         if (!res.flagged) return { ...base, outcome: 'clear' };

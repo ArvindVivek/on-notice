@@ -24,6 +24,7 @@ import { appendAudit } from '../store/audit';
 import { rowId } from '../store/sqlValues';
 import { getCase, upsertCase } from '../store/cases';
 import { getSettings } from '../store/settings';
+import { shouldRetryStep } from './retry';
 
 export const EXTRACT_JOB = 'dz.extract';
 
@@ -85,7 +86,7 @@ export function registerExtractJob(): void {
         const settings = await getSettings();
         const res = await extract(loaded.segments, settings.products);
         if (!res.ok) {
-          if (res.reason === 'timeout') throw new Error('extract timed out; the kit retries this step');
+          if (shouldRetryStep(res.reason, ctx.attempt)) throw new Error(`extract ${res.reason}; the kit retries this step`);
           return { outcome: 'not-extracted', segmentsHash: hash, failReason: res.reason };
         }
         return { outcome: 'extracted', segmentsHash: hash, data: res.data, model: res.model, tokens: res.tokens };

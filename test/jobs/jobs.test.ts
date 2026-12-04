@@ -222,6 +222,21 @@ describe('dz.screen and dz.extract', () => {
     expect((await getCase('CF-1'))!.status).toBe('possible');
   });
 
+  it('retries a cap_reached screen and extract (the kit says it when its spend lock is busy)', async () => {
+    // Live, 40 parallel Sweep screens lost the kit's lock race at 1% of the day's tokens.
+    let screens = 0;
+    let extracts = 0;
+    f.kit.llm.on('dz.screen', () => (++screens === 1 ? llmFail('cap_reached') : flaggedScreen()));
+    f.kit.llm.on('dz.extract', () => (++extracts === 1 ? llmFail('cap_reached') : llmOk(extractWithoutPatient())));
+    addRequest();
+    await onIssueCreated(createdEvent(f.jira.issues[0]!));
+    await f.kit.drain();
+
+    expect([screens, extracts]).toEqual([2, 2]);
+    expect((await getCase('CF-1'))!.status).toBe('needs-details');
+    expect(await getRecheckMark('CF-1')).toBeNull();
+  });
+
   it.each(['cap_reached', 'ai_off'] as const)('%s leaves the request not checked: no property, no case', async (reason) => {
     f.kit.llm.on('dz.screen', () => llmFail(reason));
     const issue = addRequest();

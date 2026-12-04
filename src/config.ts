@@ -74,6 +74,15 @@ export const SCREEN_MAX_REASON_CHARS = 200;
  */
 export const EVAL_RUNS_PER_DAY = 1;
 
+/**
+ * Tries the kit gives one job step (its JOB_MAX_ATTEMPTS, kit v0.1.1, retries 30 s then 120 s
+ * later). The kit does not export it. A screen or extract that gets `cap_reached` before the last
+ * try throws so the kit tries again: the kit also answers `cap_reached` when its spend lock stays
+ * busy for 1.5 s, and a Sweep's 40 parallel screens made a third of them lose that race live
+ * (cg26-build, 2026-12-03) at 1% of the day's tokens. Only the last try records "not checked".
+ */
+export const KIT_JOB_ATTEMPTS = 3;
+
 /** The kit seed tag on every sample object and dz_case row, so Remove sample data deletes only what it made (design 2.6). */
 export const SAMPLE_SEED_TAG = 'dz-sample';
 

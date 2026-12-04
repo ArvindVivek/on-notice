@@ -125,6 +125,14 @@ describe('seed/requests.json', () => {
 });
 
 describe('dz.seed job', () => {
+  it('labels requests with an issue edit, never through the request form', async () => {
+    // Live JSM refused `labels` in requestFieldValues on every built-in request type (400).
+    await runSeed({ demoTimeline: false });
+    const edits = f.jira.calls.filter((c) => c.method === 'PUT' && /^\/rest\/api\/3\/issue\/[^/]+$/.test(c.path));
+    expect(edits).toHaveLength(40);
+    expect(edits[0]!.body).toEqual({ update: { labels: [{ add: 'dz-sample' }] } });
+  });
+
   it('creates 40 tagged requests and their comments', async () => {
     await runSeed({ demoTimeline: true });
     expect(f.kit.jobs.map((j) => [j.type, j.status])).toEqual([[SEED_JOB, 'done']]);
@@ -189,7 +197,7 @@ describe('dz.seed job', () => {
     await runSeed({ demoTimeline: false });
     expect(f.jira.issues).toHaveLength(40);
     expect(f.jira.issues.every((i) => !('dayzero.demoTimeline' in i.properties))).toBe(true);
-    expect(f.jira.calls.some((c) => c.method === 'PUT')).toBe(false);
+    expect(f.jira.calls.some((c) => c.method === 'PUT' && c.path.includes('/properties/'))).toBe(false);
   });
 
   it('H1 reads back as two customer messages, 14 and 13 business days ago', async () => {

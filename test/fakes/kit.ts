@@ -209,13 +209,14 @@ export function createFakeKit(opts: { sql?: FakeSql; jira?: FakeJira; now?: () =
       const projectKey = [...serviceDesks.entries()].find(([, id]) => id === serviceDeskId)?.[0];
       if (!projectKey) throw new Error(`fake kit: unknown service desk ${serviceDeskId}`);
       const n = jira.issues.filter((i) => i.fields.project.key === projectKey).length + 1;
-      const labels = (fields.extra?.labels as string[] | undefined) ?? [];
+      // Real JSM answers 400 to a field the request type form lacks; the built-in forms have no
+      // labels field ("The field 'labels' is not valid for this request type", cg26-build 2026-12-03).
+      if (fields.extra && 'labels' in fields.extra) throw new Error('fake kit: create request failed (400): labels is not on the request form');
       const issue = jira.addIssue({
         key: `${projectKey}-${n}`,
         summary: fields.summary,
         ...(fields.description === undefined ? {} : { description: fields.description }),
         created: now(),
-        labels,
       });
       await recordSeed('request', externalKey, issue.key, null);
       return issue.key;

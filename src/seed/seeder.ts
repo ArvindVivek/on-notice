@@ -9,7 +9,7 @@ import { SAMPLE_LABEL, SAMPLE_SEED_TAG } from '../config';
 import { addBusinessDays } from '../domain/clock';
 import type { SeedFile, SeedRequest } from '../domain/types';
 import { setDemoTimeline } from '../jira/properties';
-import { jira, JiraError } from '../platform/jira';
+import { jira, JiraError, jiraOk } from '../platform/jira';
 import { ensureComment, ensureRequest, getServiceDeskId, kitUserError, removeAll, withSeedTag } from '../platform/kit';
 import { now } from '../platform/time';
 
@@ -100,7 +100,15 @@ export async function seedRequests(
         requestTypeId: typeIds.get(request.requestType)!,
         summary: request.summary,
         description,
-        extra: { labels: [SAMPLE_LABEL] },
+      });
+      // The label goes on with an issue edit, not in the request form: JSM refuses a field the
+      // request type form lacks (live 400 "The field 'labels' is not valid for this request type").
+      // Adding a label that is already there changes nothing, so a re-run stays idempotent.
+      await jiraOk({
+        as: 'app',
+        method: 'PUT',
+        path: `/rest/api/3/issue/${encodeURIComponent(issueKeys[request.externalKey]!)}`,
+        body: { update: { labels: [{ add: SAMPLE_LABEL }] } },
       });
       if (transcript) continue;
       for (const seg of rest) {

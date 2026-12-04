@@ -3,6 +3,7 @@
  * returns 404 and is recorded, so a test can assert no unexpected calls):
  *
  * - GET  /rest/api/3/issue/{keyOrId}[?fields=...]          -> { id, key, fields }
+ * - PUT  /rest/api/3/issue/{keyOrId}  { update: { labels: [{ add } | { remove }] } } -> 204 (labels only)
  * - GET  /rest/api/3/issue/{keyOrId}/comment?startAt=&maxResults=  -> { startAt, maxResults, total, comments }
  * - GET  /rest/api/3/issue/{keyOrId}/properties/{prop}     -> { key, value } | 404
  * - PUT  /rest/api/3/issue/{keyOrId}/properties/{prop}     (body = value) -> 200
@@ -190,6 +191,14 @@ export function createFakeJira(opts: { now?: () => string } = {}): FakeJira {
         if (req.as === 'user' && denied.has(`${fake.actingAccountId}|${issue.key}`)) return json(404);
         if (parts.length === 5 && req.method === 'GET') {
           return json(200, { id: issue.id, key: issue.key, fields: structuredClone(issue.fields) });
+        }
+        if (parts.length === 5 && req.method === 'PUT') {
+          const ops = (req.body as { update?: { labels?: { add?: string; remove?: string }[] } }).update?.labels ?? [];
+          for (const op of ops) {
+            if (op.add && !issue.fields.labels.includes(op.add)) issue.fields.labels.push(op.add);
+            if (op.remove) issue.fields.labels = issue.fields.labels.filter((l) => l !== op.remove);
+          }
+          return json(204);
         }
         if (parts[5] === 'comment' && req.method === 'GET') {
           const startAt = Number(q.get('startAt') ?? 0);

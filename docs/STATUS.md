@@ -1,8 +1,66 @@
 # On Notice: build status
 
-Updated Sun, Nov 29, 2026. This is the offline core: every work package that needs neither the
-shared kit runtime nor a live Atlassian site. The repo is pushed to a private GitHub remote
-(`origin`, branch `main`); nothing is deployed.
+Updated Fri, Dec 4, 2026. Deployed to the development environment and installed on cg26-build
+(Jira and JSM, project SUP, service desk 1). App id
+`ari:cloud:ecosystem::app/70377f22-3224-4c39-8036-825906520bd2`. The repo is pushed to a private
+GitHub remote (`origin`, branch `main`).
+
+## Live bring-up (Thu Dec 3 to Fri Dec 4, 2026)
+
+Spike results are in build-plan section 3 ("Spike results"). In short: S2, S3, S4 (entity
+properties) and S6 pass; S1 passes for API-made requests (portal customer pending a second user);
+the agent deploys, but cg26-build has no Rovo chat, so S0's chat half and S5 wait on a
+Rovo-enabled site. Spike Q3 (MCP) is a shared spike for the other entries, not in this plan.
+
+Flows verified in the live app (headless Chrome on the signed-in profile, `scripts/live/browse.mjs`):
+
+- SUP-41: decide "not serious", Confirm case: "Confirmed by a person", "No US deadline for
+  non-serious reports. Keep the record for 6 years."
+- SUP-42: Draft reply, Send reply ("Reply sent and logged", follow-up logged), then Mark confirmed
+  missing on the patient and the reaction, a decision and Confirm case.
+- SUP-44 (the customer blames food, Pollenward): stays flagged as `needs-details` (trap T2 holds
+  live); Not a case with "Test or spam message" sets `not-a-case`.
+- SUP-43 (fish oil, not on the product list): screened clear, which is right.
+- A comment on SUP-41 re-extracted 11 s later; the panel showed "Message 1 of 2".
+- Cases tab: due soonest SUP-2, 6 open.
+
+Bugs found live and fixed, each with a test:
+
+- The recheck never ran: Forge SQL refuses `LIMIT ?` (ER_WRONG_ARGUMENTS 1210).
+  `src/store/recheck.ts` writes the number; the SQL fake now rejects `LIMIT ?`.
+- `cap_reached` from the kit's spend lock (not the daily limit): a Sweep's 40 screens hit it at 16%
+  of the day. Screens and extracts retry it until the kit's last try (`src/jobs/retry.ts`).
+- Every Sweep after the first in a UTC hour failed: Forge SQL's duplicate-key error keeps the
+  MySQL detail in `e.context.debug`, which kit v0.1.1's `isDuplicateKeyError` does not read, so
+  kit `enqueue` threw instead of returning the existing job. App-side shim `dupSafeEnqueue`
+  (`src/platform/kit.ts`, bound in `src/runtime.ts`); the kit fix was reported to Main.
+- Failed extracts were never redone: kit job keys never expire and the extract key is the thread's
+  hash, so a re-screen got the old failed job back. SUP-1, SUP-4 and SUP-5 (seeds H1, H4, H5) sat
+  at `possible` with no details. An extract that finds the AI unavailable now marks the request for
+  the hourly recheck, a re-screen that gets an old finished extract marks it too, and the recheck
+  starts the extract under a key with the mark's time.
+
+Quality finding, not fixed (needs tuning tickets first): first-person requests ("I took...",
+"I get a pounding headache") leave the patient "Not found yet" (SUP-42, SUP-44), and SUP-42's
+extract also missed the reaction.
+
+Evals against the real API (current prompts):
+
+| Run | Found | False alarms | Start date | Quotes in text | Cost |
+| --- | --- | --- | --- | --- | --- |
+| Tuning (44), On Notice | 13/13 | 0 | 13/13 | 60/60 | $0.015 |
+| Tuning, plain prompt | 12/13 | 0 | | | |
+| Tuning, smart tier extract | 13/13 | | | 61/61 | under $0.15 (estimate; cost line lost) |
+| Golden (100), On Notice, scores only | 35/36 | 2 | 32/36 | 170/170 | $0.037 a run, run twice |
+| Golden, plain prompt | 36/36 | 4 | | | |
+| Live check (`DZ_LIVE_CHECK=1`) | 8/8 | | | | about $0.02 |
+
+Golden misses traps T1 and T3. `eval/reference-result.json` was not rewritten; Check quality on the
+site still shows the older reference (35/36, start date 31, plain 34). Total spend about $0.11 plus
+the smart-tier runs.
+
+Note: Sweeps changed the sample data's state on cg26-build. Another app, "StillTrue", is also
+installed there.
 
 ## Gate
 

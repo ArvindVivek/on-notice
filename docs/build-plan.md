@@ -65,6 +65,18 @@ Spikes need a deployed development app on a dev site, so every spike except S6 i
 | S5 (**required**, first unlock day) | Can another Rovo agent, and an Automation "Use Rovo agent" step, call `screen-request`, and can the Automation condition read the answer? | Build a second test agent and one Automation rule on a dev site | The second agent calls the action, **and** the Automation rule reopens a request when `{{agentResponse}}` contains "Do not close" | The bonus claim leads with the reusable action, so this is not optional. If only the second agent works, the judge guide and video show agent-to-action only. If neither works, retry with the action named directly in the Automation step by Dec 4; if that fails too, claim the bonus on On Notice's own agent and say plainly that outside callers are untested |
 | S6 | Does structured output (`output_config.format`) work with the screen and extract schemas on `claude-haiku-5-5` and `claude-sonnet-5-5`? | A local script calls the API with the kit adapter on 5 tuning tickets | 10/10 calls return schema-valid JSON | Fall back to JSON-in-text, parsed and validated in code with one retry. **Never force `tool_choice`** (kit rule) |
 
+**Spike results (live on cg26-build, development environment, Thu Dec 3 to Fri Dec 4, 2026).**
+
+| Spike | Result |
+| --- | --- |
+| S0 | **Half pass.** The deploy with the `rovo:agent` module and both actions succeeded (no "Agent not allowed"). The chat half is **pending**: cg26-build has no Rovo chat (no Rovo in the app switcher or the JSM and Confluence top bars; only Jira's "Ask AI"). Needs a Rovo-enabled site (owner action) |
+| S1 | **Pass for API-made requests.** The created event screened SUP-41, SUP-42 and SUP-44 in about 1 to 3 minutes (longer than 60 s on a busy queue, never lost); the comment event re-extracted SUP-41 11 s after a comment. A portal customer and a customer comment need a second user: **pending** |
+| S2 | **Pass.** App comments carry `accountType: app` ("On Notice"); people's comments carry their own account; `jsdPublic` is true |
+| S3 | **As expected, no.** `PUT created` returns 400 "Field 'created' cannot be set". The `dayzero.demoTimeline` property stays |
+| S4 | **Entity property path passes.** JQL `dayzeroStatus` filters and `dayzeroDue` sorts. Custom-field queue columns were not tried (the plan already uses the entity property aliases) |
+| S5 | **Pending** with S0's chat half: needs a Rovo-enabled site |
+| S6 | **Pass.** Haiku: live check 8/8. Sonnet: tuning run with `LLM_TIER_EXTRACT=smart`, 13/13 found, 61/61 quotes in the text, no invalid output |
+
 **Kill gates.** Each is checked on its date. A failed gate changes the plan as written; nobody improvises.
 
 | Gate | Date | Check | If it fails |

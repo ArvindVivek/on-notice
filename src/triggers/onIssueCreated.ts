@@ -7,9 +7,11 @@
  * the event's own `issue.fields`, so the check costs one KVS read (settings) and no Jira
  * call. Only when the event lacks them is there one Jira GET for just `project,labels`.
  * It never calls loadSegments, which would read every comment and the seed table.
- * The label is the right marker: the seeder sets it on every sample request
- * (seeder.ts, `extra.labels`), and the seed tag in kit_seed_object is written only after
- * the request exists, so it can lag behind this event.
+ * The label is the marker: the seeder adds it with an issue edit right after creating each
+ * sample request (seeder.ts; JSM refuses labels on the request form), one call before the
+ * seed tag in kit_seed_object. Both follow the create, so the skip relies on the event
+ * arriving after the edit. Live on cg26-build (2026-12-03) the event came later every
+ * time: 0 of 40 sample requests were screened, while a hand-written one was within a minute.
  */
 import { SAMPLE_LABEL } from '../config';
 import { jiraOk } from '../platform/jira';

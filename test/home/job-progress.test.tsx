@@ -3,7 +3,8 @@
 // The kit's JobProgress, as the Sweep, Settings (sample data) and Check quality pages use it.
 // The words come from the job's own `ctx.progress` messages; the kit adds only "Step N of M"
 // (since v0.2.7 the running step, finished plus one, and "Done" once finished) and its
-// lost-touch line. It says nothing before the first answer and hands onDone the whole final status.
+// lost-touch line. Since v0.3.3 it says "Waiting to start…" before the first answer; it hands
+// onDone the whole final status.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { JobProgress } from '@kit/ui';
@@ -12,10 +13,10 @@ import { fakeBridge } from '../../src/kit/testing';
 afterEach(cleanup);
 
 describe('JobProgress on the home pages', () => {
-  it('says nothing yet before the first answer, and shows no step', () => {
+  it('says it is waiting before the first answer, and shows no step', () => {
     fakeBridge.setInvoke(() => new Promise(() => undefined));
     render(<JobProgress jobId="job-1" onDone={() => undefined} />);
-    expect(screen.getByRole('status')).toHaveTextContent(/^$/);
+    expect(screen.getByRole('status')).toHaveTextContent(/^Waiting to start…$/);
     expect(screen.getByTestId('kit-job-progress')).not.toHaveTextContent('Step');
   });
 

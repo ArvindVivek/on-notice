@@ -7,6 +7,7 @@
 import type * as Kit from '../kit';
 
 export type {
+  AccountRef,
   EnqueueOptions,
   EvalResult,
   JobInfo,
@@ -20,6 +21,7 @@ export type {
   LlmResult,
   LlmUsage,
   ModelTier,
+  PrivacyAdapter,
   RequestFields,
   IssueFields,
   Scorer,

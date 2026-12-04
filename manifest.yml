@@ -46,6 +46,10 @@ modules:
     - key: dz-recheck-hourly
       function: dz-recheck
       interval: hour
+    # kit block (C20): weekly personal data report; erases the ids of closed accounts. Never calls AI.
+    - key: kit-personal-data-trigger
+      function: kit-personal-data
+      interval: week
   jira:issuePanel:
     # Custom UI (static/panel), so no `render: native` (that key is for UI Kit).
     - key: dz-evidence
@@ -132,6 +136,8 @@ modules:
       handler: index.kitReaper
     - key: kit-install # kit block
       handler: index.kitInstall
+    - key: kit-personal-data # kit block
+      handler: index.personalData
     - key: dz-recheck
       handler: index.recheckTrigger
     - key: panelResolver
@@ -157,6 +163,8 @@ permissions:
     - read:servicedesk-request
     - write:servicedesk-request
     - storage:app
+    # Personal data reporting (kit C20). forge lint does not ask for it; Atlassian's API needs it.
+    - report:personal-data
   external:
     fetch:
       backend:

@@ -5,6 +5,7 @@
  */
 import { kit } from './runtime';
 import { registerJobs } from './jobs/register';
+import { privacyAdapter } from './privacy/adapter';
 import { createHomeResolver } from './resolvers/home';
 import { createPanelResolver } from './resolvers/panel';
 import { registerDzMigrations } from './store/migrations';
@@ -18,6 +19,8 @@ registerDzMigrations();
 export const kitJobConsumer = kit.jobConsumer;
 export const kitReaper = kit.reaperTrigger;
 export const kitInstall = kit.installTrigger;
+// Weekly personal data report (kit C20): the kit reports kit_job owners plus the ids the adapter finds.
+export const personalData = kit.makePersonalDataHandler(privacyAdapter);
 
 // WP8: issue created and comment created (manifest triggers with ignoreSelf).
 export { onIssueCreated } from './triggers/onIssueCreated';

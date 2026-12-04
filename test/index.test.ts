@@ -34,13 +34,14 @@ describe('src/index.ts', () => {
     delete process.env.LLM_DAILY_TOKENS_PER_INSTALL;
     const index = (await import('../src/index')) as Record<string, unknown>;
     const functions = manifestFunctions();
-    // onIssueCreated, onComment, the hourly recheck, the three kit block functions, two resolvers, two Rovo actions.
+    // onIssueCreated, onComment, the hourly recheck, the four kit block functions, two resolvers, two Rovo actions.
     expect(functions.map((f) => f.key).sort()).toEqual([
       'dz-recheck',
       'getCaseEvidence',
       'homeResolver',
       'kit-install',
       'kit-job',
+      'kit-personal-data',
       'kit-reap',
       'onComment',
       'onIssueCreated',

@@ -54,6 +54,12 @@ function saveTab(index: number): void {
 
 export function App() {
   const [selected, setSelected] = useState(readSavedTab);
+  // Atlaskit Tabs keeps a visited panel mounted, so a page would keep the rows it loaded first.
+  // Cases remounts each time it is opened, so a Sweep's new cases show at once (seen live on a
+  // fresh install, 2026-12-04), and the usage line on every tab change. The other pages keep
+  // their state: Sweep and Settings follow running jobs.
+  const [visit, setVisit] = useState(0);
+  const [casesVisit, setCasesVisit] = useState(0);
 
   // Every --ds-* token follows the person's light or dark setting in Jira.
   useEffect(() => {
@@ -62,6 +68,8 @@ export function App() {
 
   const select = useCallback((index: number) => {
     setSelected(index);
+    setVisit((v) => v + 1);
+    if (TABS[index]?.id === 'cases') setCasesVisit((v) => v + 1);
     saveTab(index);
   }, []);
 
@@ -92,7 +100,7 @@ export function App() {
             <TabPanel key={id}>
               <div data-page={id} className="dz-page">
                 <Suspense fallback={<Skeleton />}>
-                  <Page />
+                  <Page key={id === 'cases' ? casesVisit : id} />
                 </Suspense>
               </div>
             </TabPanel>
@@ -101,7 +109,7 @@ export function App() {
       </NavContext.Provider>
       <footer className="dz-footer" data-testid="dz-footer">
         <p data-testid="dz-limits-line">{LIMITS_LINE}</p>
-        <UsageLine />
+        <UsageLine key={visit} />
       </footer>
     </div>
   );

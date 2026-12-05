@@ -41,6 +41,18 @@ describe('home page shell', () => {
     expect(window.localStorage.getItem(TAB_STORAGE_KEY)).toBe('quality');
   });
 
+  // Live on a fresh install (2026-12-04): Cases kept "No possible cases yet" after a Sweep found 6.
+  it('reloads the cases each time the Cases tab opens', async () => {
+    const list = vi.spyOn(api, 'listCases').mockResolvedValue({ ok: true, data: [] } as never);
+    const user = userEvent.setup();
+    render(<App />);
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(1));
+    await user.click(screen.getByRole('tab', { name: 'Sweep' }));
+    await user.click(screen.getByRole('tab', { name: 'Cases' }));
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+    list.mockRestore();
+  });
+
   it('opens on the remembered tab', async () => {
     window.localStorage.setItem(TAB_STORAGE_KEY, 'settings');
     render(<App />);

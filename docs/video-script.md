@@ -89,7 +89,7 @@ Every number on screen is read from the page on the day.
 | 6 | H2 (SUP-46) panel: the gray "Recorded" box, then Not a case open with its reasons (no "unrelated") | SUP-46 panel | "Due today" |
 | 7 | H3 panel: the locked button's tooltip, Draft reply, Send reply, the logged follow-up, the button unlocking | H3 panel | "Past due by 2 business days" |
 | 8 | Customer portal: the sleep-gummies fainting request typed and sent; the wait sped up with the label "sped up; real time m:ss"; the flagged panel | cg26-build portal, then the new request | Real wait time on the label |
-| 9 | Check quality: the cursor along the rows; captions with the numbers read from the page, and "Sample tickets were written with AI help." | Global page, Check quality | Last on-site run: 35 of 36 found, 2 false alarms; plain prompt 36 of 36, 4 |
+| 9 | Check quality: the cursor along the rows; captions with the numbers read from the page, and "Sample tickets were written with AI help." | Global page, Check quality | Read the numbers from the page; the shipped reference is On Notice 35 of 36, 2 false alarms, plain prompt 34 of 36, 5 |
 | 10 | The action's "Do not close" answer, then the architecture card (trigger, queue, screen and extract, code checks, panel, global page, Rovo) with the badge "No AI in the clock or the rules" | Rovo chat on one-atlas-jjei (ONDEMO), or the S5 Automation capture; cg26-build has no Rovo | Answer ends with the limits line |
 | 11 | Back to the H1 panel with the limits line in view, then the logo and "On Notice: the clock starts when the message arrives." | SUP-45 panel, then motion | Limits line fully visible |
 

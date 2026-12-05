@@ -1,11 +1,33 @@
 # On Notice: build status
 
-Updated Fri, Dec 4, 2026. Development is version 3.6.0 (kit v0.3.3), installed on cg26-build (Jira and JSM,
-project SUP, service desk 1) and one-atlas-jjei (project ONDEMO). Production is 2.5.0, shared
-with anyone through the Distribution page's install link (installed nowhere yet; the link is in
-the private planning repo, `codegeist-2026/docs/install-links/on-notice.txt`, never in this repo). App id
+Updated Fri, Dec 4, 2026. Development is version 3.7.0 (kit v0.3.3), installed on cg26-build (Jira and JSM,
+project SUP, service desk 1) and one-atlas-jjei (project ONDEMO). Production is 2.6.0, shared
+with anyone through the Distribution page's install link (installed on cg26-clean by the judge
+test below; the link is in the private planning repo,
+`codegeist-2026/docs/install-links/on-notice.txt`, never in this repo). App id
 `ari:cloud:ecosystem::app/70377f22-3224-4c39-8036-825906520bd2`. The repo is public on GitHub
 (`origin`, branch `main`).
+
+## Fresh-install judge test on cg26-clean (Fri Dec 4, 2026)
+
+- Followed `docs/judge-guide.md` as a judge, from the production install link: Get app, choose
+  cg26-clean, Install. The site had no service space, so "Support" (SUP) was made from the
+  General service management template. Settings: picked Support (SUP), Save settings; Add sample
+  data made 40 requests; Sweep found 6 (the seed's expected 6); SUP-1's panel showed a possible
+  case, day zero Mon Nov 16, due Tue Dec 8, with the four details and quotes.
+- Guide fixed where it disagreed with the app: create a space if there is none, pick and save
+  the project in Settings before Add sample data, the Sweep is its own tab, the panel opens from
+  the request toolbar's On Notice button, and every admin setting is listed.
+- Bug found: Cases said "No possible cases yet" after the Sweep found 6, until a reload. Root
+  cause: Atlaskit Tabs keeps a visited panel mounted, and Cases loads only on mount
+  (`static/home/src/pages/Cases.tsx`). `App.tsx` now remounts Cases each time it is selected and
+  the usage line on every tab change; `test/home/app.test.tsx` pins it.
+- Gate (HEAD 84c49fc): tests 896 passed + 8 skipped (64 files), smoke 10/10, typecheck, lint 0,
+  build ok, forge lint "No issues found". Deployed once: development 3.7.0, production 2.6.0.
+  Live after the deploy: Sweep then Cases shows 6 open, SUP-5 past due
+  (`docs/screens/live/clean-install-cases.png`, `clean-install-panel.png`).
+- Not run on cg26-clean, to save quota: the portal request (step 4), Rovo (step 5; the site has
+  no Rovo chat checked) and the on-site quality run (step 6).
 
 ## The limits line in other agents' answers, and the cg26-build restore (Fri Dec 4, 2026)
 

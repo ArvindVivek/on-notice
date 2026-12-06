@@ -1,12 +1,53 @@
 # On Notice: build status
 
-Updated Fri, Dec 4, 2026. Development is version 3.7.0 (kit v0.3.3), installed on cg26-build (Jira and JSM,
+Updated Sat, Dec 5, 2026. Development is version 3.7.0 (kit v0.3.3), installed on cg26-build (Jira and JSM,
 project SUP, service desk 1) and one-atlas-jjei (project ONDEMO). Production is 2.6.0, shared
 with anyone through the Distribution page's install link (installed on cg26-clean by the judge
 test below; the link is in the private planning repo,
 `codegeist-2026/docs/install-links/on-notice.txt`, never in this repo). App id
 `ari:cloud:ecosystem::app/70377f22-3224-4c39-8036-825906520bd2`. The repo is public on GitHub
 (`origin`, branch `main`).
+
+## Second-user checks on one-atlas-jjei (Sat, Dec 5, 2026)
+
+These checks ran as the test user "Arvind Dev". This user is not an admin (Jira User, JSM agent,
+Confluence User, no Jira administration). On ONDEMO they can browse the project but not administer
+it. A JQL count shows 0 ONDEMO requests to them, so they see the project the way a portal
+customer does: only their own requests. Nothing was reseeded or deployed. Captures are in
+`docs/screens/live/second-user-*.png`.
+
+1. **Portal request (S1): pass.** At 01:11 UTC the test user raised ONDEMO-41 ("Question about
+   the sleep gummies", request type Other questions) in the ONDEMO help portal, using the judge
+   guide's wording. At the first check, under 3 minutes later, the `dayzero` property was
+   `{"status":"valid"}`. At the second check, the owner's panel showed "Possible case" with all
+   four details quoted (patient "my wife", the reporter, reaction "my wife fainted", product "The
+   sleep gummies"). Day zero is Sat, Dec 5, 2026, and due if serious is Mon, Dec 28, 2026.
+   Captures: `second-user-portal-form.png`, `second-user-portal-sent.png`,
+   `second-user-screened-panel.png`. S1 now passes for a real portal customer, not only for
+   requests made through the API.
+2. **Settings as a non-admin: pass.** The lock line "Only a Jira admin can change On Notice
+   settings. You can still see them here." shows at the top. Every select, the text box, Save
+   settings, the Use AI checkbox (with a "View only" tag) and Add/Remove sample data are disabled.
+   The only controls that respond are the Cases filters, Open Sweep and the Advanced disclosure.
+   Captures: `second-user-settings.png`, `second-user-settings-lower.png`.
+3. **Rovo agent: pass.** The test user switched to the On Notice agent and sent one prompt: "Before
+   I close ONDEMO-41 and ONDEMO-5, check them for side effects." The agent flagged ONDEMO-41 (the
+   user's own request) with its quote. It said "Do not close this request until a person has
+   reviewed it." For ONDEMO-5, which this user can't open, it said "I could not check ONDEMO-5
+   because you don't have access to that request, or it doesn't exist." No ONDEMO-5 content
+   appeared. The limits line closed the answer, and the reply took about 40 seconds. Capture:
+   `second-user-rovo.png`.
+
+Verified: everything quoted above, read from the live pages, the REST replies and the captures.
+Inferred, not tested:
+- The Advanced radios are disabled for non-admins. This is from code
+  (`static/home/src/pages/Settings.tsx`); they were not clicked.
+- The agent let ONDEMO-41 through because the test user reported it. `canUserView` asks
+  `mypermissions` for BROWSE_PROJECTS on the issue. A plain `GET /rest/api/3/issue/ONDEMO-41` from
+  the test user's browser returned 404, for both keys.
+- Times on the panel show in the owner's profile time zone (5:11 pm for 01:11 UTC). This was not
+  looked into further.
+- The page shift from the lock line (see Sun, Nov 29) was not measured.
 
 ## Fresh-install judge test on cg26-clean (Fri Dec 4, 2026)
 
@@ -110,7 +151,7 @@ test below; the link is in the private planning repo,
 ## Live bring-up (Thu Dec 3 to Fri Dec 4, 2026)
 
 Spike results are in build-plan section 3 ("Spike results"). In short: S2, S3, S4 (entity
-properties) and S6 pass; S1 passes for API-made requests (portal customer pending a second user);
+properties) and S6 pass; S1 passes for API-made requests (and for a real portal customer since Dec 5);
 the agent deploys, but cg26-build has no Rovo chat, so S0's chat half and S5 wait on a
 Rovo-enabled site. Spike Q3 (MCP) is a shared spike for the other entries, not in this plan.
 

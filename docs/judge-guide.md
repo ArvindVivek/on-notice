@@ -4,6 +4,10 @@ A ten-minute walkthrough. You need a Jira site with Jira Service Management (the
 works) and Rovo, if you want to try the agent. Each step below was checked on a brand-new site
 (Dec 4, 2026).
 
+Rovo may not be on a regular Atlassian Cloud trial. For the agent step, use the free Rovo-enabled
+Codegeist development site: run `forge site provision` (setup steps at
+codegeist2026.devpost.com/resources).
+
 ## 1. Install
 
 1. Open the install link in the [README](../README.md#for-judges).
